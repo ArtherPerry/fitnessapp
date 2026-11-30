@@ -1,0 +1,89 @@
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useApp } from '../lib/app';
+import { db, updateSettings } from '../lib/db';
+import { lastSync, supabase, syncConfigured, syncNow } from '../lib/sync';
+import { download } from '../lib/device';
+import { SYNC_TABLES } from '../lib/types';
+import { Confirm, Icon, toast } from '../components/ui';
+
+export default function Settings() {
+  const { t, settings } = useApp();
+  const nav = useNavigate();
+  const [email, setEmail] = useState('');
+  const [user, setUser] = useState<string | null>(null);
+  const [last, setLast] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [wipe, setWipe] = useState(false);
+
+  useEffect(() => {
+    void lastSync().then(setLast);
+    if (!supabase) return;
+    void supabase.auth.getUser().then(({ data }) => setUser(data.user?.email ?? null));
+    const { data } = supabase.auth.onAuthStateChange((_e, s) => setUser(s?.user?.email ?? null));
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  const runSync = async () => {
+    setBusy(true);
+    try { const r = await syncNow(); setLast(await lastSync()); toast(`↑${r.pushed} ↓${r.pulled}`); }
+    catch (e) { toast(String((e as Error).message ?? e)); }
+    finally { setBusy(false); }
+  };
+  const exportAll = async () => {
+    const out: Record<string, unknown> = { exportedAt: new Date().toISOString() };
+    for (const tb of SYNC_TABLES) out[tb] = await db.table(tb).toArray();
+    download(`firstrep-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(out, null, 1));
+  };
+  const seg = <T extends string>(val: T, opts: [T, string][], on: (v: T) => void) => (
+    <div className="seg">{opts.map(([v, l]) => <button key={v} aria-pressed={val === v} onClick={() => on(v)}>{l}</button>)}</div>
+  );
+
+  return (
+    <div className="shell">
+      <div className="topbar"><button className="icon-btn" onClick={() => nav(-1)} aria-label={t('cancel')}><Icon name="back" /></button></div>
+      <div className="pad" style={{ paddingBottom: 40 }}>
+        <h1 className="h1" style={{ marginBottom: 16 }}>{t('settings')}</h1>
+        <Row label={t('language')}>{seg(settings.lang, [['en', 'English'], ['my', 'မြန်မာ']], (v) => void updateSettings({ lang: v }))}</Row>
+        <Row label={t('units')}>{seg(settings.unit, [['lb', 'lb'], ['kg', 'kg']], (v) => void updateSettings({ unit: v }))}</Row>
+        <Row label={t('sound')}>{seg(settings.sound ? 'on' : 'off', [['on', t('on')], ['off', t('off')]], (v) => void updateSettings({ sound: v === 'on' }))}</Row>
+
+        <h2 className="h2" style={{ margin: '24px 0 8px' }}>{t('sync')}</h2>
+        {!syncConfigured ? <p className="muted" style={{ margin: 0 }}>{t('syncOff')}</p> : user ? (
+          <div style={{ display: 'grid', gap: 10 }}>
+            <p style={{ margin: 0 }}>{t('signedInAs', { e: user })}</p>
+            {last && <p className="small muted" style={{ margin: 0 }}>{t('lastSync', { t: new Date(last).toLocaleString() })}</p>}
+            <div className="row">
+              <button className="btn" style={{ width: 'auto' }} disabled={busy} onClick={() => void runSync()}>{t('syncNow')}</button>
+              <button className="link" onClick={() => void supabase!.auth.signOut()}>{t('signOut')}</button>
+            </div>
+          </div>
+        ) : (
+          <form onSubmit={async (e) => {
+            e.preventDefault();
+            const { error } = await supabase!.auth.signInWithOtp({ email, options: { emailRedirectTo: window.location.origin } });
+            toast(error ? error.message : t('linkSent'));
+          }}>
+            <label className="field">{t('email')}<input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" /></label>
+            <button className="btn">{t('signIn')}</button>
+          </form>
+        )}
+
+        <h2 className="h2" style={{ margin: '24px 0 8px' }}>{t('about')}</h2>
+        <div style={{ display: 'grid', gap: 10 }}>
+          <button className="btn outline" onClick={() => void exportAll()}>{t('exportData')}</button>
+          <button className="btn quiet" style={{ width: '100%', color: 'var(--accent-ink)' }} onClick={() => setWipe(true)}>{t('resetAll')}</button>
+        </div>
+        <p className="small muted" style={{ marginTop: 20 }}>{t('disclaimer')}</p>
+        <p className="small muted"><a href="https://repdb.co" target="_blank" rel="noreferrer">{t('credit')}</a></p>
+        <p className="tiny muted">FirstRep {__APP_VERSION__}</p>
+      </div>
+      {wipe && <Confirm text={t('resetAllQ')} yes={t('del')} no={t('cancel')} onNo={() => setWipe(false)}
+        onYes={async () => { await db.delete(); location.hash = '#/'; location.reload(); }} />}
+    </div>
+  );
+}
+
+function Row({ label, children }: { label: string; children: React.ReactNode }) {
+  return <div className="between" style={{ alignItems: 'center', padding: '10px 0', borderBottom: '1px solid var(--line2)' }}><span>{label}</span>{children}</div>;
+}

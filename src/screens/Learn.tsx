@@ -1,0 +1,109 @@
+import { useMemo, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useApp } from '../lib/app';
+import { useExercises, useProgram } from '../lib/hooks';
+import { exName, GROUPS, thumbOf } from '../lib/exercises';
+import { save, uid } from '../lib/db';
+import type { CustomExercise, Item } from '../lib/types';
+import { Icon, Sheet, toast } from '../components/ui';
+
+export default function Learn() {
+  const { t, settings } = useApp();
+  const lang = settings.lang;
+  const exs = useExercises();
+  const p = useProgram();
+  const nav = useNavigate();
+  const [params] = useSearchParams();
+  const addTo = params.get('addTo');
+  const [q, setQ] = useState('');
+  const [g, setG] = useState<string>('all');
+  const [creating, setCreating] = useState(false);
+  const list = useMemo(() => {
+    if (!exs) return [];
+    const s = q.trim().toLowerCase();
+    return [...exs.values()]
+      .filter((e) => (g === 'all' || e.group === g) && (!s || e.name.en.toLowerCase().includes(s) || e.name.my.includes(q.trim())))
+      .sort((a, b) => Number(!thumbOf(a)) - Number(!thumbOf(b)) || a.name.en.localeCompare(b.name.en));
+  }, [exs, q, g]);
+  if (!exs) return null;
+  const targetDay = addTo ? p?.days.find((d) => d.id === addTo) : undefined;
+
+  const pick = async (id: string) => {
+    if (!targetDay) return nav(`/guide/${id}`);
+    const ex = exs.get(id)!;
+    await save('items', {
+      id: uid(), dayId: targetDay.id, position: targetDay.items.length, exerciseId: id, sets: 3,
+      reps: ex.kind === 'reps' ? [12] : null, seconds: ex.kind === 'time' ? 30 : null,
+    } as Item);
+    toast(t('added', { n: targetDay.dayNo }));
+    nav('/plan');
+  };
+
+  return (
+    <div className="page">
+      <header className="pad" style={{ paddingTop: 20 }}>
+        <div className="between" style={{ alignItems: 'flex-end' }}>
+          <h1 className="h1">{targetDay ? t('addExercise') : t('learn')}</h1>
+          <button className="link" onClick={() => setCreating(true)}>{t('newExercise')}</button>
+        </div>
+        {targetDay && <p className="small muted" style={{ margin: '6px 0 0' }}>{t('day')} {targetDay.dayNo} · {targetDay.name[lang]}</p>}
+      </header>
+      <label className="search" style={{ margin: '14px 20px 0' }}>
+        <Icon name="search" size={18} />
+        <input aria-label={t('search')} placeholder={t('search')} value={q} onChange={(e) => setQ(e.target.value)} />
+      </label>
+      <div className="underline-tabs" style={{ margin: '12px 20px 0' }} role="tablist">
+        {['all', ...GROUPS].map((k) => (
+          <button key={k} role="tab" aria-selected={g === k} onClick={() => setG(k)}>{t(k as 'all')}</button>
+        ))}
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0,1fr))', gap: '14px 12px', padding: '14px 20px 0' }}>
+        {list.map((e) => (
+          <button key={e.id} onClick={() => void pick(e.id)} style={{ border: 0, background: 'none', padding: 0, textAlign: 'left', display: 'flex', flexDirection: 'column', gap: 6 }}>
+            {thumbOf(e)
+              ? <img src={thumbOf(e)!} alt="" loading="lazy" style={{ width: '100%', aspectRatio: '1', borderRadius: 10, background: 'var(--media)', objectFit: 'cover' }} />
+              : <span style={{ width: '100%', aspectRatio: '1', borderRadius: 10, background: 'var(--soft)', display: 'grid', placeItems: 'center', color: 'var(--ink3)' }}><Icon name="camera" size={28} /></span>}
+            <span style={{ display: 'flex', flexDirection: 'column' }}>
+              <b style={{ fontSize: 15, lineHeight: 1.25 }}>{exName(e, lang)}</b>
+              <span className="small muted">{lang === 'my' ? e.name.en : e.name.my}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+      {!list.length && <p className="pad muted">—</p>}
+      {creating && <NewExercise onClose={() => setCreating(false)} />}
+      {!targetDay && <p className="pad tiny muted" style={{ marginTop: 20 }}><Link to="/settings">{t('credit')}</Link></p>}
+    </div>
+  );
+}
+
+function NewExercise({ onClose }: { onClose: () => void }) {
+  const { t } = useApp();
+  const nav = useNavigate();
+  const [f, setF] = useState({ en: '', my: '', group: 'legs', equipment: 'dumbbell', kind: 'reps' as 'reps' | 'time' });
+  const submit = async () => {
+    if (!f.en.trim()) return;
+    const id = 'c-' + uid();
+    await save('customExercises', {
+      id, name: { en: f.en.trim(), my: f.my.trim() }, equipment: f.equipment, kind: f.kind, easier: null, harder: null,
+      images: [], summary: '', steps: [], tips: [], muscles: [], muscles2: [], group: f.group, level: 'beginner', source: 'custom',
+    } as unknown as CustomExercise & { id: string });
+    onClose();
+    nav(`/guide/${id}`);
+  };
+  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
+  return (
+    <Sheet onClose={onClose} label={t('newExercise')}>
+      <h2 className="h2" style={{ fontSize: 22, marginBottom: 12 }}>{t('newExercise')}</h2>
+      <label className="field">{t('name')}<input value={f.en} onChange={set('en')} maxLength={60} /></label>
+      <label className="field">{t('nameMy')}<input value={f.my} onChange={set('my')} maxLength={60} /></label>
+      <label className="field">{t('group')}<select value={f.group} onChange={set('group')}>{GROUPS.map((g) => <option key={g} value={g}>{t(g)}</option>)}</select></label>
+      <label className="field">{t('equipment')}<select value={f.equipment} onChange={set('equipment')}>{['none', 'dumbbell', 'barbell', 'kettlebell', 'machine', 'cable', 'box', 'mat'].map((x) => <option key={x}>{x}</option>)}</select></label>
+      <label className="field">{t('countedBy')}<select value={f.kind} onChange={set('kind')}><option value="reps">{t('byReps')}</option><option value="time">{t('byTime')}</option></select></label>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+        <button className="btn outline" onClick={onClose}>{t('cancel')}</button>
+        <button className="btn" onClick={() => void submit()} disabled={!f.en.trim()}>{t('save')}</button>
+      </div>
+    </Sheet>
+  );
+}

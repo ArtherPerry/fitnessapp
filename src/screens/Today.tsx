@@ -1,0 +1,95 @@
+import { Link } from 'react-router-dom';
+import { useApp } from '../lib/app';
+import { useDaily, useExercises, useProgram } from '../lib/hooks';
+import { exName, thumbOf } from '../lib/exercises';
+import { fmtItem } from '../lib/coach';
+import { save } from '../lib/db';
+import { MEALS } from '../data/template';
+import { Icon, Thumb } from '../components/ui';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db } from '../lib/db';
+
+const WARMUPS = new Set(['dynamic-stretch', 'warm-up-walk', 'static-stretch']);
+
+export default function Today() {
+  const { t, settings } = useApp();
+  const p = useProgram();
+  const exs = useExercises();
+  const daily = useDaily();
+  const doneIds = useLiveQuery(async () => new Set((await db.setLogs.toArray()).map((l) => l.exerciseId)), []);
+  if (!p || !exs || !daily) return null;
+  const lang = settings.lang;
+  const day = p.days[p.next];
+  if (!day) return null;
+  const main = day.items.filter((i) => !WARMUPS.has(i.exerciseId));
+  const first = exs.get(main[0]?.exerciseId);
+  const newCount = new Set(main.filter((i) => !doneIds?.has(i.exerciseId)).map((i) => i.exerciseId)).size;
+  const minutes = Math.round(day.items.reduce((a, it) => a + (it.seconds ? it.sets * it.seconds + (it.sets - 1) * day.rest : it.sets * (40 + day.rest)), 0) / 60);
+  const now = new Date();
+  const hour = now.getHours() + now.getMinutes() / 60;
+  const meal = MEALS.find((m) => Number(m.time.slice(0, 2)) + Number(m.time.slice(3)) / 60 > hour) ?? MEALS[0];
+  const dateLabel = now.toLocaleDateString(lang === 'my' ? 'my-MM' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  const goal = settings.targets.waterGlasses;
+  const addWater = () => save('daily', { ...daily, water: Math.min(goal + 8, daily.water + 1) });
+
+  return (
+    <div className="page">
+      <header className="topbar" style={{ paddingLeft: 20 }}>
+        <span className="small muted">{dateLabel} · {t('week')} {p.week} {t('of')} {p.program?.weeks ?? 10}</span>
+        <Link to="/settings" className="icon-btn" aria-label={t('settings')} style={{ border: '1px solid var(--line)' }}><Icon name="user" size={20} /></Link>
+      </header>
+
+      <h1 className="h1 pad" style={{ marginBottom: 14 }}>
+        {t('day')} {day.dayNo}<br /><span style={{ color: 'var(--ink2)', fontWeight: 600 }}>{day.name[lang]}</span>
+      </h1>
+
+      {first && thumbOf(first) && (
+        <div className="media" style={{ height: 190 }}>
+          <img src={thumbOf(first)!} alt="" style={{ width: 190, height: 190 }} />
+          <span style={{ position: 'absolute', left: 20, bottom: 12, fontSize: 13, fontWeight: 600, background: '#fff', borderRadius: 6, padding: '4px 8px' }}>
+            {t('firstUp')} · {exName(first, lang)}
+          </span>
+        </div>
+      )}
+
+      <div className="pad" style={{ paddingTop: 14, display: 'grid', gap: 12 }}>
+        <span style={{ fontSize: 15 }}>
+          {day.items.length} {t('exercises')} · {t('aboutMin', { n: minutes })}
+          {newCount > 0 && <> · <b className="accent">{t('newToYou', { n: newCount })}</b></>}
+        </span>
+        <Link to={`/workout/${day.id}`} className="btn" style={{ justifyContent: 'space-between' }}>{t('startWorkout')} <Icon name="arrow" size={20} /></Link>
+      </div>
+
+      <section className="section">
+        <div className="between"><h2 className="h2">{t('upNext')}</h2><Link to={`/workout/${day.id}/preview`} className="small" style={{ fontWeight: 600 }}>{t('seeAll', { n: day.items.length })}</Link></div>
+        <ul className="list">
+          {main.slice(1, 4).map((it) => {
+            const ex = exs.get(it.exerciseId);
+            return (
+              <li key={it.id}>
+                <Link to={`/guide/${it.exerciseId}`} className="li">
+                  <Thumb ex={ex} />
+                  <span className="grow"><span className="name">{exName(ex, lang, it.exerciseId)}{!doneIds?.has(it.exerciseId) && <span className="tag-new">{t('new')}</span>}</span></span>
+                  <span className="rx">{fmtItem(it)}</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      <div className="pad" style={{ paddingTop: 12 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', border: '1px solid var(--line)', borderRadius: 10 }}>
+          <div className="row" style={{ justifyContent: 'space-between', padding: '10px 12px', borderRight: '1px solid var(--line)' }}>
+            <div><div className="tiny muted">{t('water')}</div><b style={{ fontSize: 15 }}>{t('glassesOf', { n: daily.water, t: goal })}</b></div>
+            <button className="icon-btn" onClick={addWater} aria-label={t('addGlass')} style={{ background: 'var(--soft)', width: 40, height: 40 }}><Icon name="plus" size={20} /></button>
+          </div>
+          <Link to="/food" style={{ padding: '10px 12px', textDecoration: 'none' }}>
+            <div className="tiny muted">{t(meal.key)} · {meal.time}</div>
+            <b style={{ fontSize: 15 }}>{meal.kcal} {t('kcal')}{meal.protein ? ` · ${meal.protein} g` : ''}</b>
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}

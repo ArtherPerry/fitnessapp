@@ -1,0 +1,76 @@
+import { describe, expect, it } from 'vitest';
+import { fmtItem, historyFor, nextDayIndex, programWeek, suggestWeight, targetFor, toDisplayWeight, fromDisplayWeight } from './coach';
+import type { Session, SetLog } from './types';
+
+const log = (setNo: number, reps: number, weightKg: number, rating: SetLog['rating'], sessionId = 's1'): SetLog => ({
+  id: `${sessionId}-${setNo}`, updatedAt: 1, sessionId, exerciseId: 'db-squat', setNo, reps, seconds: null, weightKg, rating,
+  swappedFrom: null, pain: null, at: 1,
+});
+
+describe('schedule', () => {
+  it('cycles days by completed sessions', () => {
+    expect(nextDayIndex(0, 5)).toBe(0);
+    expect(nextDayIndex(4, 5)).toBe(4);
+    expect(nextDayIndex(5, 5)).toBe(0);
+  });
+  it('counts program weeks and caps at the end', () => {
+    expect(programWeek(0, 5, 10)).toBe(1);
+    expect(programWeek(5, 5, 10)).toBe(2);
+    expect(programWeek(99, 5, 10)).toBe(10);
+  });
+  it('reads per-set targets, repeating the last', () => {
+    expect(targetFor({ reps: [20, 16, 12] }, 1)).toBe(16);
+    expect(targetFor({ reps: [15] }, 2)).toBe(15);
+  });
+  it('formats items', () => {
+    expect(fmtItem({ sets: 3, reps: [20, 16, 12], seconds: null })).toBe('3 × 20/16/12');
+    expect(fmtItem({ sets: 1, reps: null, seconds: 600 })).toBe('10 min');
+    expect(fmtItem({ sets: 3, reps: null, seconds: 30 })).toBe('3 × 30 s');
+  });
+});
+
+describe('weight suggestions', () => {
+  const item = { sets: 3, reps: [15] };
+  it('asks for a light start the first time', () => {
+    expect(suggestWeight(item, 'legs', []).kind).toBe('first');
+  });
+  it('adds 5 kg on legs when every set hit target and none felt hard', () => {
+    const s = suggestWeight(item, 'legs', [[log(1, 15, 6, 'right'), log(2, 15, 6, 'easy'), log(3, 15, 6, 'right')]]);
+    expect(s).toMatchObject({ kind: 'up', weightKg: 11 });
+  });
+  it('moves dumbbells up to the next pair (2 kg)', () => {
+    const s = suggestWeight(item, 'legs', [[log(1, 15, 6, 'right'), log(2, 15, 6, 'right'), log(3, 15, 6, 'right')]], 'dumbbell');
+    expect(s).toMatchObject({ kind: 'up', weightKg: 8 });
+  });
+  it('adds 2.5 kg on upper body', () => {
+    const s = suggestWeight(item, 'chest', [[log(1, 15, 10, 'right'), log(2, 15, 10, 'right'), log(3, 15, 10, 'right')]]);
+    expect(s).toMatchObject({ kind: 'up', weightKg: 12.5 });
+  });
+  it('repeats when a set missed its target', () => {
+    const s = suggestWeight(item, 'legs', [[log(1, 15, 6, 'right'), log(2, 12, 6, 'right'), log(3, 10, 6, 'right')]]);
+    expect(s).toMatchObject({ kind: 'same', weightKg: 6 });
+  });
+  it('steps back after two hard sessions', () => {
+    const a = [log(1, 15, 10, 'hard', 'a')], b = [log(1, 15, 10, 'hard', 'b')];
+    expect(suggestWeight({ sets: 1, reps: [15] }, 'legs', [a, b])).toMatchObject({ kind: 'down', weightKg: 5 });
+  });
+});
+
+describe('history', () => {
+  it('groups only finished sessions, newest first', () => {
+    const sessions: Session[] = [
+      { id: 'old', updatedAt: 1, dayId: 'd', startedAt: 1, endedAt: 2, status: 'done' },
+      { id: 'new', updatedAt: 1, dayId: 'd', startedAt: 5, endedAt: 6, status: 'done' },
+      { id: 'skip', updatedAt: 1, dayId: 'd', startedAt: 9, endedAt: 9, status: 'abandoned' },
+    ];
+    const logs = [log(1, 15, 6, 'right', 'old'), log(1, 15, 8, 'right', 'new'), log(1, 15, 99, 'right', 'skip')];
+    const h = historyFor('db-squat', logs, sessions);
+    expect(h.map((x) => x[0].weightKg)).toEqual([8, 6]);
+  });
+});
+
+describe('units', () => {
+  it('round-trips pounds', () => {
+    expect(toDisplayWeight(fromDisplayWeight(213.1, 'lb'), 'lb')).toBeCloseTo(213.1, 6);
+  });
+});

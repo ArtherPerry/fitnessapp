@@ -1,0 +1,65 @@
+import type { Item, Rating, Session, SetLog } from './types';
+
+/** Which program day comes next: completed sessions cycle through the days; missed days shift, never double up. */
+export function nextDayIndex(doneSessions: number, dayCount: number) {
+  return dayCount ? doneSessions % dayCount : 0;
+}
+
+export function programWeek(doneSessions: number, daysPerWeek: number, weeks: number) {
+  return Math.min(weeks, Math.floor(doneSessions / Math.max(1, daysPerWeek)) + 1);
+}
+
+export const targetFor = (item: Pick<Item, 'reps'>, setIndex: number) =>
+  item.reps ? item.reps[Math.min(setIndex, item.reps.length - 1)] : null;
+
+export type Suggestion =
+  | { kind: 'first'; weightKg: null }
+  | { kind: 'same' | 'up' | 'down'; weightKg: number | null; reason: string };
+
+/** Dumbbells and kettlebells jump 2 kg (the next pair); other lower-body moves 5 kg; everything else 2.5 kg. */
+const stepFor = (group: string, equipment?: string) =>
+  equipment === 'dumbbell' || equipment === 'kettlebell' ? 2 : group === 'legs' ? 5 : 2.5;
+
+/**
+ * Double progression: when every set of the last session hit its target and none felt hard, add one step.
+ * Two sessions in a row with a hard set: drop one step. Otherwise repeat. Never applied silently.
+ */
+export function suggestWeight(item: Pick<Item, 'reps' | 'sets'>, group: string, history: SetLog[][], equipment?: string): Suggestion {
+  const [last, prev] = history;
+  if (!last || !last.length) return { kind: 'first', weightKg: null };
+  const weights = last.map((s) => s.weightKg).filter((w): w is number => w != null);
+  const w = weights.length ? Math.max(...weights) : null;
+  const hard = (logs: SetLog[]) => logs.some((s) => s.rating === 'hard');
+  if (hard(last) && prev && hard(prev) && w != null) {
+    return { kind: 'down', weightKg: Math.max(0, w - stepFor(group, equipment)), reason: 'Two sessions felt hard' };
+  }
+  const allHit = last.length >= item.sets && last.every((s, i) => (s.reps ?? 0) >= (targetFor(item, i) ?? 0));
+  if (allHit && !hard(last) && w != null) {
+    return { kind: 'up', weightKg: w + stepFor(group, equipment), reason: 'Every set hit its target' };
+  }
+  return { kind: 'same', weightKg: w, reason: 'Repeat until every set hits its target' };
+}
+
+/** Group set logs by session, newest session first, for one exercise. */
+export function historyFor(exerciseId: string, logs: SetLog[], sessions: Session[]): SetLog[][] {
+  const done = new Map(sessions.filter((s) => s.status === 'done').map((s) => [s.id, s.startedAt]));
+  const by = new Map<string, SetLog[]>();
+  for (const l of logs) {
+    if (l.exerciseId !== exerciseId || l.deletedAt || !done.has(l.sessionId)) continue;
+    by.set(l.sessionId, [...(by.get(l.sessionId) ?? []), l]);
+  }
+  return [...by.entries()]
+    .sort((a, b) => (done.get(b[0]) ?? 0) - (done.get(a[0]) ?? 0))
+    .map(([, v]) => v.sort((a, b) => a.setNo - b.setNo));
+}
+
+export const ratingLabel: Record<Rating, string> = { easy: '4 or more', right: '2 or 3', hard: '0 or 1' };
+
+export const fmtTime = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.max(0, Math.floor(sec % 60))).padStart(2, '0')}`;
+export const fmtDur = (sec: number) => (sec >= 60 && sec % 60 === 0 ? `${sec / 60} min` : `${sec} s`);
+export const fmtItem = (it: Pick<Item, 'sets' | 'reps' | 'seconds'>) =>
+  it.seconds ? (it.sets > 1 ? `${it.sets} × ${fmtDur(it.seconds)}` : fmtDur(it.seconds)) : `${it.sets} × ${(it.reps ?? []).join('/')}`;
+
+export const LB = 0.45359237;
+export const toDisplayWeight = (kg: number | null, unit: 'lb' | 'kg') => (kg == null ? null : unit === 'kg' ? kg : kg / LB);
+export const fromDisplayWeight = (v: number, unit: 'lb' | 'kg') => (unit === 'kg' ? v : v * LB);

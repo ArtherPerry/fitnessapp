@@ -1,0 +1,78 @@
+export type Lang = 'en' | 'my';
+export type L10n = { en: string; my: string };
+
+export type Exercise = {
+  id: string;
+  name: L10n;
+  equipment: string;
+  kind: 'reps' | 'time';
+  easier: string | null;
+  harder: string | null;
+  images: { pose: 'start' | 'peak' | 'main'; src: string }[];
+  summary: string;
+  steps: string[];
+  tips: string[];
+  muscles: string[];
+  muscles2: string[];
+  group: string;
+  level: string;
+  source: 'repdb' | 'firstrep' | 'custom' | null;
+  custom?: boolean;
+};
+
+/** Every synced row carries these. updatedAt is client ms; deletedAt marks a soft delete. */
+export type Synced = { id: string; updatedAt: number; deletedAt?: number | null };
+
+export type Program = Synced & { name: string; weeks: number; startDate: string };
+export type Day = Synced & { programId: string; dayNo: number; name: L10n; rest: number };
+export type Item = Synced & {
+  dayId: string;
+  position: number;
+  exerciseId: string;
+  sets: number;
+  reps: number[] | null;
+  seconds: number | null;
+};
+export type Session = Synced & {
+  dayId: string;
+  startedAt: number;
+  endedAt: number | null;
+  status: 'active' | 'done' | 'abandoned';
+};
+export type Rating = 'easy' | 'right' | 'hard';
+export type SetLog = Synced & {
+  sessionId: string;
+  exerciseId: string;
+  setNo: number;
+  reps: number | null;
+  seconds: number | null;
+  weightKg: number | null;
+  rating: Rating | null;
+  swappedFrom: string | null;
+  pain: string | null;
+  at: number;
+};
+export type Checkin = Synced & {
+  date: string;
+  weightKg: number | null;
+  waist: number | null;
+  hips: number | null;
+  chest: number | null;
+  arm: number | null;
+  thigh: number | null;
+};
+export type Daily = Synced & { water: number; portions: number[] };
+export type CustomExercise = Synced & Omit<Exercise, 'id'>;
+
+export type Settings = Synced & {
+  lang: Lang;
+  unit: 'lb' | 'kg';
+  sound: boolean;
+  onboarded: boolean;
+  readiness: boolean[];
+  heightCm: number | null;
+  targets: { kcal: number; protein: number; carbs: number; fat: number; waterGlasses: number };
+};
+
+export const SYNC_TABLES = ['programs', 'days', 'items', 'sessions', 'setLogs', 'checkins', 'daily', 'customExercises', 'settings'] as const;
+export type SyncTable = (typeof SYNC_TABLES)[number];

@@ -1,0 +1,97 @@
+import type { Lang } from './types';
+
+const en = {
+  today: 'Today', plan: 'Plan', learn: 'Learn', food: 'Food', progress: 'Progress',
+  week: 'Week', of: 'of', day: 'Day', exercises: 'exercises', aboutMin: 'about {n} min', newToYou: '{n} new to you',
+  startWorkout: 'Start workout', upNext: 'Up next', seeAll: 'See all {n}', water: 'Water', glassesOf: '{n} of {t} glasses',
+  addGlass: 'Add a glass of water', firstUp: 'First up', new: 'NEW', newGuide: 'New to you · guide opens first',
+  bring: 'Bring', beginWarmup: 'Begin with the warm-up', begin: 'Begin', sets: 'sets', restBetween: '{n} s rest between sets',
+  exerciseNofM: 'Exercise {n} of {m}', setNofM: 'Set {n} of {m}', reps: 'reps', kgEach: 'kg', pain: 'Pain',
+  howTo: 'How to', formCheck: 'Form check', easier: 'Easier', swap: 'Swap', logSet: 'Log set {n}', startTimer: 'Start timer',
+  pause: 'Pause', resume: 'Resume', done: 'Done', repsDone: 'Reps done', weight: 'Weight', howManyMore: 'How many more could you have done?',
+  easy: 'Easy', aboutRight: 'About right', hard: 'Hard', rest: 'Rest', skipRest: 'Skip rest', restart: 'Restart', next: 'Next',
+  end: 'End', leaveQ: 'Leave this workout?', leaveNote: 'Sets you logged are kept. The session is marked unfinished.',
+  leave: 'Leave', keepGoing: 'Keep going', workoutDone: 'Workout done.', minutes: 'minutes', backToToday: 'Back to Today',
+  nextTime: 'Next time', nextWorkout: 'Next workout', firstRecords: 'Records from today', start: 'Start', bottom: 'Bottom',
+  setUp: 'Set up', doIt: 'Do it', tips: 'Tips', works: 'Works', tooHardEasy: 'Too hard? Too easy?', harder: 'Harder',
+  pickingWeight: 'Picking your weight', stopIf: 'Stop if', addToPlan: 'Add to plan', gotIt: 'Got it',
+  pickWeightText: 'Start light. At the end of a set, how many more reps could you do with good form?',
+  goHeavier: 'go heavier', justRight: 'just right', goLighter: 'go lighter',
+  stopIfText: 'You feel sharp pain, get dizzy, or the pain stays after you stop. Tell a trainer before you try again.',
+  breathing: 'Breathing', breathingText: 'Breathe out on the hard part of the move, in as you return. Never hold your breath.',
+  credit: 'Pictures and steps: Exercise data by RepDB (repdb.co)', addPhoto: 'Add your own photo of this machine',
+  search: 'Search exercises', all: 'All', knowGym: 'Your gym photos', newExercise: 'New exercise', edit: 'Edit',
+  addExercise: 'Add an exercise', save: 'Save', cancel: 'Cancel', remove: 'Remove', setsLabel: 'Sets',
+  repsHint: 'Reps per set, e.g. 15 or 20,16,12', secondsLabel: 'Seconds per set', resetTemplate: 'Reset to gym template',
+  resetTemplateQ: 'Replace your plan with the original gym template? Your workout history is kept.',
+  moveUp: 'Move up', moveDown: 'Move down', chooseDay: 'Add to which day?', added: 'Added to day {n}',
+  targets: 'Targets', meals: 'Meals', proteinToday: 'Protein today', carbsToday: 'Carbs today', fatToday: 'Fat today', ticked: '{n} of {m} ticked',
+  avoid: 'Avoid', avoidList: 'Fried food · sweet drinks · ready-made food · extra salt', lateTip: 'Eat light after 7 pm.',
+  breakfast: 'Breakfast', lunch: 'Lunch', snack: 'Snack', dinner: 'Dinner', kcal: 'kcal', protein: 'protein', carbs: 'carbs', fat: 'fat',
+  weighIn: 'Check in', bodyWeight: 'Body weight', since: 'since {d}', measurements: 'Measurements', history: 'History',
+  noHistory: 'No workouts yet. Your first one is on the Today tab.', noCheckins: 'Add your first check-in to see your trend.',
+  date: 'Date', waist: 'Waist', hips: 'Hips', chest: 'Chest', arm: 'Arm', thigh: 'Thigh', inches: 'inches', workouts: 'workouts',
+  settings: 'Settings', language: 'Language', units: 'Body weight unit', sound: 'Sound and vibration', on: 'On', off: 'Off',
+  sync: 'Sync', syncOff: 'Sync is not set up. Everything is saved on this phone.', signIn: 'Send sign-in link', email: 'Email',
+  linkSent: 'Check your email for the sign-in link.', signedInAs: 'Signed in as {e}', syncNow: 'Sync now', signOut: 'Sign out',
+  lastSync: 'Last sync {t}', exportData: 'Export my data', resetAll: 'Delete all data on this phone',
+  resetAllQ: 'Delete every workout, check-in and setting on this phone? Synced copies stay in your account.', del: 'Delete',
+  about: 'About', disclaimer: 'FirstRep helps you train. It does not replace your trainer or doctor.',
+  safetyTitle: 'Before your first workout', safetyText: 'Five quick questions. Your answers stay on this phone and only change the advice you see.',
+  q1: 'Have you had chest pain during exercise?', q2: 'Do you get dizzy or faint when active?', q3: 'Do you have a joint or back injury now?',
+  q4: 'Has a doctor said you have a heart condition?', q5: 'Are you pregnant or did you recently give birth?',
+  yes: 'Yes', no: 'No', doctorFirst: 'Please talk to a doctor before you start. You can still explore the app and read every guide.',
+  continue: 'Continue', step: 'Step {n} of {m}', chooseLang: 'Choose your language', startingPoint: 'Your starting point',
+  startingText: 'From your gym assessment. You can skip this and add it later.', skip: 'Skip', finishSetup: 'Finish setup',
+  painTitle: 'Where does it hurt?', painNote: 'This exercise is skipped for today. Tell a trainer before you do it again.',
+  painPlaces: 'Knee,Back,Shoulder,Wrist,Hip,Other', suggestedUp: 'Try {w} kg — every set hit its target last time.',
+  suggestedDown: 'Try {w} kg — the last two sessions felt hard.', suggestedSame: 'Same as last time: {w} kg.',
+  suggestedFirst: 'First time: start light and find your weight.', swapped: 'Swapped to the easier version',
+  noEasier: 'No easier version saved. Lower the weight or do fewer reps today.', machineBusy: 'Machine busy? Pick another for the same muscles:',
+  guideMyNote: 'Burmese step-by-step text is coming. Steps below are in English.', name: 'Name (English)', nameMy: 'Name (Burmese)',
+  group: 'Muscle group', equipment: 'Equipment', countedBy: 'Counted by', byReps: 'Reps', byTime: 'Time',
+  legs: 'Legs', back: 'Back', shoulders: 'Shoulders', arms: 'Arms', core: 'Core', cardio: 'Cardio', full: 'Full body',
+  updateReady: 'A new version is ready.', reload: 'Reload', offlineReady: 'Ready to work offline.',
+};
+
+type Key = keyof typeof en;
+
+const my: Partial<Record<Key, string>> = {
+  today: 'ဒီနေ့', plan: 'အစီအစဉ်', learn: 'လေ့လာ', food: 'အစား', progress: 'တိုးတက်မှု',
+  week: 'အပတ်', of: '/', day: 'နေ့', exercises: 'ခန်း', aboutMin: '{n} မိနစ်ခန့်', newToYou: 'အသစ် {n} ခု',
+  startWorkout: 'လေ့ကျင့်ခန်း စမယ်', upNext: 'နောက်ထပ်', seeAll: '{n} ခုလုံး ကြည့်ရန်', water: 'ရေ', glassesOf: '{t} ခွက်တွင် {n} ခွက်',
+  addGlass: 'ရေ တစ်ခွက် ထည့်ရန်', firstUp: 'ပထမ', new: 'အသစ်', newGuide: 'အသစ် · လုပ်နည်း အရင်ပြမယ်',
+  bring: 'ယူလာရန်', beginWarmup: 'ကိုယ်ပူလေ့ကျင့်ခန်းဖြင့် စမယ်', begin: 'စမယ်', sets: 'ဆက်', restBetween: 'ဆက်ကြား {n} စက္ကန့် အနားယူ',
+  exerciseNofM: 'လေ့ကျင့်ခန်း {n} / {m}', setNofM: 'ဆက် {n} / {m}', reps: 'ကြိမ်', pain: 'နာကျင်',
+  howTo: 'လုပ်နည်း', formCheck: 'ပုံစံစစ်', easier: 'ပိုလွယ်', swap: 'လဲမယ်', logSet: 'ဆက် {n} မှတ်မယ်', startTimer: 'အချိန် စမယ်',
+  pause: 'ခဏရပ်', resume: 'ဆက်လုပ်', done: 'ပြီးပြီ', repsDone: 'လုပ်ခဲ့သော အကြိမ်', weight: 'အလေးချိန်', howManyMore: 'နောက်ထပ် ဘယ်နှစ်ကြိမ် လုပ်နိုင်သေးလဲ?',
+  easy: 'လွယ်', aboutRight: 'သင့်တော်', hard: 'ခက်', rest: 'အနားယူ', skipRest: 'အနားမယူတော့ဘူး', restart: 'ပြန်စ', next: 'နောက်တစ်ခု',
+  end: 'ပြီးဆုံး', leaveQ: 'ဒီလေ့ကျင့်ခန်းက ထွက်မလား?', leaveNote: 'မှတ်ထားသော ဆက်များ သိမ်းထားမည်။', leave: 'ထွက်မယ်', keepGoing: 'ဆက်လုပ်မယ်',
+  workoutDone: 'လေ့ကျင့်ခန်း ပြီးပါပြီ။', minutes: 'မိနစ်', backToToday: 'ဒီနေ့ သို့', nextTime: 'နောက်တစ်ကြိမ်', nextWorkout: 'နောက်လေ့ကျင့်ခန်း',
+  firstRecords: 'ဒီနေ့ မှတ်တမ်းများ', start: 'အစ', bottom: 'အောက်ဆုံး', setUp: 'ပြင်ဆင်ရန်', doIt: 'လုပ်နည်း', tips: 'အကြံပြုချက်', works: 'အသုံးပြုသော ကြွက်သား',
+  tooHardEasy: 'ခက်လွန်း? လွယ်လွန်း?', harder: 'ပိုခက်', pickingWeight: 'အလေးချိန် ရွေးနည်း', stopIf: 'ရပ်ရန်', addToPlan: 'အစီအစဉ်ထဲ ထည့်', gotIt: 'နားလည်ပြီ',
+  pickWeightText: 'ပေါ့ပေါ့နဲ့ စပါ။ ဆက်အဆုံးမှာ ပုံစံမှန်မှန်နဲ့ နောက်ထပ် ဘယ်နှစ်ကြိမ် လုပ်နိုင်သေးလဲ?',
+  goHeavier: 'ပိုလေး', justRight: 'သင့်တော်', goLighter: 'ပိုပေါ့',
+  stopIfText: 'ပြင်းပြင်းထန်ထန် နာရင်၊ မူးရင်၊ ရပ်ပြီးတာတောင် နာနေရင် ရပ်ပါ။ နောက်တစ်ခါ မလုပ်ခင် နည်းပြကို ပြောပါ။',
+  breathing: 'အသက်ရှူ', breathingText: 'ခက်တဲ့အပိုင်းမှာ အသက်ရှူထုတ်ပြီး ပြန်လာချိန် ရှူသွင်းပါ။ အသက်မအောင့်ပါနဲ့။',
+  search: 'လေ့ကျင့်ခန်း ရှာရန်', all: 'အားလုံး', newExercise: 'လေ့ကျင့်ခန်း အသစ်', edit: 'ပြင်', addExercise: 'လေ့ကျင့်ခန်း ထည့်ရန်',
+  save: 'သိမ်း', cancel: 'မလုပ်တော့', remove: 'ဖယ်', setsLabel: 'ဆက်အရေအတွက်', resetTemplate: 'ဂျင်မ် မူလအစီအစဉ်သို့ ပြန်ထား',
+  targets: 'ပန်းတိုင်', meals: 'ထမင်းနပ်များ', proteinToday: 'ဒီနေ့ အသားဓာတ်', carbsToday: 'ဒီနေ့ ကစီဓာတ်', fatToday: 'ဒီနေ့ အဆီဓာတ်', ticked: '{m} တွင် {n}',
+  avoid: 'ရှောင်ရန်', avoidList: 'ဆီကြော် · အချိုရည် · အသင့်စား · အငံလွန်', lateTip: 'ည ၇ နာရီနောက် အစားလျှော့ပါ။',
+  breakfast: 'မနက်စာ', lunch: 'နေ့လယ်စာ', snack: 'အဆာပြေ', dinner: 'ညစာ', kcal: 'ကယ်လိုရီ', protein: 'အသားဓာတ်', carbs: 'ကစီဓာတ်', fat: 'အဆီဓာတ်',
+  weighIn: 'တိုင်းတာမယ်', bodyWeight: 'ကိုယ်အလေးချိန်', measurements: 'တိုင်းတာချက်များ', history: 'မှတ်တမ်း', workouts: 'ကြိမ်',
+  noHistory: 'လေ့ကျင့်မှု မရှိသေးပါ။', settings: 'ဆက်တင်', language: 'ဘာသာစကား', units: 'ကိုယ်အလေးချိန် ယူနစ်', sound: 'အသံနှင့် တုန်ခါမှု', on: 'ဖွင့်', off: 'ပိတ်',
+  waist: 'ခါး', hips: 'တင်', chest: 'ရင်', arm: 'လက်မောင်း', thigh: 'ပေါင်', inches: 'လက်မ', date: 'ရက်စွဲ',
+  safetyTitle: 'ပထမဆုံး လေ့ကျင့်ခန်း မတိုင်ခင်', yes: 'ဟုတ်', no: 'မဟုတ်', continue: 'ဆက်သွားမယ်', skip: 'ကျော်', finishSetup: 'ပြီးပြီ',
+  chooseLang: 'ဘာသာစကား ရွေးပါ', startingPoint: 'စတင်ချိန် အခြေအနေ', legs: 'ခြေထောက်', back: 'ကျော', shoulders: 'ပခုံး', arms: 'လက်မောင်း',
+  core: 'ဗိုက်/ခါး', cardio: 'နှလုံးအား', full: 'တစ်ကိုယ်လုံး', disclaimer: 'FirstRep သည် နည်းပြ သို့မဟုတ် ဆရာဝန်ကို အစားမထိုးပါ။',
+};
+
+const DICT: Record<Lang, Partial<Record<Key, string>>> = { en, my };
+
+export type TFn = (k: Key, vars?: Record<string, string | number>) => string;
+export const makeT = (lang: Lang): TFn => (k, vars) => {
+  let s = DICT[lang][k] ?? en[k] ?? k;
+  if (vars) for (const [a, b] of Object.entries(vars)) s = s.replace(`{${a}}`, String(b));
+  return s;
+};

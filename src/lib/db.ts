@@ -1,0 +1,124 @@
+import Dexie, { type Table } from 'dexie';
+import type { Checkin, CustomExercise, Daily, Day, Item, Program, Session, SetLog, Settings, SyncTable } from './types';
+import { TEMPLATE, DEFAULT_TARGETS } from '../data/template';
+
+export type OutboxEntry = { seq?: number; table: SyncTable; rowId: string };
+export type Meta = { key: string; value: unknown };
+export type Media = { id: string; blob: Blob; updatedAt: number };
+
+export class FirstRepDB extends Dexie {
+  programs!: Table<Program, string>;
+  days!: Table<Day, string>;
+  items!: Table<Item, string>;
+  sessions!: Table<Session, string>;
+  setLogs!: Table<SetLog, string>;
+  checkins!: Table<Checkin, string>;
+  daily!: Table<Daily, string>;
+  customExercises!: Table<CustomExercise & { id: string }, string>;
+  settings!: Table<Settings, string>;
+  outbox!: Table<OutboxEntry, number>;
+  meta!: Table<Meta, string>;
+  media!: Table<Media, string>;
+
+  constructor(name = 'firstrep') {
+    super(name);
+    this.version(1).stores({
+      programs: 'id, updatedAt',
+      days: 'id, programId, dayNo, updatedAt',
+      items: 'id, dayId, position, updatedAt',
+      sessions: 'id, dayId, startedAt, status, updatedAt',
+      setLogs: 'id, sessionId, exerciseId, at, updatedAt',
+      checkins: 'id, date, updatedAt',
+      daily: 'id, updatedAt',
+      customExercises: 'id, updatedAt',
+      settings: 'id, updatedAt',
+      outbox: '++seq, table, rowId',
+      meta: 'key',
+      media: 'id',
+    });
+  }
+}
+
+export let db = new FirstRepDB();
+/** Tests swap in a fresh database. */
+export function useDatabase(next: FirstRepDB) { db = next; }
+
+export const uid = () =>
+  (globalThis.crypto?.randomUUID?.() ?? 'id-' + Math.random().toString(36).slice(2) + Date.now().toString(36));
+
+export const todayKey = (d = new Date()) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+/** Write a row locally and queue it for sync. */
+export async function save<T extends { id: string }>(table: SyncTable, row: T): Promise<T & { updatedAt: number }> {
+  const next = { ...row, updatedAt: Date.now() };
+  await db.transaction('rw', db.table(table), db.outbox, async () => {
+    await db.table(table).put(next);
+    await db.outbox.add({ table, rowId: next.id });
+  });
+  return next;
+}
+
+/** Soft delete so the deletion syncs like any other change. */
+export async function remove(table: SyncTable, id: string) {
+  const row = await db.table(table).get(id);
+  if (row) await save(table, { ...row, deletedAt: Date.now() });
+}
+
+export const alive = <T extends { deletedAt?: number | null }>(rows: T[]) => rows.filter((r) => !r.deletedAt);
+
+export const SETTINGS_ID = 'me';
+export const defaultSettings = (): Settings => ({
+  id: SETTINGS_ID, updatedAt: 0, lang: 'en', unit: 'lb', sound: true, onboarded: false,
+  readiness: [false, false, false, false, false], heightCm: null, targets: { ...DEFAULT_TARGETS },
+});
+
+export async function getSettings(): Promise<Settings> {
+  return (await db.settings.get(SETTINGS_ID)) ?? defaultSettings();
+}
+export async function updateSettings(patch: Partial<Settings>) {
+  const cur = await getSettings();
+  return save('settings', { ...cur, ...patch });
+}
+
+/** Create the gym template program if none exists. */
+let ensuring: Promise<string> | null = null;
+export function ensureProgram(): Promise<string> {
+  // One shared promise so parallel callers never install the template twice.
+  ensuring ??= (async () => {
+    const existing = alive(await db.programs.toArray());
+    return existing.length ? existing[0].id : installTemplate();
+  })().finally(() => { ensuring = null; });
+  return ensuring;
+}
+
+export async function installTemplate(): Promise<string> {
+  const programId = uid();
+  await save('programs', { id: programId, name: TEMPLATE.name, weeks: TEMPLATE.weeks, startDate: todayKey() } as Program);
+  for (const [i, d] of TEMPLATE.days.entries()) {
+    const dayId = uid();
+    await save('days', { id: dayId, programId, dayNo: i + 1, name: d.name, rest: d.rest } as Day);
+    for (const [p, it] of d.items.entries()) {
+      await save('items', {
+        id: uid(), dayId, position: p, exerciseId: it.ex, sets: it.sets,
+        reps: it.reps ?? null, seconds: it.seconds ?? null,
+      } as Item);
+    }
+  }
+  return programId;
+}
+
+/** Replace the current program with a fresh copy of the template; history is kept. */
+export async function resetToTemplate() {
+  for (const p of alive(await db.programs.toArray())) await remove('programs', p.id);
+  for (const d of alive(await db.days.toArray())) await remove('days', d.id);
+  for (const i of alive(await db.items.toArray())) await remove('items', i.id);
+  return installTemplate();
+}
+
+export async function programDays(): Promise<(Day & { items: Item[] })[]> {
+  const programId = await ensureProgram();
+  const days = alive(await db.days.where('programId').equals(programId).toArray()).sort((a, b) => a.dayNo - b.dayNo);
+  const items = alive(await db.items.toArray());
+  return days.map((d) => ({ ...d, items: items.filter((i) => i.dayId === d.id).sort((a, b) => a.position - b.position) }));
+}

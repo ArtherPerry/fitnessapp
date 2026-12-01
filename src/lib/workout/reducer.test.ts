@@ -19,6 +19,18 @@ function straightDay(): WorkoutDay {
   };
 }
 
+/** Two straight blocks followed by a cool-down (static-stretch, last item). */
+function dayWithCooldown(): WorkoutDay {
+  return {
+    id: 'dayCool', rest: 20,
+    items: [
+      { id: 'a', exerciseId: 'ex-a', position: 0, sets: 2, reps: [10, 10], seconds: null, group: null },
+      { id: 'b', exerciseId: 'ex-b', position: 1, sets: 2, reps: [10, 10], seconds: null, group: null },
+      { id: 'cool', exerciseId: 'static-stretch', position: 2, sets: 1, reps: null, seconds: 300, group: null },
+    ],
+  };
+}
+
 /** One circuit, 3 exercises, 2 rounds, 10 s day rest. */
 function circuitDay(): WorkoutDay {
   return {
@@ -122,6 +134,15 @@ describe('workoutReducer', () => {
     s = log(s, 900); // block b finished -> back to a, at the set it left off on (round 1)
     expect(s.current!.blockId).toBe('a');
     expect(s.current!.task).toEqual({ itemId: 'a', round: 1 });
+  });
+
+  // Bug fix: BUSY on a straight block must re-insert before a trailing cool-down, never after it.
+  it('BUSY -> later on a straight block re-queues before a trailing cool-down block', () => {
+    let s = startWorkout(dayWithCooldown(), 'sess', 0);
+    expect(s.queue).toEqual(['a', 'b', 'cool']);
+    s = busy(s, 100); // a is busy
+    expect(s.queue).toEqual(['b', 'a', 'cool']); // not ['b', 'cool', 'a']
+    expect(s.current).toEqual({ blockId: 'b', task: { itemId: 'b', round: 0 } });
   });
 
   // Test 5

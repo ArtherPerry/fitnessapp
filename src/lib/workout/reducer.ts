@@ -10,6 +10,14 @@ const getBlock = (blocks: Block[], blockId: string) => blocks.find((b) => b.id =
 const withBlock = (blocks: Block[], blockId: string, fn: (b: Block) => Block) =>
   blocks.map((b) => (b.id === blockId ? fn(b) : b));
 
+/** Move blockId to the end of the queue, but never past a trailing cool-down — cool-down always
+ * stays last (WORKOUT_ENGINE §4: a deferred block goes to "the end of the queue", not past the day's close). */
+function requeueAtEnd(blocks: Block[], queue: string[], blockId: string): string[] {
+  const rest = queue.filter((id) => id !== blockId);
+  const cooldownIdx = rest.findIndex((id) => getBlock(blocks, id).kind === 'cooldown');
+  return cooldownIdx === -1 ? [...rest, blockId] : [...rest.slice(0, cooldownIdx), blockId, ...rest.slice(cooldownIdx)];
+}
+
 /** Next task for a straight block: its rounds in order, skipping any already done/skipped. */
 function nextStraightTask(block: Block): TaskRef | null {
   const itemId = block.itemIds[0];
@@ -146,7 +154,7 @@ export function workoutReducer(state: WorkoutState, event: WorkoutEvent): Workou
 
       if (block.kind === 'straight') {
         const blocks = withBlock(state.blocks, blockId, (b) => ({ ...b, deferredCount: b.deferredCount + 1 }));
-        const queue = [...state.queue.filter((id) => id !== blockId), blockId];
+        const queue = requeueAtEnd(state.blocks, state.queue, blockId);
         const nextBlockId = queue[0];
         const nextTask = nextTaskForBlock(getBlock(blocks, nextBlockId))!;
         return enterTaskOrRest({ ...state, blocks, queue, current: { blockId: nextBlockId, task: nextTask } }, event.now, null);

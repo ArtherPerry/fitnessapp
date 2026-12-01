@@ -5,6 +5,7 @@ import { useExercises, useProgram } from '../lib/hooks';
 import { exName } from '../lib/exercises';
 import { fmtItem } from '../lib/coach';
 import { remove, resetToTemplate, save } from '../lib/db';
+import { regroupAfterReorder, withGroupSets } from '../lib/plan';
 import type { Item } from '../lib/types';
 import { Confirm, Icon, Sheet, Thumb } from '../components/ui';
 
@@ -25,8 +26,16 @@ export default function Plan() {
     const j = day.items.findIndex((x) => x.id === it.id) + dir;
     const other = day.items[j];
     if (!other) return;
-    await save('items', { ...it, position: other.position });
-    await save('items', { ...other, position: it.position });
+    const reordered = day.items.map((x) => {
+      if (x.id === it.id) return { ...x, position: other.position };
+      if (x.id === other.id) return { ...x, position: it.position };
+      return x;
+    });
+    const regrouped = regroupAfterReorder(reordered);
+    for (const x of regrouped) {
+      const before = day.items.find((o) => o.id === x.id)!;
+      if (x.position !== before.position || x.group !== before.group) await save('items', x);
+    }
   };
 
   return (
@@ -71,19 +80,24 @@ export default function Plan() {
         <Link to={`/learn?addTo=${day.id}`} className="btn outline" style={{ minHeight: 48, fontSize: 15 }}>{t('addExercise')}</Link>
       </div>
 
-      {edit && <EditItem item={edit} name={exName(exs.get(edit.exerciseId), lang, edit.exerciseId)} onClose={() => setEdit(null)} onMove={move} />}
+      {edit && <EditItem item={edit} items={day.items} name={exName(exs.get(edit.exerciseId), lang, edit.exerciseId)} onClose={() => setEdit(null)} onMove={move} />}
       {resetQ && <Confirm text={t('resetTemplateQ')} yes={t('resetTemplate')} no={t('cancel')} onNo={() => setResetQ(false)}
         onYes={async () => { await resetToTemplate(); setResetQ(false); setSel(null); }} />}
     </div>
   );
 }
 
-function EditItem({ item, name, onClose, onMove }: { item: Item; name: string; onClose: () => void; onMove: (it: Item, d: -1 | 1) => Promise<void> }) {
+function EditItem({ item, items, name, onClose, onMove }: {
+  item: Item; items: Item[]; name: string; onClose: () => void; onMove: (it: Item, d: -1 | 1) => Promise<void>;
+}) {
   const { t } = useApp();
   const [sets, setSets] = useState(String(item.sets));
   const [val, setVal] = useState(item.seconds ? String(item.seconds) : (item.reps ?? []).join(','));
   const submit = async () => {
     const n = Math.min(10, Math.max(1, parseInt(sets) || item.sets));
+    // A circuit's items share one round count (WORKOUT_ENGINE §2.1) — changing it updates the whole group.
+    const grouped = withGroupSets(items, item.id, n);
+    for (const mate of grouped) if (mate.id !== item.id && mate.sets !== item.sets) await save('items', mate);
     if (item.seconds) await save('items', { ...item, sets: n, seconds: Math.max(5, parseInt(val) || item.seconds) });
     else {
       const reps = val.split(/[\s,/]+/).map(Number).filter((x) => x > 0);

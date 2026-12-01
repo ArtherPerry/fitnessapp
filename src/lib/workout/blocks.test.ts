@@ -58,4 +58,24 @@ describe('buildBlocks', () => {
       { kind: 'straight', itemIds: ['b'] },
     ]);
   });
+
+  // Bug fix: a plan edit could in principle leave the same group id on two non-contiguous runs
+  // (the Plan editor now prevents this going forward — see lib/plan.ts — but buildBlocks must
+  // never hand the reducer two Block objects with the same id regardless).
+  it('never produces two blocks with the same id when a group is split across non-contiguous positions', () => {
+    const day: WorkoutDay = {
+      id: 'dSplit', rest: 30,
+      items: [
+        { id: 'a', exerciseId: 'ex-a', position: 0, sets: 3, reps: [10], seconds: null, group: 'c1' },
+        { id: 'b', exerciseId: 'ex-b', position: 1, sets: 3, reps: [10], seconds: null, group: 'c1' },
+        { id: 'x', exerciseId: 'ex-x', position: 2, sets: 3, reps: [10], seconds: null, group: null },
+        { id: 'c', exerciseId: 'ex-c', position: 3, sets: 3, reps: [10], seconds: null, group: 'c1' }, // stray: same id, separated
+      ],
+    };
+    const blocks = buildBlocks(day);
+    const ids = blocks.map((b) => b.id);
+    expect(new Set(ids).size).toBe(ids.length); // no duplicates
+    expect(blocks.find((b) => b.id === 'c1')).toMatchObject({ itemIds: ['a', 'b'] });
+    expect(blocks.find((b) => b.itemIds[0] === 'c')).toMatchObject({ kind: 'straight', itemIds: ['c'] });
+  });
 });

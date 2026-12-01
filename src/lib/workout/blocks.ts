@@ -9,6 +9,7 @@ const emptyBlock = (id: string, kind: BlockKind, itemIds: string[], rounds: numb
 export function buildBlocks(day: WorkoutDay): Block[] {
   const items = [...day.items].sort((a, b) => a.position - b.position);
   const blocks: Block[] = [];
+  const usedGroupIds = new Set<string>();
   let i = 0;
   while (i < items.length) {
     const it = items[i];
@@ -19,10 +20,13 @@ export function buildBlocks(day: WorkoutDay): Block[] {
       i += 1;
       continue;
     }
-    if (it.group) {
+    // A group id reused on a second, non-contiguous run (a plan edit left it that way) would
+    // otherwise produce two blocks with the same id — treat the stray run as ungrouped instead.
+    if (it.group && !usedGroupIds.has(it.group)) {
       const group = [it];
       let j = i + 1;
       while (j < items.length && items[j].group === it.group) { group.push(items[j]); j += 1; }
+      usedGroupIds.add(it.group);
       blocks.push(emptyBlock(it.group, 'circuit', group.map((g) => g.id), it.sets));
       i = j;
       continue;

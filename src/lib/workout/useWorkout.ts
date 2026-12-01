@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { alive, db, save, uid } from '../db';
+import type { ActiveWorkout } from '../db';
 import { keepAwake, signal } from '../device';
 import type { Day, Item, Rating, Session, SetLog } from '../types';
 import { startWorkout, workoutReducer } from './reducer';
-import { activeWorkoutRow, anyLogged, closeActiveWorkout, closeOutcome, getActiveWorkout } from './resume';
+import { activeWorkoutRow, closeActiveWorkout, closeOutcome, getActiveWorkout } from './resume';
 import type { TaskRef, WorkoutState } from './types';
 
 export type History = { logs: SetLog[]; sessions: Session[] };
@@ -17,8 +18,19 @@ export function useWorkout(day: (Day & { items: Item[] }) | undefined, sound: bo
   const [logs, setLogs] = useState<SetLog[]>([]);
   const [history, setHistory] = useState<History>({ logs: [], sessions: [] });
   const [now, setNow] = useState(() => Date.now());
-  const started = useRef(false);
+  const [conflict, setConflict] = useState<ActiveWorkout | null>(null);
+  // Keyed by day id, not a plain boolean: Player stays mounted across /workout/:dayId route changes
+  // (same route, different param), so a one-shot flag would permanently block starting a new day
+  // after the first. Still blocks React StrictMode's dev-only double effect run for the same day.
+  const started = useRef<string | null>(null);
   const persistTimer = useRef<ReturnType<typeof setTimeout>>();
+
+  const startFresh = async (d: Day & { items: Item[] }, historyRows: History) => {
+    const sess = await save('sessions', { id: uid(), dayId: d.id, startedAt: Date.now(), endedAt: null, status: 'active' } as Session);
+    setSession(sess);
+    setHistory(historyRows);
+    setState(startWorkout(d, sess.id, Date.now()));
+  };
 
   /** Debounced by the effect below; LOG/TIMER_DONE call this directly to flush right away. Never
    * writes a 'done' row — the done-effect below deletes it, and a late write must not resurrect it. */
@@ -32,8 +44,12 @@ export function useWorkout(day: (Day & { items: Item[] }) | undefined, sound: bo
   // existing activeWorkout row for this day instead of creating a new session (WORKOUT_ENGINE §6) —
   // this is the real cross-reload idempotency; the ref above only guards the dev double-effect.
   useEffect(() => {
-    if (!day || started.current) return;
-    started.current = true;
+    if (!day || started.current === day.id) return;
+    started.current = day.id;
+    setState(null);
+    setSession(null);
+    setLogs([]);
+    setConflict(null);
     void (async () => {
       const historyRows = { logs: alive(await db.setLogs.toArray()), sessions: alive(await db.sessions.toArray()) };
       const existing = await getActiveWorkout();
@@ -54,15 +70,24 @@ export function useWorkout(day: (Day & { items: Item[] }) | undefined, sound: bo
           return;
         }
       }
-      // A leftover row for a different day (or a session that's no longer active) shouldn't be
-      // silently overwritten by this one's own persistence — close it out first.
-      if (existing) await closeActiveWorkout(existing, anyLogged(existing) ? 'done' : 'abandoned');
+      // A leftover row for a DIFFERENT day's session that's no longer active (e.g. the owning tab
+      // crashed) is safe to just close — there's no live session to lose.
+      const otherSession = existing && await db.sessions.get(existing.sessionId);
+      if (existing && (!otherSession || otherSession.status !== 'active')) {
+        await closeActiveWorkout(existing, closeOutcome(existing));
+        await startFresh(day, historyRows);
+        return;
+      }
+      if (existing) {
+        // A different day's workout is genuinely still active — ask before silently closing it.
+        setHistory(historyRows);
+        setConflict(existing);
+        return;
+      }
 
-      const sess = await save('sessions', { id: uid(), dayId: day.id, startedAt: Date.now(), endedAt: null, status: 'active' } as Session);
-      setSession(sess);
-      setHistory(historyRows);
-      setState(startWorkout(day, sess.id, Date.now()));
+      await startFresh(day, historyRows);
     })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [day]);
 
   // Persist on every state change, debounced 300 ms (WORKOUT_ENGINE §6). Never for 'done' — the
@@ -140,7 +165,14 @@ export function useWorkout(day: (Day & { items: Item[] }) | undefined, sound: bo
   })();
 
   return {
-    state, session, logs, history, left,
+    state, session, logs, history, left, conflict,
+    /** The conflict confirm's "end it and start this one" — closes the other day's workout, then starts this one. */
+    endOtherAndStart: async () => {
+      if (!day || !conflict) return;
+      await closeActiveWorkout(conflict, closeOutcome(conflict));
+      setConflict(null);
+      await startFresh(day, history);
+    },
     openLog: () => dispatch({ type: 'OPEN_LOG', now: Date.now() }),
     closeLog: () => dispatch({ type: 'CLOSE_LOG', now: Date.now() }),
     log: (input: LogInput) => doLog(input, Date.now()),

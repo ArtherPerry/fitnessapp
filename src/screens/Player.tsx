@@ -48,7 +48,22 @@ export default function Player() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item?.id, current?.task.round]);
 
-  if (!day || !exs || !state) return null;
+  if (!day || !exs) return null;
+
+  if (workout.conflict) {
+    const otherDay = p?.days.find((d) => d.id === workout.conflict!.dayId);
+    return (
+      <div className="shell">
+        <Confirm
+          text={t('otherWorkoutQ', { n: otherDay?.dayNo ?? '' })}
+          yes={t('resumeOther')} no={t('endItAndStart')}
+          onYes={() => nav(`/workout/${workout.conflict!.dayId}`)}
+          onNo={() => void workout.endOtherAndStart()}
+        />
+      </div>
+    );
+  }
+  if (!state) return null;
 
   const leave = async () => { await workout.leave(); nav('/'); };
 

@@ -206,6 +206,19 @@ describe('workoutReducer', () => {
     expect(s.lastLogId).toBeNull();
   });
 
+  // Bug fix: UNDO must be a no-op once the workout is done — otherwise it reopens into 'task' while
+  // the DB session (closed by the hook's done-effect) and the deleted activeWorkout row disagree.
+  it('UNDO is ignored once the workout is done', () => {
+    let s = startWorkout(straightDay(), 'sess', 0);
+    s = log(s, 100); s = log(s, 200); s = restDone(s, 300); s = log(s, 400); s = restDone(s, 500); s = log(s, 600);
+    s = restDone(s, 700); s = log(s, 800); s = restDone(s, 900); s = log(s, 1000); s = restDone(s, 1100); s = log(s, 1200);
+    expect(s.phase).toBe('done');
+    expect(s.lastLogId).not.toBeNull();
+
+    const after = dispatch(s, { type: 'UNDO', now: 1300 });
+    expect(after).toEqual(s); // unchanged — no-op
+  });
+
   // Test 9
   it('an empty queue goes to review when something was skipped, and to done when nothing was', () => {
     let s = startWorkout(straightDay(), 'sess', 0);

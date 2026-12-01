@@ -117,15 +117,21 @@ export function Sheet({ onClose, children, label }: { onClose: () => void; child
 }
 
 type ToastState = { msg: string; action?: { label: string; onClick: () => void } };
-let pushToast: (t: ToastState) => void = () => {};
+let pushToast: (t: ToastState | null) => void = () => {};
 export const toast = (m: string) => pushToast({ msg: m });
 /** A toast with a button (e.g. Undo) stays up 10 s instead of 2.4 s (UI_DESIGN §3 Toast). */
 export const toastAction = (m: string, action: { label: string; onClick: () => void }) => pushToast({ msg: m, action });
+/** Dismiss whatever toast is showing — e.g. the Undo toast once the summary shows; Undo isn't valid after that. */
+export const dismissToast = () => pushToast(null);
 export function Toaster() {
   const [t, setT] = useState<ToastState | null>(null);
   useEffect(() => {
     let h: number;
-    pushToast = (next) => { setT(next); clearTimeout(h); h = window.setTimeout(() => setT(null), next.action ? 10000 : 2400); };
+    pushToast = (next) => {
+      clearTimeout(h);
+      setT(next);
+      if (next) h = window.setTimeout(() => setT(null), next.action ? 10000 : 2400);
+    };
   }, []);
   if (!t) return null;
   return (

@@ -201,7 +201,9 @@ export function workoutReducer(state: WorkoutState, event: WorkoutEvent): Workou
         : state;
 
     case 'UNDO': {
-      if (!state.lastLog) return state;
+      // Once the workout is done, the session is already closed and the activeWorkout row deleted —
+      // reopening into 'task' here would recreate it out from under the DB's 'done' session.
+      if (state.phase === 'done' || !state.lastLog) return state;
       const { blockId, task } = state.lastLog;
       const blocks = withBlock(state.blocks, blockId, (b) => ({ ...b, done: dropTask(b.done, task), skipped: dropTask(b.skipped, task) }));
       const queue = state.queue.includes(blockId) ? state.queue : [blockId, ...state.queue];

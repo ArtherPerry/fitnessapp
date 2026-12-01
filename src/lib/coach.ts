@@ -1,4 +1,4 @@
-import type { FoodMode, Item, Rating, Session, SetLog } from './types';
+import type { Checkin, FoodMode, Item, Rating, Session, SetLog } from './types';
 
 /** Targets/water/meals only show once the user has actually chosen a plan (ROADMAP M1.8) — never
  * for `null` (not asked yet) or `off` (declined). */
@@ -89,6 +89,18 @@ export const fmtTime = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.m
 export const fmtDur = (sec: number) => (sec >= 60 && sec % 60 === 0 ? `${sec / 60} min` : `${sec} s`);
 export const fmtItem = (it: Pick<Item, 'sets' | 'reps' | 'seconds'>) =>
   it.seconds ? (it.sets > 1 ? `${it.sets} × ${fmtDur(it.seconds)}` : fmtDur(it.seconds)) : `${it.sets} × ${(it.reps ?? []).join('/')}`;
+
+export const MEASURE_KEYS = ['waist', 'hips', 'chest', 'arm', 'thigh'] as const;
+/** First-vs-last values for the Measurements table (ROADMAP M1.8) — always all five keys, even
+ * with no check-ins yet, so the section never disappears; rows just read "–". */
+export function measurementRows(first: Checkin | undefined, last: Checkin | undefined) {
+  return MEASURE_KEYS.map((key) => {
+    const a = first?.[key] ?? null;
+    const b = last?.[key] ?? null;
+    const delta = a != null && b != null && first !== last ? b - a : null;
+    return { key, a, b, delta };
+  });
+}
 
 export const LB = 0.45359237;
 export const toDisplayWeight = (kg: number | null, unit: 'lb' | 'kg') => (kg == null ? null : unit === 'kg' ? kg : kg / LB);

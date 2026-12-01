@@ -1,26 +1,25 @@
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useApp } from '../lib/app';
-import { alive, db, save, todayKey, uid } from '../lib/db';
+import { alive, db, todayKey } from '../lib/db';
 import { useProgram } from '../lib/hooks';
-import { fromDisplayWeight, toDisplayWeight } from '../lib/coach';
+import { measurementRows, toDisplayWeight } from '../lib/coach';
 import type { Checkin } from '../lib/types';
-import { Sheet } from '../components/ui';
-
-const KEYS = ['waist', 'hips', 'chest', 'arm', 'thigh'] as const;
+import { CheckinSheet } from '../components/CheckinSheet';
 
 export default function Progress() {
   const { t, settings } = useApp();
   const unit = settings.unit;
   const p = useProgram();
   const checkins = useLiveQuery(async () => alive(await db.checkins.toArray()).sort((a, b) => a.date.localeCompare(b.date)), []);
-  const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<Checkin | 'new' | null>(null);
   if (!checkins || !p) return null;
   const weights = checkins.filter((c) => c.weightKg != null);
   const first = weights[0], last = weights.at(-1);
   const disp = (kg: number | null) => (kg == null ? '–' : toDisplayWeight(kg, unit)!.toFixed(1));
   const diff = first && last && first !== last ? toDisplayWeight(last.weightKg!, unit)! - toDisplayWeight(first.weightKg!, unit)! : null;
   const firstM = checkins[0], lastM = checkins.at(-1);
+  const rows = measurementRows(firstM, lastM);
 
   const now = new Date();
   const y = now.getFullYear(), m = now.getMonth();
@@ -33,8 +32,18 @@ export default function Progress() {
     <div className="page">
       <header className="pad between" style={{ paddingTop: 20, alignItems: 'flex-end' }}>
         <h1 className="h1">{t('progress')}</h1>
-        <button className="btn" style={{ width: 'auto', minHeight: 42, fontSize: 14 }} onClick={() => setAdding(true)}>{t('weighIn')}</button>
+        <button className="btn" style={{ width: 'auto', minHeight: 42, fontSize: 14 }} onClick={() => setEditing('new')}>{t('addMeasurements')}</button>
       </header>
+
+      {checkins.length === 0 && (
+        <div className="pad" style={{ paddingTop: 8 }}>
+          <div className="note-box">
+            <b style={{ display: 'block', marginBottom: 4 }}>{t('addMeasurementsTitle')}</b>
+            <p className="small muted" style={{ margin: '0 0 12px' }}>{t('addMeasurementsText')}</p>
+            <button className="btn" onClick={() => setEditing('new')}>{t('addMeasurements')}</button>
+          </div>
+        </div>
+      )}
 
       <section className="section">
         <div className="between"><h2 className="h2">{t('bodyWeight')}</h2><span className="small muted">{unit}</span></div>
@@ -63,25 +72,34 @@ export default function Progress() {
         </div>
       </section>
 
-      {firstM && (
+      <section className="section">
+        <div className="between"><h2 className="h2">{t('measurements')}</h2><span className="small muted">{t('inches')}</span></div>
+        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 15, marginTop: 4 }}>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.key} style={{ borderBottom: '1px solid var(--line2)' }}>
+                <td style={{ padding: '8px 0' }}>{t(r.key)}</td>
+                <td className="num" style={{ textAlign: 'right', color: 'var(--ink2)' }}>{r.a ?? '–'}</td>
+                <td className="num" style={{ textAlign: 'right', fontSize: 17 }}>{r.b ?? '–'}</td>
+                <td className="num" style={{ textAlign: 'right', width: 56, color: r.delta != null && r.delta < 0 ? 'var(--good)' : 'var(--ink2)' }}>{r.delta == null ? '' : (r.delta > 0 ? '+' : '') + r.delta.toFixed(1)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {checkins.length === 0 && <button className="btn outline" style={{ marginTop: 12, width: 'auto' }} onClick={() => setEditing('new')}>{t('addMeasurements')}</button>}
+      </section>
+
+      {checkins.length > 0 && (
         <section className="section">
-          <div className="between"><h2 className="h2">{t('measurements')}</h2><span className="small muted">{t('inches')}</span></div>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 15, marginTop: 4 }}>
-            <tbody>
-              {KEYS.filter((k) => firstM[k] != null || lastM?.[k] != null).map((k) => {
-                const a = firstM[k], b = lastM?.[k];
-                const d = a != null && b != null && firstM !== lastM ? b - a : null;
-                return (
-                  <tr key={k} style={{ borderBottom: '1px solid var(--line2)' }}>
-                    <td style={{ padding: '8px 0' }}>{t(k)}</td>
-                    <td className="num" style={{ textAlign: 'right', color: 'var(--ink2)' }}>{a ?? '–'}</td>
-                    <td className="num" style={{ textAlign: 'right', fontSize: 17 }}>{b ?? '–'}</td>
-                    <td className="num" style={{ textAlign: 'right', width: 56, color: d != null && d < 0 ? 'var(--good)' : 'var(--ink2)' }}>{d == null ? '' : (d > 0 ? '+' : '') + d.toFixed(1)}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <h2 className="h2">{t('pastCheckins')}</h2>
+          {[...checkins].reverse().map((c) => (
+            <button key={c.id} className="li" onClick={() => setEditing(c)}>
+              <span className="grow">
+                <span className="name" style={{ fontWeight: 500, display: 'block' }}>{c.date}</span>
+              </span>
+              <span className="rx" style={{ fontSize: 16 }}>{c.weightKg != null ? `${toDisplayWeight(c.weightKg, unit)!.toFixed(1)} ${unit}` : '–'}</span>
+            </button>
+          ))}
         </section>
       )}
 
@@ -99,7 +117,7 @@ export default function Progress() {
         }) : <p className="muted">{t('noHistory')}</p>}
       </section>
 
-      {adding && <CheckinSheet onClose={() => setAdding(false)} last={lastM} />}
+      {editing && <CheckinSheet onClose={() => setEditing(null)} editing={editing === 'new' ? undefined : editing} last={lastM} />}
     </div>
   );
 }
@@ -116,37 +134,5 @@ function Chart({ values, labels }: { values: number[]; labels: [string, string] 
       <text x="8" y={H - 2} fontSize="11" fill="var(--ink2)">{labels[0]}</text>
       <text x={W - 8} y={H - 2} fontSize="11" fill="var(--ink2)" textAnchor="end">{labels[1]}</text>
     </svg>
-  );
-}
-
-function CheckinSheet({ onClose, last }: { onClose: () => void; last?: Checkin }) {
-  const { t, settings } = useApp();
-  const unit = settings.unit;
-  const init = (v: number | null | undefined) => (v == null ? '' : String(v));
-  const [date, setDate] = useState(todayKey());
-  const [w, setW] = useState(last?.weightKg != null ? toDisplayWeight(last.weightKg, unit)!.toFixed(1) : '');
-  const [m, setM] = useState<Record<string, string>>(Object.fromEntries(KEYS.map((k) => [k, init(last?.[k])])));
-  const num = (s: string) => (s.trim() === '' || isNaN(Number(s)) ? null : Number(s));
-  const submit = async () => {
-    const kg = num(w);
-    await save('checkins', {
-      id: uid(), date, weightKg: kg == null ? null : +fromDisplayWeight(kg, unit).toFixed(2),
-      waist: num(m.waist), hips: num(m.hips), chest: num(m.chest), arm: num(m.arm), thigh: num(m.thigh),
-    } as Checkin);
-    onClose();
-  };
-  return (
-    <Sheet onClose={onClose} label={t('weighIn')}>
-      <h2 className="h2" style={{ fontSize: 22, marginBottom: 12 }}>{t('weighIn')}</h2>
-      <label className="field">{t('date')}<input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
-      <label className="field">{t('weight')} ({unit})<input inputMode="decimal" value={w} onChange={(e) => setW(e.target.value)} /></label>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0 10px' }}>
-        {KEYS.map((k) => <label key={k} className="field">{t(k)} ({t('inches')})<input inputMode="decimal" value={m[k]} onChange={(e) => setM({ ...m, [k]: e.target.value })} /></label>)}
-      </div>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-        <button className="btn outline" onClick={onClose}>{t('cancel')}</button>
-        <button className="btn" onClick={() => void submit()}>{t('save')}</button>
-      </div>
-    </Sheet>
   );
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { findLiveLog, fmtItem, foodPlanActive, groupLogsByExercise, historyFor, manualWeightStep, nextDayIndex, programWeek, showPortionChecklist, suggestWeight, targetFor, toDisplayWeight, fromDisplayWeight } from './coach';
-import type { Session, SetLog } from './types';
+import { findLiveLog, fmtItem, foodPlanActive, groupLogsByExercise, historyFor, manualWeightStep, measurementRows, nextDayIndex, programWeek, showPortionChecklist, suggestWeight, targetFor, toDisplayWeight, fromDisplayWeight } from './coach';
+import type { Checkin, Session, SetLog } from './types';
 
 const log = (setNo: number, reps: number, weightKg: number, rating: SetLog['rating'], sessionId = 's1'): SetLog => ({
   id: `${sessionId}-${setNo}`, updatedAt: 1, sessionId, exerciseId: 'db-squat', setNo, reps, seconds: null, weightKg, rating,
@@ -131,6 +131,20 @@ describe('findLiveLog', () => {
     const b = { ...log(2, 15, 6, 'right'), itemId: 'squat', round: 1 };
     expect(findLiveLog([a, b], 'squat', 0)).toBe(a);
     expect(findLiveLog([a, b], 'squat', 2)).toBeUndefined();
+  });
+});
+
+describe('measurementRows', () => {
+  it('always returns all five keys, with nulls when there is no data yet', () => {
+    const rows = measurementRows(undefined, undefined);
+    expect(rows.map((r) => r.key)).toEqual(['waist', 'hips', 'chest', 'arm', 'thigh']);
+    expect(rows.every((r) => r.a === null && r.b === null && r.delta === null)).toBe(true);
+  });
+  it('computes the delta between first and last when both exist and differ', () => {
+    const first = { waist: 40, hips: null, chest: null, arm: null, thigh: null } as Checkin;
+    const last = { waist: 38, hips: null, chest: null, arm: null, thigh: null } as Checkin;
+    const rows = measurementRows(first, last);
+    expect(rows.find((r) => r.key === 'waist')).toMatchObject({ a: 40, b: 38, delta: -2 });
   });
 });
 

@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useLiveQuery } from 'dexie-react-hooks';
 import { useApp } from '../lib/app';
-import { db, updateSettings } from '../lib/db';
+import { alive, db, updateSettings } from '../lib/db';
 import { lastSync, supabase, syncConfigured, syncNow } from '../lib/sync';
 import { download } from '../lib/device';
 import { SYNC_TABLES } from '../lib/types';
 import type { FoodPlan } from '../lib/types';
 import { FoodPlanSheet } from '../components/FoodPlan';
+import { CheckinSheet } from '../components/CheckinSheet';
 import { Confirm, Icon, toast } from '../components/ui';
 
 export default function Settings() {
@@ -18,8 +20,10 @@ export default function Settings() {
   const [busy, setBusy] = useState(false);
   const [wipe, setWipe] = useState(false);
   const [foodOpen, setFoodOpen] = useState(false);
+  const [measuring, setMeasuring] = useState(false);
   const foodStatus = settings.food.mode === 'gym' ? t('foodPlanGym') : settings.food.mode === 'custom' ? t('foodPlanCustom') : t('foodPlanOffStatus');
   const saveFoodPlan = (plan: FoodPlan) => void updateSettings({ food: plan });
+  const lastCheckin = useLiveQuery(async () => alive(await db.checkins.toArray()).sort((a, b) => a.date.localeCompare(b.date)).at(-1), []);
 
   useEffect(() => {
     void lastSync().then(setLast);
@@ -55,6 +59,9 @@ export default function Settings() {
         <button className="between" style={{ width: '100%', alignItems: 'center', padding: '10px 0', border: 0, borderBottom: '1px solid var(--line2)', background: 'none' }} onClick={() => setFoodOpen(true)}>
           <span>{t('foodPlanRow')}</span><span className="small muted">{foodStatus}</span>
         </button>
+        <button className="between" style={{ width: '100%', alignItems: 'center', padding: '10px 0', border: 0, borderBottom: '1px solid var(--line2)', background: 'none' }} onClick={() => setMeasuring(true)}>
+          <span>{t('bodyMeasurementsRow')}</span><Icon name="fwd" />
+        </button>
 
         <h2 className="h2" style={{ margin: '24px 0 8px' }}>{t('sync')}</h2>
         {!syncConfigured ? <p className="muted" style={{ margin: 0 }}>{t('syncOff')}</p> : user ? (
@@ -89,6 +96,7 @@ export default function Settings() {
       {wipe && <Confirm text={t('resetAllQ')} yes={t('del')} no={t('cancel')} onNo={() => setWipe(false)}
         onYes={async () => { await db.delete(); location.hash = '#/'; location.reload(); }} />}
       {foodOpen && <FoodPlanSheet onClose={() => setFoodOpen(false)} onSave={saveFoodPlan} onOff={() => saveFoodPlan({ mode: 'off', targets: settings.food.targets, meals: settings.food.meals })} />}
+      {measuring && <CheckinSheet onClose={() => setMeasuring(false)} last={lastCheckin} />}
     </div>
   );
 }

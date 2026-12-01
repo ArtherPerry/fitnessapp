@@ -5,7 +5,7 @@ import { useApp } from '../lib/app';
 import { useDaily, useExercises, useProgram } from '../lib/hooks';
 import { exName, thumbOf } from '../lib/exercises';
 import { fmtItem, foodPlanActive } from '../lib/coach';
-import { save } from '../lib/db';
+import { alive, save } from '../lib/db';
 import { closeActiveWorkout, closeOutcome, getActiveWorkout, isFinishedRow, resumeAge } from '../lib/workout/resume';
 import { taskCounts } from '../lib/workout/selectors';
 import { Icon, Thumb } from '../components/ui';
@@ -21,6 +21,7 @@ export default function Today() {
   const exs = useExercises();
   const daily = useDaily();
   const doneIds = useLiveQuery(async () => new Set((await db.setLogs.toArray()).map((l) => l.exerciseId)), []);
+  const hasCheckin = useLiveQuery(async () => alive(await db.checkins.toArray()).length > 0, []);
   const activeRaw = useLiveQuery(() => getActiveWorkout(), []);
   // A finished workout's row should already be gone (useWorkout deletes it); if one ever slips
   // through — e.g. a debounced write that landed just before the fix — never show it, and sweep it.
@@ -79,6 +80,12 @@ export default function Today() {
             <Link to={`/workout/${day.id}`} className="btn" style={{ justifyContent: 'space-between' }}>{t('startWorkout')} <Icon name="arrow" size={20} /></Link>
           </div>
         </>
+      )}
+
+      {hasCheckin === false && (
+        <div className="pad" style={{ paddingTop: 10 }}>
+          <Link to="/progress" className="link" style={{ fontSize: 14, fontWeight: 600 }}>{t('addStartingMeasurements')} →</Link>
+        </div>
       )}
 
       <section className="section">

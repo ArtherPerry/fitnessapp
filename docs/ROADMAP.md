@@ -32,6 +32,14 @@ Status: v0.1 live (Cloudflare Workers). 55 unit tests.
 - [x] **M1.7 Timer polish** — 3-2-1 ticks, end tone, re-request wake lock on visibility, weight steppers: 2 kg for dumbbells/kettlebells, 1 kg otherwise.
   - Accept: manual check on iPhone Safari and Android Chrome (installed PWA).
   - Done: new `manualWeightStep` (tested) replaces the log sheet's old muscle-group-based step with the spec's equipment-based one, fixed in both the main log sheet and the M1.6 edit sheet. `device.ts`'s wake lock now survives a system-initiated release (e.g. on hide) by listening for the sentinel's own `release` event — without this, the `visibilitychange` re-request would see a stale non-null lock and never re-acquire; also de-duped concurrent `keepAwake(true)` calls (found via testing: StrictMode's double effect was firing two real `wakeLock.request()` calls, leaking an untracked sentinel). The "ended while hidden → no sound, brief highlight" rule applies to both rest and timed-task completion, not just rest as literally written — a timer finishing in the background is just as jarring to beep for on return. Verified live in a browser: weight stepper steps by 2 for a dumbbell exercise; a simulated system release + visibilitychange re-request round-trip confirms the wake lock logic end-to-end. **Audible ticks/tones, vibration, and real OS-level backgrounding still need your iPhone Safari and Android Chrome check** — none of that is observable from here.
+- [ ] **M1.8 First-run gaps** — issues found using the app end to end:
+  1. Food plan setup — nothing shows until the user opts in (gym plan / custom / off); onboarding step 4 "Your food plan"; Food tab and Settings get the same choice sheet.
+  2. Measurements you can always add — "Add measurements" (renamed from Check in), always-visible Progress section with a clear empty state, edit/delete of past check-ins, a Today link, a Settings row.
+  3. Toasts never cover a sheet or the rest next-up card — hidden while a sheet is open, repositioned on Player; no Undo toast for warm-up/cool-down.
+  4. Player top bar says "Warm-up"/"Cool-down" for those blocks; straight-day counts are "Exercise n of m" over exercises, not blocks.
+  5. The first weighted set requires an actual weight before the rating buttons enable — no silent `weightKg: 0`.
+  6. Preview and Plan show circuits as a grouped "Circuit 1 · 3 rounds" header with indented exercises (UI_DESIGN §4), not a flat list.
+  7. Preview: one "{n} exercises are new" line instead of repeating "New to you" on every row.
 
 ## M2 · Feels like a finished app
 

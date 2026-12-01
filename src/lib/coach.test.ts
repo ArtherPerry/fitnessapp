@@ -67,6 +67,25 @@ describe('history', () => {
     const h = historyFor('db-squat', logs, sessions);
     expect(h.map((x) => x[0].weightKg)).toEqual([8, 6]);
   });
+
+  it('ignores skipped and pain rows — they are not missed sets', () => {
+    const sessions: Session[] = [{ id: 's1', updatedAt: 1, dayId: 'd', startedAt: 1, endedAt: 2, status: 'done' }];
+    const real = log(1, 15, 6, 'right', 's1');
+    const skipped = { ...log(2, 0, 6, null, 's1'), reps: null, skipped: true };
+    const painLog = { ...log(3, 0, 6, null, 's1'), reps: null, pain: 'Knee' };
+    const h = historyFor('db-squat', [real, skipped, painLog], sessions);
+    expect(h).toEqual([[real]]);
+  });
+
+  it('a pain/skip row mixed into an otherwise all-hit session does not block a weight increase', () => {
+    const sessions: Session[] = [{ id: 's1', updatedAt: 1, dayId: 'd', startedAt: 1, endedAt: 2, status: 'done' }];
+    const hit1 = log(1, 15, 6, 'right', 's1');
+    const hit2 = log(2, 15, 6, 'right', 's1');
+    const painLog = { ...log(3, 0, 6, null, 's1'), reps: null, pain: 'Knee' };
+    const h = historyFor('db-squat', [hit1, hit2, painLog], sessions);
+    const s = suggestWeight({ sets: 2, reps: [15] }, 'legs', h);
+    expect(s).toMatchObject({ kind: 'up', weightKg: 11 });
+  });
 });
 
 describe('manualWeightStep', () => {

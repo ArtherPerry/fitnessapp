@@ -40,12 +40,13 @@ export function suggestWeight(item: Pick<Item, 'reps' | 'sets'>, group: string, 
   return { kind: 'same', weightKg: w, reason: 'Repeat until every set hits its target' };
 }
 
-/** Group set logs by session, newest session first, for one exercise. */
+/** Group set logs by session, newest session first, for one exercise. Skipped and pain rows are
+ * not real sets — counting them would wrongly read as a missed target in `suggestWeight`. */
 export function historyFor(exerciseId: string, logs: SetLog[], sessions: Session[]): SetLog[][] {
   const done = new Map(sessions.filter((s) => s.status === 'done').map((s) => [s.id, s.startedAt]));
   const by = new Map<string, SetLog[]>();
   for (const l of logs) {
-    if (l.exerciseId !== exerciseId || l.deletedAt || !done.has(l.sessionId)) continue;
+    if (l.exerciseId !== exerciseId || l.deletedAt || !done.has(l.sessionId) || l.skipped || l.pain != null) continue;
     by.set(l.sessionId, [...(by.get(l.sessionId) ?? []), l]);
   }
   return [...by.entries()]

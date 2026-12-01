@@ -2,7 +2,7 @@
 
 Work top to bottom. Each task: do it, meet the acceptance criteria, pass the Definition of Done in `CLAUDE.md`, tick the box, commit. Keep tasks to one commit each where possible.
 
-Status: v0.1 live (Cloudflare Workers). 54 unit tests.
+Status: v0.1 live (Cloudflare Workers). 55 unit tests.
 
 ---
 
@@ -29,8 +29,9 @@ Status: v0.1 live (Cloudflare Workers). 54 unit tests.
   - Accept: test 8 passes; editing a weight updates summary records.
   - Note: reducer logic (`UNDO`, `DELETE_LOG`, `GO_BACK`) and test 8 already exist from M1.1. This task is the Undo toast, the "This workout" sheet, and wiring deletes/edits to the real `setLogs` table.
   - Done: the top-bar close icon now opens a menu (This workout / End workout) per UI_DESIGN. New pure `groupLogsByExercise` in `lib/coach.ts` (tested) groups the sheet's log list. `Toaster`/`toast()` gained an optional action (`toastAction`) that keeps a toast up 10 s instead of 2.4 s, used for the Undo toast after every log — covers manual logging, manual timed-done, and the clock's automatic timer completion uniformly, since all three set the same reducer field. Verified live in a browser (en + my): undo restores the exact task, editing a log's weight persists, deleting a log reopens its exercise (the engine correctly re-slots it back into the circuit round), no console errors.
-- [ ] **M1.7 Timer polish** — 3-2-1 ticks, end tone, re-request wake lock on visibility, weight steppers: 2 kg for dumbbells/kettlebells, 1 kg otherwise.
+- [x] **M1.7 Timer polish** — 3-2-1 ticks, end tone, re-request wake lock on visibility, weight steppers: 2 kg for dumbbells/kettlebells, 1 kg otherwise.
   - Accept: manual check on iPhone Safari and Android Chrome (installed PWA).
+  - Done: new `manualWeightStep` (tested) replaces the log sheet's old muscle-group-based step with the spec's equipment-based one, fixed in both the main log sheet and the M1.6 edit sheet. `device.ts`'s wake lock now survives a system-initiated release (e.g. on hide) by listening for the sentinel's own `release` event — without this, the `visibilitychange` re-request would see a stale non-null lock and never re-acquire; also de-duped concurrent `keepAwake(true)` calls (found via testing: StrictMode's double effect was firing two real `wakeLock.request()` calls, leaking an untracked sentinel). The "ended while hidden → no sound, brief highlight" rule applies to both rest and timed-task completion, not just rest as literally written — a timer finishing in the background is just as jarring to beep for on return. Verified live in a browser: weight stepper steps by 2 for a dumbbell exercise; a simulated system release + visibilitychange re-request round-trip confirms the wake lock logic end-to-end. **Audible ticks/tones, vibration, and real OS-level backgrounding still need your iPhone Safari and Android Chrome check** — none of that is observable from here.
 
 ## M2 · Feels like a finished app
 

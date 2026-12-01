@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fmtItem, groupLogsByExercise, historyFor, nextDayIndex, programWeek, suggestWeight, targetFor, toDisplayWeight, fromDisplayWeight } from './coach';
+import { fmtItem, groupLogsByExercise, historyFor, manualWeightStep, nextDayIndex, programWeek, suggestWeight, targetFor, toDisplayWeight, fromDisplayWeight } from './coach';
 import type { Session, SetLog } from './types';
 
 const log = (setNo: number, reps: number, weightKg: number, rating: SetLog['rating'], sessionId = 's1'): SetLog => ({
@@ -66,6 +66,16 @@ describe('history', () => {
     const logs = [log(1, 15, 6, 'right', 'old'), log(1, 15, 8, 'right', 'new'), log(1, 15, 99, 'right', 'skip')];
     const h = historyFor('db-squat', logs, sessions);
     expect(h.map((x) => x[0].weightKg)).toEqual([8, 6]);
+  });
+});
+
+describe('manualWeightStep', () => {
+  it('steps dumbbells and kettlebells by 2 kg, everything else by 1 kg', () => {
+    expect(manualWeightStep('dumbbell')).toBe(2);
+    expect(manualWeightStep('kettlebell')).toBe(2);
+    expect(manualWeightStep('barbell')).toBe(1);
+    expect(manualWeightStep('machine')).toBe(1);
+    expect(manualWeightStep('none')).toBe(1);
   });
 });
 

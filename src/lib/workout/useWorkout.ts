@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { alive, db, remove, save, uid } from '../db';
 import type { ActiveWorkout } from '../db';
-import { keepAwake, signal } from '../device';
+import { keepAwake, signal, tick } from '../device';
 import type { Day, Item, Rating, Session, SetLog } from '../types';
 import { startWorkout, workoutReducer } from './reducer';
 import { activeWorkoutRow, closeActiveWorkout, closeOutcome, getActiveWorkout } from './resume';
@@ -24,6 +24,9 @@ export function useWorkout(day: (Day & { items: Item[] }) | undefined, sound: bo
   // after the first. Still blocks React StrictMode's dev-only double effect run for the same day.
   const started = useRef<string | null>(null);
   const persistTimer = useRef<ReturnType<typeof setTimeout>>();
+  const tickedForEndsAt = useRef<number | null>(null);
+  const tickedSecond = useRef<number | null>(null);
+  const [highlight, setHighlight] = useState(false);
 
   const startFresh = async (d: Day & { items: Item[] }, historyRows: History) => {
     const sess = await save('sessions', { id: uid(), dayId: d.id, startedAt: Date.now(), endedAt: null, status: 'active' } as Session);
@@ -127,11 +130,25 @@ export function useWorkout(day: (Day & { items: Item[] }) | undefined, sound: bo
     const h = window.setInterval(() => {
       const n = Date.now();
       setNow(n);
+
+      // Last 3 seconds of a running rest or timed set: one short tick per whole second.
+      const endsAt = state.phase === 'rest' ? state.restEndsAt : state.timerEndsAt;
+      if (endsAt != null) {
+        if (tickedForEndsAt.current !== endsAt) { tickedForEndsAt.current = endsAt; tickedSecond.current = null; }
+        const secondsLeft = Math.ceil((endsAt - n) / 1000);
+        if (secondsLeft > 0 && secondsLeft <= 3 && secondsLeft !== tickedSecond.current) {
+          tickedSecond.current = secondsLeft;
+          tick(sound);
+        }
+      }
+
       if (state.phase === 'rest' && state.restEndsAt != null && n >= state.restEndsAt) {
-        signal(sound);
+        // Rest that ended while the page was hidden/throttled lands here very overdue — sounding a
+        // tone for a moment that already passed is jarring, so show a brief highlight instead (WORKOUT_ENGINE §7).
+        if (n - state.restEndsAt > 1000) setHighlight(true); else signal(sound);
         dispatch({ type: 'REST_DONE', now: n });
       } else if (state.timerEndsAt != null && n >= state.timerEndsAt) {
-        signal(sound);
+        if (n - state.timerEndsAt > 1000) setHighlight(true); else signal(sound);
         const it = state.items[state.current!.task.itemId];
         void doLog({ reps: null, seconds: it.seconds, weightKg: null, rating: null }, n);
       }
@@ -139,6 +156,13 @@ export function useWorkout(day: (Day & { items: Item[] }) | undefined, sound: bo
     return () => clearInterval(h);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state, sound]);
+
+  // The highlight is brief — clear it shortly after.
+  useEffect(() => {
+    if (!highlight) return;
+    const h = window.setTimeout(() => setHighlight(false), 1500);
+    return () => clearTimeout(h);
+  }, [highlight]);
 
   // Close the session once the workout is done, and drop the local resume row — nothing left to resume.
   useEffect(() => {
@@ -165,7 +189,7 @@ export function useWorkout(day: (Day & { items: Item[] }) | undefined, sound: bo
   })();
 
   return {
-    state, session, logs, history, left, conflict,
+    state, session, logs, history, left, conflict, highlight,
     /** The conflict confirm's "end it and start this one" — closes the other day's workout, then starts this one. */
     endOtherAndStart: async () => {
       if (!day || !conflict) return;

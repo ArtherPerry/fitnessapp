@@ -9,6 +9,7 @@ export function unlockAudio() {
   } catch { /* no audio on this device */ }
 }
 
+/** End-of-rest / end-of-set tone + vibration (Android). */
 export function signal(enabled: boolean) {
   if (!enabled) return;
   try {
@@ -22,16 +23,56 @@ export function signal(enabled: boolean) {
   try { navigator.vibrate?.(200); } catch { /* ignore */ }
 }
 
-type Sentinel = { release: () => Promise<void> };
-let lock: Sentinel | null = null;
-
-/** Keep the screen on during a workout (Wake Lock API, where supported). */
-export async function keepAwake(on: boolean) {
+/** Short tick for the last 3 seconds of a rest or timed set (WORKOUT_ENGINE §7) — quieter and
+ * shorter than the end `signal`, so the two are easy to tell apart. */
+export function tick(enabled: boolean) {
+  if (!enabled) return;
   try {
-    const nav = navigator as Navigator & { wakeLock?: { request: (t: 'screen') => Promise<Sentinel> } };
-    if (on && nav.wakeLock && !lock) lock = await nav.wakeLock.request('screen');
-    if (!on && lock) { await lock.release(); lock = null; }
-  } catch { lock = null; }
+    if (ctx) {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.value = 660; g.gain.value = 0.08;
+      o.connect(g).connect(ctx.destination);
+      o.start(); o.stop(ctx.currentTime + 0.08);
+    }
+  } catch { /* ignore */ }
+  try { navigator.vibrate?.(30); } catch { /* ignore */ }
+}
+
+type Sentinel = { release: () => Promise<void>; addEventListener: (t: 'release', cb: () => void) => void };
+let lock: Sentinel | null = null;
+let wanted = false;
+let requesting: Promise<void> | null = null;
+
+/** Concurrent callers (e.g. React StrictMode's dev double effect) share one in-flight request
+ * instead of each firing its own — two real sentinels would mean releasing one still leaves the
+ * other silently holding the lock. */
+function requestLock(): Promise<void> {
+  requesting ??= (async () => {
+    try {
+      const nav = navigator as Navigator & { wakeLock?: { request: (t: 'screen') => Promise<Sentinel> } };
+      if (!nav.wakeLock) return;
+      lock = await nav.wakeLock.request('screen');
+      // The system can release the lock itself (e.g. the page was hidden) without us calling
+      // keepAwake(false) — null our reference too, or the visibilitychange re-request below would
+      // see a stale non-null `lock` and never ask again.
+      lock.addEventListener('release', () => { lock = null; });
+    } catch { lock = null; }
+  })().finally(() => { requesting = null; });
+  return requesting;
+}
+
+/** Keep the screen on during a workout (Wake Lock API, where supported). Browsers release the lock
+ * whenever the page is hidden, so a visibilitychange listener re-requests it on return. */
+export async function keepAwake(on: boolean) {
+  wanted = on;
+  if (on && !lock) await requestLock();
+  if (!on && lock) { await lock.release(); lock = null; }
+}
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    if (wanted && document.visibilityState === 'visible' && !lock) void requestLock();
+  });
 }
 
 export function download(name: string, text: string) {

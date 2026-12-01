@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useApp } from '../lib/app';
 import { useExercises, useProgram } from '../lib/hooks';
 import { exName } from '../lib/exercises';
-import { fmtTime, groupLogsByExercise, historyFor, suggestWeight, targetFor, type Suggestion } from '../lib/coach';
+import { fmtTime, groupLogsByExercise, historyFor, manualWeightStep, suggestWeight, targetFor, type Suggestion } from '../lib/coach';
 import { unlockAudio } from '../lib/device';
 import { TRANSITION_REST_S } from '../lib/workout/constants';
 import { blockPosition, busyCandidates, reviewRows, workoutProgress } from '../lib/workout/selectors';
@@ -166,7 +166,7 @@ export default function Player() {
       )}
       <div className="between" style={{ alignItems: 'center', padding: '12px 0', borderBottom: '1px solid var(--line)' }}>
         <span>{t('weight')} (kg)</span>
-        <Stepper value={editWeight === '' ? 0 : editWeight} onChange={setEditWeight} step={1} label="kg" />
+        <Stepper value={editWeight === '' ? 0 : editWeight} onChange={setEditWeight} step={manualWeightStep(exs.get(editingLog.exerciseId)?.equipment ?? '')} label="kg" />
       </div>
       <div className="between" style={{ alignItems: 'center', padding: '12px 0 16px' }}>
         <span>{t('howManyMore')}</span>
@@ -245,7 +245,7 @@ export default function Player() {
     .sort((a, b) => equipScore(a.ex) - equipScore(b.ex));
 
   return (
-    <div className="shell">
+    <div className={workout.highlight ? 'shell highlight-pulse' : 'shell'}>
       {top}
       <Demo ex={ex} height={300} />
       <div className="pad" style={{ paddingTop: 16 }}>
@@ -309,7 +309,7 @@ export default function Player() {
           {usesWeight && (
             <div className="between" style={{ alignItems: 'center', padding: '12px 0', borderBottom: '1px solid var(--line)' }}>
               <span>{t('weight')} (kg)</span>
-              <Stepper value={weight === '' ? 0 : weight} onChange={setWeight} step={ex.group === 'legs' ? 2.5 : 1} label="kg" />
+              <Stepper value={weight === '' ? 0 : weight} onChange={setWeight} step={manualWeightStep(ex.equipment)} label="kg" />
             </div>
           )}
           <p style={{ fontWeight: 700, margin: '16px 0 10px' }}>{t('howManyMore')}</p>

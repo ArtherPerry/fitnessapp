@@ -55,6 +55,10 @@ export function historyFor(exerciseId: string, logs: SetLog[], sessions: Session
 
 export const ratingLabel: Record<Rating, string> = { easy: '4 or more', right: '2 or 3', hard: '0 or 1' };
 
+/** The log sheet's manual +/- step for today's actual weight: 2 kg for dumbbells/kettlebells (the
+ * next pair), 1 kg otherwise (ROADMAP M1.7). Distinct from `stepFor`'s next-session suggestion step. */
+export const manualWeightStep = (equipment: string): 1 | 2 => (equipment === 'dumbbell' || equipment === 'kettlebell' ? 2 : 1);
+
 /** Every log of a workout, grouped by exercise for the "This workout" sheet (WORKOUT_ENGINE §5) —
  * exercises in the order they were first logged, each one's sets kept in logged order. */
 export function groupLogsByExercise(logs: SetLog[]): { exerciseId: string; logs: SetLog[] }[] {

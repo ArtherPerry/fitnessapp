@@ -32,6 +32,7 @@ export type Item = Synced & {
   sets: number;
   reps: number[] | null;
   seconds: number | null;
+  group: string | null;
 };
 export type Session = Synced & {
   dayId: string;
@@ -51,6 +52,10 @@ export type SetLog = Synced & {
   swappedFrom: string | null;
   pain: string | null;
   at: number;
+  itemId: string | null;
+  round: number | null;
+  blockId: string | null;
+  skipped: boolean;
 };
 export type Checkin = Synced & {
   date: string;

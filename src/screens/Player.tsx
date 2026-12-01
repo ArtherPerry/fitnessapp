@@ -86,6 +86,7 @@ export default function Player() {
       id: uid(), sessionId: session.id, exerciseId: item.exerciseId, setNo: s + 1,
       reps: item.seconds ? null : reps, seconds: opts.seconds ?? null,
       weightKg: weight === '' ? null : Number(weight), rating, swappedFrom: item.swappedFrom ?? null, pain: null, at: Date.now(),
+      itemId: item.id, round: s, blockId: null, skipped: false,
     } as SetLog);
     setLogs((l) => [...l, row]);
     setLogging(false);
@@ -314,7 +315,7 @@ export default function Player() {
             {t('painPlaces').split(',').map((place) => (
               <button key={place} className="btn quiet" style={{ width: '100%' }} onClick={async () => {
                 if (session) {
-                  const row = await save('setLogs', { id: uid(), sessionId: session.id, exerciseId: item.exerciseId, setNo: 0, reps: null, seconds: null, weightKg: null, rating: null, swappedFrom: null, pain: place, at: Date.now() } as SetLog);
+                  const row = await save('setLogs', { id: uid(), sessionId: session.id, exerciseId: item.exerciseId, setNo: 0, reps: null, seconds: null, weightKg: null, rating: null, swappedFrom: null, pain: place, at: Date.now(), itemId: item.id, round: s, blockId: null, skipped: true } as SetLog);
                   setLogs((l) => [...l, row]);
                 }
                 setPanel(null);

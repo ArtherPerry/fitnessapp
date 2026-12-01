@@ -1,12 +1,20 @@
 import type { L10n } from '../lib/types';
 
-type T = { ex: string; sets: number; reps?: number[]; seconds?: number };
+type T = { ex: string; sets: number; reps?: number[]; seconds?: number; group?: string | null };
 type D = { name: L10n; rest: number; items: T[] };
 
-const r = (ex: string, reps: number[], sets = 3): T => ({ ex, sets, reps });
-const t = (ex: string, seconds: number, sets = 1): T => ({ ex, sets, seconds });
+const r = (ex: string, reps: number[], sets = 3, group: string | null = null): T => ({ ex, sets, reps, group });
+const t = (ex: string, seconds: number, sets = 1, group: string | null = null): T => ({ ex, sets, seconds, group });
 const C = [20, 16, 12];
 const F = [15];
+
+/** Day 1's 1-2-3, 1-2-3 … circuits (WORKOUT_ENGINE §2.1): each run of three is one circuit block. */
+const DAY1_CIRCUITS: [string, string[]][] = [
+  ['c1', ['bend-and-lift', 'dumbbell-swing', 'lunges']],
+  ['c2', ['squat-press', 'wood-chop', 'hay-bailer']],
+  ['c3', ['chest-press-machine', 'shoulder-press', 'lat-pulldown-close']],
+  ['c4', ['low-row', 'triceps-pushdown', 'biceps-curl']],
+];
 
 /** The gym's 10-week weight-loss template (5 days). */
 export const TEMPLATE: { name: string; weeks: number; days: D[] } = {
@@ -15,7 +23,7 @@ export const TEMPLATE: { name: string; weeks: number; days: D[] } = {
   days: [
     {
       name: { en: 'Circuit', my: 'ဆက်တိုက်' }, rest: 30,
-      items: [t('dynamic-stretch', 300), ...['bend-and-lift', 'dumbbell-swing', 'lunges', 'squat-press', 'wood-chop', 'hay-bailer', 'chest-press-machine', 'shoulder-press', 'lat-pulldown-close', 'low-row', 'triceps-pushdown', 'biceps-curl'].map((e) => r(e, C))],
+      items: [t('dynamic-stretch', 300), ...DAY1_CIRCUITS.flatMap(([g, exs]) => exs.map((e) => r(e, C, 3, g)))],
     },
     {
       name: { en: 'Upper body', my: 'အပေါ်ပိုင်း' }, rest: 60,

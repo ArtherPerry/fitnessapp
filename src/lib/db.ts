@@ -1,10 +1,13 @@
 import Dexie, { type Table } from 'dexie';
 import type { Checkin, CustomExercise, Daily, Day, Item, Program, Session, SetLog, Settings, SyncTable } from './types';
+import type { WorkoutState } from './workout/types';
 import { TEMPLATE, DEFAULT_TARGETS } from '../data/template';
 
 export type OutboxEntry = { seq?: number; table: SyncTable; rowId: string };
 export type Meta = { key: string; value: unknown };
 export type Media = { id: string; blob: Blob; updatedAt: number };
+/** Single row, id 'current'. Local only (device-specific) — see SYSTEM_DESIGN §4/§5. */
+export type ActiveWorkout = WorkoutState & { id: string };
 
 export class FirstRepDB extends Dexie {
   programs!: Table<Program, string>;
@@ -19,6 +22,7 @@ export class FirstRepDB extends Dexie {
   outbox!: Table<OutboxEntry, number>;
   meta!: Table<Meta, string>;
   media!: Table<Media, string>;
+  activeWorkout!: Table<ActiveWorkout, string>;
 
   constructor(name = 'firstrep') {
     super(name);
@@ -35,6 +39,25 @@ export class FirstRepDB extends Dexie {
       outbox: '++seq, table, rowId',
       meta: 'key',
       media: 'id',
+    });
+    this.version(2).stores({
+      setLogs: 'id, sessionId, exerciseId, itemId, at, updatedAt',
+      activeWorkout: 'id',
+    }).upgrade(async (tx) => {
+      // Day 1 groups (WORKOUT_ENGINE §2.1) only where the plan still matches the template —
+      // checked per item, so one edited exercise doesn't cost its untouched siblings their group.
+      const day1Ids = new Set((await tx.table('days').toArray()).filter((d: Day) => d.dayNo === 1).map((d: Day) => d.id));
+      const day1Template = TEMPLATE.days[0].items;
+      await tx.table('items').toCollection().modify((it: Item) => {
+        const tmpl = day1Ids.has(it.dayId) ? day1Template[it.position] : undefined;
+        it.group = tmpl && tmpl.ex === it.exerciseId ? tmpl.group ?? null : null;
+      });
+      await tx.table('setLogs').toCollection().modify((l: SetLog) => {
+        l.itemId = null;
+        l.round = l.setNo - 1;
+        l.blockId = null;
+        l.skipped = false;
+      });
     });
   }
 }
@@ -101,7 +124,7 @@ export async function installTemplate(): Promise<string> {
     for (const [p, it] of d.items.entries()) {
       await save('items', {
         id: uid(), dayId, position: p, exerciseId: it.ex, sets: it.sets,
-        reps: it.reps ?? null, seconds: it.seconds ?? null,
+        reps: it.reps ?? null, seconds: it.seconds ?? null, group: it.group ?? null,
       } as Item);
     }
   }

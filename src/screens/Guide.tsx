@@ -33,7 +33,7 @@ export default function Guide() {
     const items = p?.days.find((d) => d.id === dayId)?.items ?? [];
     await save('items', {
       id: uid(), dayId, position: items.length, exerciseId: ex.id, sets: 3,
-      reps: ex.kind === 'reps' ? [12] : null, seconds: ex.kind === 'time' ? 30 : null,
+      reps: ex.kind === 'reps' ? [12] : null, seconds: ex.kind === 'time' ? 30 : null, group: null,
     } as Item);
     setAdding(false);
     toast(t('added', { n: dayNo }));

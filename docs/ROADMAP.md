@@ -2,7 +2,7 @@
 
 Work top to bottom. Each task: do it, meet the acceptance criteria, pass the Definition of Done in `CLAUDE.md`, tick the box, commit. Keep tasks to one commit each where possible.
 
-Status: v0.1 live (Cloudflare Workers). 28 unit tests.
+Status: v0.1 live (Cloudflare Workers). 30 unit tests.
 
 ---
 
@@ -11,8 +11,9 @@ Status: v0.1 live (Cloudflare Workers). 28 unit tests.
 - [x] **M1.1 Workout engine core** — create `src/lib/workout/` with `types.ts`, `constants.ts`, `blocks.ts` (`buildBlocks`), `reducer.ts` (`workoutReducer`) per WORKOUT_ENGINE §2–3. Pure, no DB.
   - Accept: tests 1–3, 6, 9, 11 from WORKOUT_ENGINE §9 pass.
   - Done: full event set built, not just the required subset — all 11 tests in `lib/workout/*.test.ts` pass (§9's "resume rules by age" part of test 10 is M1.5's job, not the pure reducer; only the JSON round-trip is tested here).
-- [ ] **M1.2 Schema v2** — Dexie version 2: `items.group`, `setLogs.itemId/round/blockId/skipped`, local `activeWorkout` table; upgrade sets Day 1 groups c1–c4 only where the plan still matches the template (SYSTEM_DESIGN §4). Template `template.ts` gets `group` on Day 1 items.
+- [x] **M1.2 Schema v2** — Dexie version 2: `items.group`, `setLogs.itemId/round/blockId/skipped`, local `activeWorkout` table; upgrade sets Day 1 groups c1–c4 only where the plan still matches the template (SYSTEM_DESIGN §4). Template `template.ts` gets `group` on Day 1 items.
   - Accept: upgrade test with a v1 database (fake-indexeddb) keeps all rows and adds fields; edited plans are not regrouped.
+  - Done: matching per item (not per day), so one edited exercise only costs its own group, not its still-matching siblings'. `Item`/`SetLog` are now structurally compatible with `lib/workout`'s `WorkoutItem`/`TaskRef` shapes, so M1.3 needs no engine changes.
 - [ ] **M1.3 Player on the engine** — rewrite `Player.tsx` to render from `workoutReducer` via a `useWorkout(dayId)` hook (clock, persistence, sounds, wake lock). Remove ad-hoc state. Circuit UI: "Circuit 2 · round 1 of 3", transition rest "Next station" 15 s.
   - Accept: Day 1 runs A→B→C per round; Day 4 runs straight sets; no rest after warm-up or the last task.
 - [ ] **M1.4 Busy equipment** — "Busy?" button + sheet: Do it later / Do something else now (picker) / Use another exercise (WORKOUT_ENGINE §4). Review screen before finishing.

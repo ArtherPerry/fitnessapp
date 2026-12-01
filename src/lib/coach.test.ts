@@ -4,7 +4,7 @@ import type { Session, SetLog } from './types';
 
 const log = (setNo: number, reps: number, weightKg: number, rating: SetLog['rating'], sessionId = 's1'): SetLog => ({
   id: `${sessionId}-${setNo}`, updatedAt: 1, sessionId, exerciseId: 'db-squat', setNo, reps, seconds: null, weightKg, rating,
-  swappedFrom: null, pain: null, at: 1,
+  swappedFrom: null, pain: null, at: 1, itemId: null, round: setNo - 1, blockId: null, skipped: false,
 });
 
 describe('schedule', () => {

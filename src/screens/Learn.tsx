@@ -33,7 +33,7 @@ export default function Learn() {
     const ex = exs.get(id)!;
     await save('items', {
       id: uid(), dayId: targetDay.id, position: targetDay.items.length, exerciseId: id, sets: 3,
-      reps: ex.kind === 'reps' ? [12] : null, seconds: ex.kind === 'time' ? 30 : null,
+      reps: ex.kind === 'reps' ? [12] : null, seconds: ex.kind === 'time' ? 30 : null, group: null,
     } as Item);
     toast(t('added', { n: targetDay.dayNo }));
     nav('/plan');

@@ -1,8 +1,29 @@
 import 'fake-indexeddb/auto';
+import Dexie from 'dexie';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { FirstRepDB, useDatabase, db, ensureProgram, programDays, remove, resetToTemplate, save, alive } from './db';
 import { BUILT_IN } from './exercises';
 import { TEMPLATE } from '../data/template';
+
+/** The v1 schema, frozen, so the upgrade test seeds data the way v0.1 actually wrote it. */
+function openV1(name: string) {
+  const v1 = new Dexie(name);
+  v1.version(1).stores({
+    programs: 'id, updatedAt',
+    days: 'id, programId, dayNo, updatedAt',
+    items: 'id, dayId, position, updatedAt',
+    sessions: 'id, dayId, startedAt, status, updatedAt',
+    setLogs: 'id, sessionId, exerciseId, at, updatedAt',
+    checkins: 'id, date, updatedAt',
+    daily: 'id, updatedAt',
+    customExercises: 'id, updatedAt',
+    settings: 'id, updatedAt',
+    outbox: '++seq, table, rowId',
+    meta: 'key',
+    media: 'id',
+  });
+  return v1;
+}
 
 beforeEach(async () => { useDatabase(new FirstRepDB('test-' + Math.random())); });
 
@@ -30,5 +51,50 @@ describe('database', () => {
     await resetToTemplate();
     expect(alive(await db.programs.toArray())).toHaveLength(1);
     expect(await db.sessions.count()).toBe(1);
+  });
+});
+
+describe('schema v2 upgrade', () => {
+  const day1Template = TEMPLATE.days[0].items; // [dynamic-stretch, bend-and-lift(c1), dumbbell-swing(c1), lunges(c1), squat-press(c2), ...]
+
+  it('keeps every row and adds the new fields', async () => {
+    const name = 'test-' + Math.random();
+    const v1 = openV1(name);
+    await v1.open();
+    await v1.table('days').put({ id: 'd1', programId: 'p1', dayNo: 1, name: { en: 'Circuit', my: 'x' }, rest: 30, updatedAt: 1 });
+    await v1.table('items').put({ id: 'i0', dayId: 'd1', position: 0, exerciseId: day1Template[0].ex, sets: 1, reps: null, seconds: 300, updatedAt: 1 });
+    await v1.table('setLogs').put({ id: 'l1', sessionId: 's1', exerciseId: 'db-squat', setNo: 2, reps: 10, seconds: null, weightKg: 20, rating: 'right', swappedFrom: null, pain: null, at: 1, updatedAt: 1 });
+    v1.close();
+
+    const v2 = new FirstRepDB(name);
+    await v2.open();
+    const item = await v2.items.get('i0');
+    expect(item).toMatchObject({ id: 'i0', exerciseId: day1Template[0].ex, group: null }); // warm-up: no group
+    const log = await v2.setLogs.get('l1');
+    expect(log).toMatchObject({ id: 'l1', reps: 10, weightKg: 20, itemId: null, round: 1, blockId: null, skipped: false });
+    v2.close();
+  });
+
+  it('groups Day 1 items that still match the template, and leaves an edited item ungrouped without affecting its siblings', async () => {
+    const name = 'test-' + Math.random();
+    const v1 = openV1(name);
+    await v1.open();
+    await v1.table('days').put({ id: 'd1', programId: 'p1', dayNo: 1, name: { en: 'Circuit', my: 'x' }, rest: 30, updatedAt: 1 });
+    await v1.table('days').put({ id: 'd2', programId: 'p1', dayNo: 2, name: { en: 'Upper', my: 'x' }, rest: 60, updatedAt: 1 });
+    // position 1 and 3 still match the template (both in circuit c1); position 2 was edited to a different exercise.
+    await v1.table('items').put({ id: 'i1', dayId: 'd1', position: 1, exerciseId: day1Template[1].ex, sets: 3, reps: [20, 16, 12], updatedAt: 1 });
+    await v1.table('items').put({ id: 'i2', dayId: 'd1', position: 2, exerciseId: 'some-other-exercise', sets: 3, reps: [20, 16, 12], updatedAt: 1 });
+    await v1.table('items').put({ id: 'i3', dayId: 'd1', position: 3, exerciseId: day1Template[3].ex, sets: 3, reps: [20, 16, 12], updatedAt: 1 });
+    // an item on a non-Day-1 day never gets a group, even if the exerciseId happens to match.
+    await v1.table('items').put({ id: 'i4', dayId: 'd2', position: 1, exerciseId: day1Template[1].ex, sets: 3, reps: [15, 15, 15], updatedAt: 1 });
+    v1.close();
+
+    const v2 = new FirstRepDB(name);
+    await v2.open();
+    expect((await v2.items.get('i1'))?.group).toBe(day1Template[1].group);
+    expect((await v2.items.get('i2'))?.group).toBeNull(); // edited — not regrouped
+    expect((await v2.items.get('i3'))?.group).toBe(day1Template[3].group); // sibling unaffected
+    expect((await v2.items.get('i4'))?.group).toBeNull(); // not Day 1
+    v2.close();
   });
 });

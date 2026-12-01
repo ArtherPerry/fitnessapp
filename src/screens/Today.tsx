@@ -1,13 +1,17 @@
 import { Link } from 'react-router-dom';
+import type { ActiveWorkout } from '../lib/db';
 import { useApp } from '../lib/app';
 import { useDaily, useExercises, useProgram } from '../lib/hooks';
 import { exName, thumbOf } from '../lib/exercises';
 import { fmtItem } from '../lib/coach';
 import { save } from '../lib/db';
+import { anyLogged, closeActiveWorkout, getActiveWorkout, resumeAge } from '../lib/workout/resume';
+import { taskCounts } from '../lib/workout/selectors';
 import { MEALS } from '../data/template';
 import { Icon, Thumb } from '../components/ui';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../lib/db';
+import type { TFn } from '../lib/i18n';
 
 const WARMUPS = new Set(['dynamic-stretch', 'warm-up-walk', 'static-stretch']);
 
@@ -17,10 +21,13 @@ export default function Today() {
   const exs = useExercises();
   const daily = useDaily();
   const doneIds = useLiveQuery(async () => new Set((await db.setLogs.toArray()).map((l) => l.exerciseId)), []);
+  const active = useLiveQuery(() => getActiveWorkout(), []);
   if (!p || !exs || !daily) return null;
   const lang = settings.lang;
   const day = p.days[p.next];
   if (!day) return null;
+  const activeAge = active ? resumeAge(active.updatedAt, Date.now()) : null;
+  const activeDay = active ? p.days.find((d) => d.id === active.dayId) : undefined;
   const main = day.items.filter((i) => !WARMUPS.has(i.exerciseId));
   const first = exs.get(main[0]?.exerciseId);
   const newCount = new Set(main.filter((i) => !doneIds?.has(i.exerciseId)).map((i) => i.exerciseId)).size;
@@ -43,22 +50,28 @@ export default function Today() {
         {t('day')} {day.dayNo}<br /><span style={{ color: 'var(--ink2)', fontWeight: 600 }}>{day.name[lang]}</span>
       </h1>
 
-      {first && thumbOf(first) && (
-        <div className="media" style={{ height: 190 }}>
-          <img src={thumbOf(first)!} alt="" style={{ width: 190, height: 190 }} />
-          <span style={{ position: 'absolute', left: 20, bottom: 12, fontSize: 13, fontWeight: 600, background: '#fff', borderRadius: 6, padding: '4px 8px' }}>
-            {t('firstUp')} · {exName(first, lang)}
-          </span>
-        </div>
-      )}
+      {active && activeAge !== 'expired' ? (
+        <ActiveBanner row={active} dayNo={activeDay?.dayNo} t={t} />
+      ) : (
+        <>
+          {first && thumbOf(first) && (
+            <div className="media" style={{ height: 190 }}>
+              <img src={thumbOf(first)!} alt="" style={{ width: 190, height: 190 }} />
+              <span style={{ position: 'absolute', left: 20, bottom: 12, fontSize: 13, fontWeight: 600, background: '#fff', borderRadius: 6, padding: '4px 8px' }}>
+                {t('firstUp')} · {exName(first, lang)}
+              </span>
+            </div>
+          )}
 
-      <div className="pad" style={{ paddingTop: 14, display: 'grid', gap: 12 }}>
-        <span style={{ fontSize: 15 }}>
-          {day.items.length} {t('exercises')} · {t('aboutMin', { n: minutes })}
-          {newCount > 0 && <> · <b className="accent">{t('newToYou', { n: newCount })}</b></>}
-        </span>
-        <Link to={`/workout/${day.id}`} className="btn" style={{ justifyContent: 'space-between' }}>{t('startWorkout')} <Icon name="arrow" size={20} /></Link>
-      </div>
+          <div className="pad" style={{ paddingTop: 14, display: 'grid', gap: 12 }}>
+            <span style={{ fontSize: 15 }}>
+              {day.items.length} {t('exercises')} · {t('aboutMin', { n: minutes })}
+              {newCount > 0 && <> · <b className="accent">{t('newToYou', { n: newCount })}</b></>}
+            </span>
+            <Link to={`/workout/${day.id}`} className="btn" style={{ justifyContent: 'space-between' }}>{t('startWorkout')} <Icon name="arrow" size={20} /></Link>
+          </div>
+        </>
+      )}
 
       <section className="section">
         <div className="between"><h2 className="h2">{t('upNext')}</h2><Link to={`/workout/${day.id}/preview`} className="small" style={{ fontWeight: 600 }}>{t('seeAll', { n: day.items.length })}</Link></div>
@@ -90,6 +103,35 @@ export default function Today() {
           </Link>
         </div>
       </div>
+    </div>
+  );
+}
+
+function ActiveBanner({ row, dayNo, t }: { row: ActiveWorkout; dayNo: number | undefined; t: TFn }) {
+  const age = resumeAge(row.updatedAt, Date.now());
+  const { done, total } = taskCounts(row);
+  const close = (outcome: 'done' | 'abandoned') => void closeActiveWorkout(row, outcome);
+
+  return (
+    <div className="pad" style={{ paddingTop: 14, display: 'grid', gap: 10 }}>
+      <div style={{ border: '1px solid var(--line)', borderRadius: 10, padding: 16 }}>
+        <b style={{ fontSize: 16 }}>
+          {age === 'fresh'
+            ? <>{t('workoutInProgress')} · {t('day')} {dayNo ?? ''} · {t('doneOfTotal', { a: done, b: total })}</>
+            : t('didntFinishYesterday')}
+        </b>
+      </div>
+      {age === 'fresh' ? (
+        <>
+          <Link to={`/workout/${row.dayId}`} className="btn">{t('resumeWorkout')}</Link>
+          <button className="btn outline" onClick={() => close(anyLogged(row) ? 'done' : 'abandoned')}>{t('endIt')}</button>
+        </>
+      ) : (
+        <>
+          <button className="btn" onClick={() => close(anyLogged(row) ? 'done' : 'abandoned')}>{t('saveWhatIDid')}</button>
+          <button className="btn outline" onClick={() => close('abandoned')}>{t('discard')}</button>
+        </>
+      )}
     </div>
   );
 }

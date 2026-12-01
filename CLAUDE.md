@@ -100,7 +100,7 @@ docs/                  design + roadmap
 
 ## Gotchas
 - `useLiveQuery` returns `undefined` while loading — screens currently `return null`; replace with skeletons as you touch them (UI_DESIGN.md §States).
-- `useWorkout` guards session creation with a `useRef` flag against React StrictMode's dev-only double effect run (M1.3). The DB-backed idempotency for real resume (reopening the app, not just StrictMode) is ROADMAP M1.5.
+- `useWorkout` guards session creation two ways: a `useRef` flag against React StrictMode's dev-only double effect run, and (M1.5) an `activeWorkout` row lookup that resumes the existing session instead of creating a new one on a real reopen. A workout left active over 24h closes itself on the next app start (`sweepExpiredActiveWorkout` in `App.tsx`).
 - Safari: Wake Lock needs iOS 16.4+; vibration is not supported on iOS (fail silently).
 - Supabase free projects pause after 7 days idle; `.github/workflows/keepalive.yml` pings twice a week.
 - The user is a beginner lifter, not a developer persona: copy must be plain and encouraging; never shame skipped work.

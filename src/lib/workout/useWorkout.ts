@@ -3,6 +3,7 @@ import { alive, db, save, uid } from '../db';
 import { keepAwake, signal } from '../device';
 import type { Day, Item, Rating, Session, SetLog } from '../types';
 import { startWorkout, workoutReducer } from './reducer';
+import { anyLogged, closeActiveWorkout, getActiveWorkout } from './resume';
 import type { TaskRef, WorkoutState } from './types';
 
 export type History = { logs: SetLog[]; sessions: Session[] };
@@ -17,18 +18,58 @@ export function useWorkout(day: (Day & { items: Item[] }) | undefined, sound: bo
   const [history, setHistory] = useState<History>({ logs: [], sessions: [] });
   const [now, setNow] = useState(() => Date.now());
   const started = useRef(false);
+  const persistTimer = useRef<ReturnType<typeof setTimeout>>();
 
-  // Start once per day, guarded against React StrictMode's dev-only double effect run.
+  /** Debounced by the effect below; LOG/TIMER_DONE call this directly to flush right away. */
+  const persistNow = (next: WorkoutState) => {
+    clearTimeout(persistTimer.current);
+    void db.activeWorkout.put({ ...next, id: 'current' });
+  };
+
+  // Start once per day, guarded against React StrictMode's dev-only double effect run. Resumes an
+  // existing activeWorkout row for this day instead of creating a new session (WORKOUT_ENGINE §6) —
+  // this is the real cross-reload idempotency; the ref above only guards the dev double-effect.
   useEffect(() => {
     if (!day || started.current) return;
     started.current = true;
     void (async () => {
+      const historyRows = { logs: alive(await db.setLogs.toArray()), sessions: alive(await db.sessions.toArray()) };
+      const existing = await getActiveWorkout();
+
+      if (existing && existing.dayId === day.id) {
+        const sess = await db.sessions.get(existing.sessionId);
+        if (sess && sess.status === 'active') {
+          setSession(sess);
+          setHistory(historyRows);
+          setLogs(historyRows.logs.filter((l) => l.sessionId === sess.id));
+          const restored: WorkoutState = existing;
+          const n = Date.now();
+          // Rest survives as an absolute restEndsAt; if it already passed while closed, catch up
+          // silently (no beep) and let the clock take it from there.
+          setState(restored.phase === 'rest' && restored.restEndsAt != null && restored.restEndsAt <= n
+            ? workoutReducer(restored, { type: 'REST_DONE', now: n })
+            : restored);
+          return;
+        }
+      }
+      // A leftover row for a different day (or a session that's no longer active) shouldn't be
+      // silently overwritten by this one's own persistence — close it out first.
+      if (existing) await closeActiveWorkout(existing, anyLogged(existing) ? 'done' : 'abandoned');
+
       const sess = await save('sessions', { id: uid(), dayId: day.id, startedAt: Date.now(), endedAt: null, status: 'active' } as Session);
       setSession(sess);
-      setHistory({ logs: alive(await db.setLogs.toArray()), sessions: alive(await db.sessions.toArray()) });
+      setHistory(historyRows);
       setState(startWorkout(day, sess.id, Date.now()));
     })();
   }, [day]);
+
+  // Persist on every state change, debounced 300 ms (WORKOUT_ENGINE §6).
+  useEffect(() => {
+    if (!state) return;
+    persistTimer.current = setTimeout(() => persistNow(state), 300);
+    return () => clearTimeout(persistTimer.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state]);
 
   const dispatch = (event: Parameters<typeof workoutReducer>[1]) => setState((s) => (s ? workoutReducer(s, event) : s));
 
@@ -45,7 +86,10 @@ export function useWorkout(day: (Day & { items: Item[] }) | undefined, sound: bo
       itemId: it.id, round: task.round, blockId, skipped: false,
     } as SetLog);
     setLogs((l) => [...l, row]);
-    dispatch({ type: input.seconds != null ? 'TIMER_DONE' : 'LOG', logId, now: atMs });
+    const event = input.seconds != null ? { type: 'TIMER_DONE' as const, logId, now: atMs } : { type: 'LOG' as const, logId, now: atMs };
+    const next = workoutReducer(state, event);
+    setState(next);
+    persistNow(next); // a logged set is never at risk of the 300 ms debounce window
   };
 
   // Clock: compares now to restEndsAt/timerEndsAt every 250 ms. Never a decrementing counter (WORKOUT_ENGINE §7).
@@ -67,10 +111,11 @@ export function useWorkout(day: (Day & { items: Item[] }) | undefined, sound: bo
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state, sound]);
 
-  // Close the session once the workout is done.
+  // Close the session once the workout is done, and drop the local resume row — nothing left to resume.
   useEffect(() => {
     if (state?.phase !== 'done' || !session || session.status === 'done') return;
     void save('sessions', { ...session, status: 'done' as const, endedAt: Date.now() }).then(setSession);
+    void db.activeWorkout.delete('current');
   }, [state?.phase, session]);
 
   const active = Boolean(state) && state?.phase !== 'done';
@@ -128,6 +173,7 @@ export function useWorkout(day: (Day & { items: Item[] }) | undefined, sound: bo
     finishConfirm: () => dispatch({ type: 'FINISH_CONFIRM', now: Date.now() }),
     leave: async () => {
       if (session && session.status === 'active') await save('sessions', { ...session, status: 'abandoned', endedAt: Date.now() });
+      await db.activeWorkout.delete('current');
     },
   };
 }

@@ -17,10 +17,16 @@ export function blockPosition(state: WorkoutState): BlockPosition | null {
   return { kind: block.kind, n: state.blocks.indexOf(block) + 1, m: state.blocks.length };
 }
 
-/** 0-100, counting done+skipped tasks over every task in the day (works the same for circuits and straight blocks). */
-export function workoutProgress(state: WorkoutState): number {
+/** Done+skipped tasks over every task in the day — the Resume banner's "5 of 9 done". */
+export function taskCounts(state: WorkoutState): { done: number; total: number } {
   const total = state.blocks.reduce((a, b) => a + b.itemIds.length * b.rounds, 0);
   const done = state.blocks.reduce((a, b) => a + b.done.length + b.skipped.length, 0);
+  return { done, total };
+}
+
+/** 0-100 (works the same for circuits and straight blocks). */
+export function workoutProgress(state: WorkoutState): number {
+  const { done, total } = taskCounts(state);
   return total ? Math.round((done / total) * 100) : 0;
 }
 

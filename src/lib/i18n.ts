@@ -56,6 +56,8 @@ const en = {
   busy: 'Busy?', doItLater: 'Do it later', doSomethingElse: 'Do something else now', useAnotherExercise: 'Use another exercise',
   stillBusy: 'Still busy? You can skip it today.', setsLeft: '{n} sets left', almostDone: 'Almost done',
   finishWorkout: 'Finish workout', doTheRest: 'Do the rest', doNow: 'Do now',
+  workoutInProgress: 'Workout in progress', doneOfTotal: '{a} of {b} done', resumeWorkout: 'Resume workout', endIt: 'End it',
+  didntFinishYesterday: "You didn't finish yesterday's workout", saveWhatIDid: 'Save what I did', discard: 'Discard',
 };
 
 type Key = keyof typeof en;
@@ -93,6 +95,8 @@ const my: Partial<Record<Key, string>> = {
   busy: 'အားမလား?', doItLater: 'နောက်မှ လုပ်မယ်', doSomethingElse: 'တခြားတစ်ခု အရင်လုပ်မယ်', useAnotherExercise: 'တခြားလေ့ကျင့်ခန်း သုံးမယ်',
   stillBusy: 'ဆက်အားမလားသေးလား? ဒီနေ့တော့ ကျော်လို့ရပါတယ်။', setsLeft: 'ဆက် {n} ကျန်', almostDone: 'ပြီးခါနီးပြီ',
   finishWorkout: 'လေ့ကျင့်ခန်း ပြီးပြီ', doTheRest: 'ကျန်တာ ဆက်လုပ်မယ်', doNow: 'အခု လုပ်မယ်',
+  workoutInProgress: 'လေ့ကျင့်ခန်း လုပ်နေဆဲ', doneOfTotal: '{b} တွင် {a} ပြီးပြီ', resumeWorkout: 'ဆက်လုပ်မယ်', endIt: 'ရပ်လိုက်မယ်',
+  didntFinishYesterday: 'မနေ့က လေ့ကျင့်ခန်း မပြီးသေးပါ', saveWhatIDid: 'လုပ်ခဲ့သလောက် သိမ်းမယ်', discard: 'ပယ်မယ်',
 };
 
 const DICT: Record<Lang, Partial<Record<Key, string>>> = { en, my };

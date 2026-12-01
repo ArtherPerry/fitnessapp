@@ -2,7 +2,7 @@
 
 Work top to bottom. Each task: do it, meet the acceptance criteria, pass the Definition of Done in `CLAUDE.md`, tick the box, commit. Keep tasks to one commit each where possible.
 
-Status: v0.1 live (Cloudflare Workers). 38 unit tests.
+Status: v0.1 live (Cloudflare Workers). 40 unit tests.
 
 ---
 
@@ -21,9 +21,10 @@ Status: v0.1 live (Cloudflare Workers). 38 unit tests.
   - Accept: tests 4–5, 7 pass; manual run: defer squat at set 2, finish others, squat returns at set 2; review lists skipped work.
   - Note: reducer logic (`BUSY`, `PICK`, `SKIP_EXERCISE`) and tests 4–5, 7 already exist from M1.1. This task is the Busy sheet UI, the "do something else" picker, and the review screen — wiring only.
   - Done: "Do now"/"Do the rest" on the review screen reuse `DELETE_LOG` + `PICK` (already-tested M1.1 primitives) rather than new reducer events — un-skipping a round and requeuing its block is exactly what `DELETE_LOG` already did for M1.6's future edit sheet. New pure selectors `busyCandidates`/`reviewRows`/`tasksLeft` in `lib/workout/selectors.ts`. The standalone "Skip" button is gone — replaced by Busy? per UI_DESIGN; the only ways to leave work undone now are Busy → eventually Review, or Pain. Verified live in a browser (390×844, en + my): defer mid-circuit and it returns at the right set, early "End" tap and natural end-of-queue both reach Review with correct counts, "Do now"/"Do the rest"/"Finish workout" all resolve correctly, no console errors.
-- [ ] **M1.5 Resume** — persist state to `activeWorkout`; Today shows Resume banner; age rules (WORKOUT_ENGINE §6); idempotent session creation.
+- [x] **M1.5 Resume** — persist state to `activeWorkout`; Today shows Resume banner; age rules (WORKOUT_ENGINE §6); idempotent session creation.
   - Accept: test 10 passes; kill the tab mid-rest, reopen → same task, rest continues or skips if expired; StrictMode dev creates one session.
   - Note: the reducer's JSON round-trip (test 10) already passes from M1.1 — `WorkoutState` is plain, serialisable data. This task is the `activeWorkout` persistence, the age-based resume rules, the Today banner, and manual phone checks.
+  - Done: `lib/workout/resume.ts` holds `resumeAge` (pure, tested) plus the DB-touching close/sweep helpers. Today's hero becomes a banner card (bordered, primary + outline secondary) when an active workout exists — UI_DESIGN only specs the relabeled primary button, so the card/secondary-action layout is my call; flag if you'd rather it look different. Verified live in a browser: a real hard reload mid-transition-rest resumes at the exact task with the expired rest caught up silently (no beep); backdating `activeWorkout.updatedAt` 10h and 30h via the IndexedDB console exercises the stale banner and the >24h auto-sweep (closes the session `done`, deletes the row, Today advances to the next day) exactly per spec, in English and Burmese.
 - [ ] **M1.6 Undo and edit** — 10 s Undo toast after each log; "This workout" sheet from the top bar with edit/delete of logs; Go back to previous set.
   - Accept: test 8 passes; editing a weight updates summary records.
   - Note: reducer logic (`UNDO`, `DELETE_LOG`, `GO_BACK`) and test 8 already exist from M1.1. This task is the Undo toast, the "This workout" sheet, and wiring deletes/edits to the real `setLogs` table.

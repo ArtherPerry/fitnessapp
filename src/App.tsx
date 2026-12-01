@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { HashRouter, Outlet, Route, Routes } from 'react-router-dom';
 import { AppProvider, useApp } from './lib/app';
 import { ensureProgram } from './lib/db';
+import { sweepExpiredActiveWorkout } from './lib/workout/resume';
 import { startAutoSync } from './lib/sync';
 import { TabBar, Toaster } from './components/ui';
 import Today from './screens/Today';
@@ -43,7 +44,7 @@ function Routed() {
 }
 
 export default function App() {
-  useEffect(() => { void ensureProgram(); startAutoSync(); }, []);
+  useEffect(() => { void ensureProgram(); void sweepExpiredActiveWorkout(); startAutoSync(); }, []);
   return (
     <AppProvider>
       {/* Hash routes work on any static host without rewrite rules. */}

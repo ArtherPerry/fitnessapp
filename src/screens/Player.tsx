@@ -255,12 +255,20 @@ export default function Player() {
       )}
       {panel === 'busy' && (
         <Sheet onClose={() => setPanel(null)} label={t('busy')}>
-          <button className="li" onClick={() => { workout.busy(); setPanel(null); }}>
-            <span className="grow name">{t('doItLater')}</span><Icon name="fwd" />
-          </button>
-          <button className="li" onClick={() => setPanel('busyPick')}>
-            <span className="grow name">{t('doSomethingElse')}</span><Icon name="fwd" />
-          </button>
+          {candidates.length > 0 ? (
+            <>
+              <button className="li" onClick={() => { workout.busy(); setPanel(null); }}>
+                <span className="grow name">{t('doItLater')}</span><Icon name="fwd" />
+              </button>
+              <button className="li" onClick={() => setPanel('busyPick')}>
+                <span className="grow name">{t('doSomethingElse')}</span><Icon name="fwd" />
+              </button>
+            </>
+          ) : (
+            <button className="li" onClick={() => { workout.skipExercise(); setPanel(null); }}>
+              <span className="grow name">{t('skipForToday')}</span><Icon name="fwd" />
+            </button>
+          )}
           <button className="li" onClick={() => setPanel('swap')}>
             <span className="grow name">{t('useAnotherExercise')}</span><Icon name="fwd" />
           </button>

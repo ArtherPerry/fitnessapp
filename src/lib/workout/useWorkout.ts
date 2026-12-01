@@ -146,6 +146,8 @@ export function useWorkout(day: (Day & { items: Item[] }) | undefined, sound: bo
     log: (input: LogInput) => doLog(input, Date.now()),
     busy: () => dispatch({ type: 'BUSY', now: Date.now() }),
     pick: (blockId: string) => dispatch({ type: 'PICK', blockId, now: Date.now() }),
+    /** "Skip for today" — the Busy sheet's fallback once there's nowhere else to go. */
+    skipExercise: () => dispatch({ type: 'SKIP_EXERCISE', now: Date.now() }),
     /** Un-skip these rounds (a no-op for any that were never skipped) and make the block current —
      * "Do now" on a review row. */
     retry: (blockId: string, rounds: TaskRef[]) => {

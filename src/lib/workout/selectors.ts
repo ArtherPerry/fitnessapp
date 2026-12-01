@@ -33,12 +33,16 @@ export function workoutProgress(state: WorkoutState): number {
 export const tasksLeft = (block: Block): number => block.itemIds.length * block.rounds - block.done.length - block.skipped.length;
 
 /** Other blocks still in the queue, previewed as the task you'd land on if you picked them
- * (WORKOUT_ENGINE §4 "do something else now"). The busy block itself is excluded. */
+ * (WORKOUT_ENGINE §4 "do something else now"). The busy block itself is excluded, and so is a
+ * trailing cool-down — it's never a real "something else" to jump to early, and offering it masked
+ * the fact that nothing else was actually available (the Busy sheet should offer "Skip for today"
+ * instead once this list is empty). */
 export type BusyCandidate = { blockId: string; itemId: string; round: number; left: number; deferredCount: number };
 export function busyCandidates(state: WorkoutState, excludeBlockId: string): BusyCandidate[] {
   return state.queue
     .filter((id) => id !== excludeBlockId)
     .map((id) => state.blocks.find((b) => b.id === id)!)
+    .filter((block) => block.kind !== 'warmup' && block.kind !== 'cooldown')
     .map((block) => {
       const next = nextTaskForBlock(block);
       return next ? { blockId: block.id, itemId: next.itemId, round: next.round, left: tasksLeft(block), deferredCount: block.deferredCount } : null;

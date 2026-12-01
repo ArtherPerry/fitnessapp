@@ -68,6 +68,21 @@ describe('busyCandidates', () => {
     expect(busyCandidates(s, 'a')).toEqual([{ blockId: 'b', itemId: 'b', round: 0, left: 3, deferredCount: 0 }]);
     expect(busyCandidates(s, 'b')).toEqual([{ blockId: 'a', itemId: 'a', round: 0, left: 3, deferredCount: 0 }]);
   });
+
+  // Bug fix: a trailing cool-down block isn't a real "do something else" destination — offering it
+  // hid the fact that there was really nothing else to do (the Busy sheet should fall back to
+  // "Skip for today" instead).
+  it('never offers the cool-down block as a destination', () => {
+    const day: WorkoutDay = {
+      id: 'dayCool', rest: 20,
+      items: [
+        { id: 'a', exerciseId: 'ex-a', position: 0, sets: 2, reps: [10, 10], seconds: null, group: null },
+        { id: 'cool', exerciseId: 'static-stretch', position: 1, sets: 1, reps: null, seconds: 300, group: null },
+      ],
+    };
+    const s = startWorkout(day, 'sess', 0); // current = a; queue = ['a', 'cool']
+    expect(busyCandidates(s, 'a')).toEqual([]);
+  });
 });
 
 describe('reviewRows and the retry composition (DELETE_LOG + PICK)', () => {

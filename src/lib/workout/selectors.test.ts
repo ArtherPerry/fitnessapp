@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { startWorkout, workoutReducer } from './reducer';
-import { blockPosition, workoutProgress } from './selectors';
+import { blockPosition, busyCandidates, reviewRows, workoutProgress } from './selectors';
 import type { WorkoutDay } from './types';
 
 function day1(): WorkoutDay {
@@ -58,5 +58,65 @@ describe('workoutProgress', () => {
     s = workoutReducer(s, { type: 'SKIP_EXERCISE', now: 300 }); // b: 3 tasks
     expect(s.phase).toBe('review');
     expect(workoutProgress(s)).toBe(100);
+  });
+});
+
+describe('busyCandidates', () => {
+  it('previews the other queued blocks, excluding the busy one', () => {
+    let s = startWorkout(day4(), 'sess', 0);
+    s = workoutReducer(s, { type: 'LOG', logId: 'l', now: 100 }); // past warm-up, current = a
+    expect(busyCandidates(s, 'a')).toEqual([{ blockId: 'b', itemId: 'b', round: 0, left: 3, deferredCount: 0 }]);
+    expect(busyCandidates(s, 'b')).toEqual([{ blockId: 'a', itemId: 'a', round: 0, left: 3, deferredCount: 0 }]);
+  });
+});
+
+describe('reviewRows and the retry composition (DELETE_LOG + PICK)', () => {
+  function skippedDay() {
+    let s = startWorkout(day4(), 'sess', 0);
+    s = workoutReducer(s, { type: 'LOG', logId: 'l', now: 100 }); // warm-up
+    s = workoutReducer(s, { type: 'SKIP_EXERCISE', now: 200 }); // a
+    s = workoutReducer(s, { type: 'SKIP_EXERCISE', now: 300 }); // b
+    return s;
+  }
+
+  it('lists every unfinished exercise with its remaining rounds', () => {
+    const s = skippedDay();
+    expect(s.phase).toBe('review');
+    const rows = reviewRows(s);
+    expect(rows).toEqual([
+      { blockId: 'a', itemId: 'a', rounds: [{ itemId: 'a', round: 0 }, { itemId: 'a', round: 1 }, { itemId: 'a', round: 2 }] },
+      { blockId: 'b', itemId: 'b', rounds: [{ itemId: 'b', round: 0 }, { itemId: 'b', round: 1 }, { itemId: 'b', round: 2 }] },
+    ]);
+  });
+
+  it('also lists a block the queue never reached (an early End tap)', () => {
+    let s = startWorkout(day4(), 'sess', 0);
+    s = workoutReducer(s, { type: 'FINISH_REQUEST', now: 50 }); // nothing done yet, whole queue still ahead
+    expect(s.phase).toBe('review');
+    const rows = reviewRows(s);
+    expect(rows.map((r) => r.blockId)).toEqual(['warm', 'a', 'b']);
+  });
+
+  it('"Do now" (DELETE_LOG per round, then PICK) resumes the exercise where it left off', () => {
+    const s = skippedDay();
+    const row = reviewRows(s).find((r) => r.blockId === 'a')!;
+    let next = s;
+    for (const task of row.rounds) next = workoutReducer(next, { type: 'DELETE_LOG', blockId: 'a', task, now: 400 });
+    next = workoutReducer(next, { type: 'PICK', blockId: 'a', now: 500 });
+    expect(next.phase).toBe('task');
+    expect(next.current).toEqual({ blockId: 'a', task: { itemId: 'a', round: 0 } });
+    expect(next.blocks.find((b) => b.id === 'a')!.skipped).toEqual([]);
+    expect(next.queue).toContain('a');
+  });
+
+  it('"Do the rest" requeues everything and resumes at the first row', () => {
+    const s = skippedDay();
+    const rows = reviewRows(s);
+    let next = s;
+    for (const row of rows) for (const task of row.rounds) next = workoutReducer(next, { type: 'DELETE_LOG', blockId: row.blockId, task, now: 400 });
+    next = workoutReducer(next, { type: 'PICK', blockId: rows[0].blockId, now: 500 });
+    expect(next.phase).toBe('task');
+    expect(next.current).toEqual({ blockId: 'a', task: { itemId: 'a', round: 0 } });
+    expect(next.queue).toEqual(['a', 'b']);
   });
 });

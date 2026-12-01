@@ -1,4 +1,5 @@
-import type { WorkoutState } from './types';
+import { nextTaskForBlock } from './reducer';
+import type { Block, TaskRef, WorkoutState } from './types';
 
 /** What the top bar should say for the current task (UI_DESIGN §4 Player). */
 export type BlockPosition =
@@ -21,4 +22,37 @@ export function workoutProgress(state: WorkoutState): number {
   const total = state.blocks.reduce((a, b) => a + b.itemIds.length * b.rounds, 0);
   const done = state.blocks.reduce((a, b) => a + b.done.length + b.skipped.length, 0);
   return total ? Math.round((done / total) * 100) : 0;
+}
+
+export const tasksLeft = (block: Block): number => block.itemIds.length * block.rounds - block.done.length - block.skipped.length;
+
+/** Other blocks still in the queue, previewed as the task you'd land on if you picked them
+ * (WORKOUT_ENGINE §4 "do something else now"). The busy block itself is excluded. */
+export type BusyCandidate = { blockId: string; itemId: string; round: number; left: number; deferredCount: number };
+export function busyCandidates(state: WorkoutState, excludeBlockId: string): BusyCandidate[] {
+  return state.queue
+    .filter((id) => id !== excludeBlockId)
+    .map((id) => state.blocks.find((b) => b.id === id)!)
+    .map((block) => {
+      const next = nextTaskForBlock(block);
+      return next ? { blockId: block.id, itemId: next.itemId, round: next.round, left: tasksLeft(block), deferredCount: block.deferredCount } : null;
+    })
+    .filter((c): c is BusyCandidate => c != null);
+}
+
+/** Everything not yet done, grouped by exercise, for the review screen (WORKOUT_ENGINE §4.1).
+ * Covers both naturally-skipped work and a block the queue never reached (an early "End" tap). */
+export type ReviewRow = { blockId: string; itemId: string; rounds: TaskRef[] };
+export function reviewRows(state: WorkoutState): ReviewRow[] {
+  const rows: ReviewRow[] = [];
+  for (const block of state.blocks) {
+    for (const itemId of block.itemIds) {
+      const rounds: TaskRef[] = [];
+      for (let round = 0; round < block.rounds; round++) {
+        if (!block.done.some((t) => t.itemId === itemId && t.round === round)) rounds.push({ itemId, round });
+      }
+      if (rounds.length) rows.push({ blockId: block.id, itemId, rounds });
+    }
+  }
+  return rows;
 }

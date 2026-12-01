@@ -3,7 +3,7 @@ import { alive, db, save, uid } from '../db';
 import { keepAwake, signal } from '../device';
 import type { Day, Item, Rating, Session, SetLog } from '../types';
 import { startWorkout, workoutReducer } from './reducer';
-import type { WorkoutState } from './types';
+import type { TaskRef, WorkoutState } from './types';
 
 export type History = { logs: SetLog[]; sessions: Session[] };
 type LogInput = { reps: number | null; seconds: number | null; weightKg: number | null; rating: Rating | null };
@@ -67,11 +67,6 @@ export function useWorkout(day: (Day & { items: Item[] }) | undefined, sound: bo
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state, sound]);
 
-  // Stopgap until ROADMAP M1.4 builds the review screen: skip straight through it.
-  useEffect(() => {
-    if (state?.phase === 'review') dispatch({ type: 'FINISH_CONFIRM', now: Date.now() });
-  }, [state?.phase]); // eslint-disable-line react-hooks/exhaustive-deps
-
   // Close the session once the workout is done.
   useEffect(() => {
     if (state?.phase !== 'done' || !session || session.status === 'done') return;
@@ -99,7 +94,19 @@ export function useWorkout(day: (Day & { items: Item[] }) | undefined, sound: bo
     openLog: () => dispatch({ type: 'OPEN_LOG', now: Date.now() }),
     closeLog: () => dispatch({ type: 'CLOSE_LOG', now: Date.now() }),
     log: (input: LogInput) => doLog(input, Date.now()),
-    skipExercise: () => dispatch({ type: 'SKIP_EXERCISE', now: Date.now() }),
+    busy: () => dispatch({ type: 'BUSY', now: Date.now() }),
+    pick: (blockId: string) => dispatch({ type: 'PICK', blockId, now: Date.now() }),
+    /** Un-skip these rounds (a no-op for any that were never skipped) and make the block current —
+     * "Do now" on a review row. */
+    retry: (blockId: string, rounds: TaskRef[]) => {
+      for (const task of rounds) dispatch({ type: 'DELETE_LOG', blockId, task, now: Date.now() });
+      dispatch({ type: 'PICK', blockId, now: Date.now() });
+    },
+    /** "Do the rest": requeue every unfinished round, then resume at the first one. */
+    doTheRest: (rows: { blockId: string; rounds: TaskRef[] }[]) => {
+      for (const row of rows) for (const task of row.rounds) dispatch({ type: 'DELETE_LOG', blockId: row.blockId, task, now: Date.now() });
+      if (rows[0]) dispatch({ type: 'PICK', blockId: rows[0].blockId, now: Date.now() });
+    },
     pain: async (place: string) => {
       if (!state?.current || !session) return;
       const { blockId, task } = state.current;
@@ -118,6 +125,7 @@ export function useWorkout(day: (Day & { items: Item[] }) | undefined, sound: bo
     restSkip: () => dispatch({ type: 'REST_SKIP', now: Date.now() }),
     restAdd: (ms: number) => dispatch({ type: 'REST_ADD', ms, now: Date.now() }),
     finishRequest: () => dispatch({ type: 'FINISH_REQUEST', now: Date.now() }),
+    finishConfirm: () => dispatch({ type: 'FINISH_CONFIRM', now: Date.now() }),
     leave: async () => {
       if (session && session.status === 'active') await save('sessions', { ...session, status: 'abandoned', endedAt: Date.now() });
     },

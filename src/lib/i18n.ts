@@ -53,6 +53,9 @@ const en = {
   legs: 'Legs', back: 'Back', shoulders: 'Shoulders', arms: 'Arms', core: 'Core', cardio: 'Cardio', full: 'Full body',
   updateReady: 'A new version is ready.', reload: 'Reload', offlineReady: 'Ready to work offline.',
   circuitRound: 'Circuit {c} · round {n} of {m}', nextStation: 'Next station',
+  busy: 'Busy?', doItLater: 'Do it later', doSomethingElse: 'Do something else now', useAnotherExercise: 'Use another exercise',
+  stillBusy: 'Still busy? You can skip it today.', setsLeft: '{n} sets left', almostDone: 'Almost done',
+  finishWorkout: 'Finish workout', doTheRest: 'Do the rest', doNow: 'Do now',
 };
 
 type Key = keyof typeof en;
@@ -87,6 +90,9 @@ const my: Partial<Record<Key, string>> = {
   chooseLang: 'ဘာသာစကား ရွေးပါ', startingPoint: 'စတင်ချိန် အခြေအနေ', legs: 'ခြေထောက်', back: 'ကျော', shoulders: 'ပခုံး', arms: 'လက်မောင်း',
   core: 'ဗိုက်/ခါး', cardio: 'နှလုံးအား', full: 'တစ်ကိုယ်လုံး', disclaimer: 'FirstRep သည် နည်းပြ သို့မဟုတ် ဆရာဝန်ကို အစားမထိုးပါ။',
   circuitRound: 'ဆက်တိုက် {c} · အကြိမ် {n} / {m}', nextStation: 'နောက်စက်',
+  busy: 'အားမလား?', doItLater: 'နောက်မှ လုပ်မယ်', doSomethingElse: 'တခြားတစ်ခု အရင်လုပ်မယ်', useAnotherExercise: 'တခြားလေ့ကျင့်ခန်း သုံးမယ်',
+  stillBusy: 'ဆက်အားမလားသေးလား? ဒီနေ့တော့ ကျော်လို့ရပါတယ်။', setsLeft: 'ဆက် {n} ကျန်', almostDone: 'ပြီးခါနီးပြီ',
+  finishWorkout: 'လေ့ကျင့်ခန်း ပြီးပြီ', doTheRest: 'ကျန်တာ ဆက်လုပ်မယ်', doNow: 'အခု လုပ်မယ်',
 };
 
 const DICT: Record<Lang, Partial<Record<Key, string>>> = { en, my };

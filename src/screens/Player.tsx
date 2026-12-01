@@ -6,10 +6,11 @@ import { exName } from '../lib/exercises';
 import { fmtTime, historyFor, suggestWeight, targetFor, type Suggestion } from '../lib/coach';
 import { unlockAudio } from '../lib/device';
 import { TRANSITION_REST_S } from '../lib/workout/constants';
-import { blockPosition, workoutProgress } from '../lib/workout/selectors';
+import { blockPosition, busyCandidates, reviewRows, workoutProgress } from '../lib/workout/selectors';
 import type { History } from '../lib/workout/useWorkout';
 import { useWorkout } from '../lib/workout/useWorkout';
-import type { Exercise, Item, Rating, Session, SetLog } from '../lib/types';
+import type { Exercise, Item, Lang, Rating, Session, SetLog } from '../lib/types';
+import type { TaskRef, WorkoutState } from '../lib/workout/types';
 import { Confirm, Demo, Icon, Sheet, Thumb, toast } from '../components/ui';
 
 export default function Player() {
@@ -24,7 +25,7 @@ export default function Player() {
   const workout = useWorkout(day, settings.sound);
   const [reps, setReps] = useState(0);
   const [weight, setWeight] = useState<number | ''>('');
-  const [panel, setPanel] = useState<null | 'how' | 'form' | 'easier' | 'swap' | 'pain'>(null);
+  const [panel, setPanel] = useState<null | 'how' | 'form' | 'easier' | 'swap' | 'pain' | 'busy' | 'busyPick'>(null);
   const [leaving, setLeaving] = useState(false);
 
   const state = workout.state;
@@ -52,6 +53,14 @@ export default function Player() {
 
   if (state.phase === 'done') {
     return <Summary day={day} logs={workout.logs} history={workout.history} exs={exs} session={workout.session} items={day.items} swaps={state.swaps} />;
+  }
+  if (state.phase === 'review') {
+    return (
+      <Review state={state} exs={exs} lang={lang}
+        onRetry={(blockId, rounds) => workout.retry(blockId, rounds)}
+        onDoTheRest={(rows) => workout.doTheRest(rows)}
+        onFinish={() => workout.finishConfirm()} />
+    );
   }
   if (!current || !item || !ex || !block) return null;
 
@@ -122,6 +131,17 @@ export default function Player() {
   const alternatives = [...exs.values()].filter((e) => e.group === ex.group && e.id !== ex.id && e.kind === ex.kind && e.images.length).slice(0, 5);
   const swapTo = (target: Exercise, reason: string) => { workout.swap(target.id); setPanel(null); toast(reason); };
 
+  // Equipment-free or different-equipment blocks are listed first (WORKOUT_ENGINE §4).
+  const equipScore = (e?: Exercise) => (!e ? 3 : ['none', 'mat', 'box'].includes(e.equipment) ? 0 : e.equipment === ex.equipment ? 2 : 1);
+  const candidates = busyCandidates(state, block.id)
+    .map((c) => {
+      const candItem = state.items[c.itemId];
+      const candEx = exs.get(state.swaps[c.itemId] ?? candItem.exerciseId);
+      return { ...c, ex: candEx };
+    })
+    .filter((c) => c.ex)
+    .sort((a, b) => equipScore(a.ex) - equipScore(b.ex));
+
   return (
     <div className="shell">
       {top}
@@ -172,7 +192,7 @@ export default function Player() {
         ) : (
           <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: 10 }}>
             <button className="btn" onClick={() => { unlockAudio(); workout.openLog(); }}>{t('logSet', { n: current.task.round + 1 })}</button>
-            <button className="btn quiet" onClick={() => workout.skipExercise()}>{t('skip')}</button>
+            <button className="btn quiet" onClick={() => setPanel('busy')}>{t('busy')}</button>
           </div>
         )}
       </div>
@@ -233,6 +253,32 @@ export default function Player() {
           ))}
         </Sheet>
       )}
+      {panel === 'busy' && (
+        <Sheet onClose={() => setPanel(null)} label={t('busy')}>
+          <button className="li" onClick={() => { workout.busy(); setPanel(null); }}>
+            <span className="grow name">{t('doItLater')}</span><Icon name="fwd" />
+          </button>
+          <button className="li" onClick={() => setPanel('busyPick')}>
+            <span className="grow name">{t('doSomethingElse')}</span><Icon name="fwd" />
+          </button>
+          <button className="li" onClick={() => setPanel('swap')}>
+            <span className="grow name">{t('useAnotherExercise')}</span><Icon name="fwd" />
+          </button>
+        </Sheet>
+      )}
+      {panel === 'busyPick' && (
+        <Sheet onClose={() => setPanel(null)} label={t('doSomethingElse')}>
+          {candidates.map((c) => (
+            <button key={c.blockId} className="li" onClick={() => { workout.pick(c.blockId); setPanel(null); }}>
+              <Thumb ex={c.ex} />
+              <span className="grow">
+                <span className="name" style={{ display: 'block' }}>{exName(c.ex, lang)}</span>
+                <span className="tiny muted">{t('setsLeft', { n: c.left })}{c.deferredCount >= 2 ? ` · ${t('stillBusy')}` : ''}</span>
+              </span>
+            </button>
+          ))}
+        </Sheet>
+      )}
       {panel === 'pain' && (
         <Sheet onClose={() => setPanel(null)} label={t('painTitle')}>
           <h2 className="h2">{t('painTitle')}</h2>
@@ -255,6 +301,42 @@ function Stepper({ value, onChange, step, label }: { value: number; onChange: (v
       <button className="icon-btn" style={{ border: '1px solid var(--line)' }} aria-label={`− ${label}`} onClick={() => onChange(Math.max(0, +(value - step).toFixed(2)))}>−</button>
       <span className="num" style={{ fontSize: 32, minWidth: 56, textAlign: 'center' }}>{value}</span>
       <button className="icon-btn" style={{ border: '1px solid var(--line)' }} aria-label={`+ ${label}`} onClick={() => onChange(+(value + step).toFixed(2))}>+</button>
+    </div>
+  );
+}
+
+function Review({ state, exs, lang, onRetry, onDoTheRest, onFinish }: {
+  state: WorkoutState; exs: Map<string, Exercise>; lang: Lang;
+  onRetry: (blockId: string, rounds: TaskRef[]) => void;
+  onDoTheRest: (rows: { blockId: string; rounds: TaskRef[] }[]) => void;
+  onFinish: () => void;
+}) {
+  const { t } = useApp();
+  const rows = reviewRows(state);
+  return (
+    <div className="shell">
+      <div className="progressline"><i style={{ width: `${workoutProgress(state)}%` }} /></div>
+      <div className="pad" style={{ paddingTop: 36 }}>
+        <h1 className="h1" style={{ fontSize: 36 }}>{t('almostDone')}</h1>
+      </div>
+      <section className="section">
+        {rows.map((r) => {
+          const item = state.items[r.itemId];
+          const ex = exs.get(state.swaps[r.itemId] ?? item.exerciseId);
+          return (
+            <div key={`${r.blockId}-${r.itemId}`} className="li">
+              <Thumb ex={ex} />
+              <span className="grow name">{exName(ex, lang)}</span>
+              <span className="small muted" style={{ marginRight: 4, whiteSpace: 'nowrap' }}>{t('setsLeft', { n: r.rounds.length })}</span>
+              <button className="btn outline" style={{ width: 'auto', padding: '8px 16px' }} onClick={() => onRetry(r.blockId, r.rounds)}>{t('doNow')}</button>
+            </div>
+          );
+        })}
+      </section>
+      <div style={{ marginTop: 'auto', padding: '16px 20px max(24px, env(safe-area-inset-bottom))', display: 'grid', gap: 10 }}>
+        <button className="btn" onClick={onFinish}>{t('finishWorkout')}</button>
+        <button className="btn outline" onClick={() => onDoTheRest(rows)}>{t('doTheRest')}</button>
+      </div>
     </div>
   );
 }

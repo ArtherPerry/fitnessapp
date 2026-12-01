@@ -2,7 +2,7 @@
 
 Work top to bottom. Each task: do it, meet the acceptance criteria, pass the Definition of Done in `CLAUDE.md`, tick the box, commit. Keep tasks to one commit each where possible.
 
-Status: v0.1 live (Cloudflare Workers). 33 unit tests.
+Status: v0.1 live (Cloudflare Workers). 38 unit tests.
 
 ---
 
@@ -17,9 +17,10 @@ Status: v0.1 live (Cloudflare Workers). 33 unit tests.
 - [x] **M1.3 Player on the engine** — rewrite `Player.tsx` to render from `workoutReducer` via a `useWorkout(dayId)` hook (clock, persistence, sounds, wake lock). Remove ad-hoc state. Circuit UI: "Circuit 2 · round 1 of 3", transition rest "Next station" 15 s.
   - Accept: Day 1 runs A→B→C per round; Day 4 runs straight sets; no rest after warm-up or the last task.
   - Done: verified live in a browser (headless Chrome via CDP, 390×844, en + my) — circuit transitions, round rest vs. transition rest, warm-up has no rest, progress line, and the Summary screen all matched spec with no console errors. "Busy?"/the review screen are still out of scope here (M1.4); reaching `phase: 'review'` currently auto-finishes via a one-line shim in `useWorkout` that M1.4 will remove. Skipped exercises still don't write a `setLogs` row (same as v0.1) — M1.6 revisits that when it builds real edit/delete.
-- [ ] **M1.4 Busy equipment** — "Busy?" button + sheet: Do it later / Do something else now (picker) / Use another exercise (WORKOUT_ENGINE §4). Review screen before finishing.
+- [x] **M1.4 Busy equipment** — "Busy?" button + sheet: Do it later / Do something else now (picker) / Use another exercise (WORKOUT_ENGINE §4). Review screen before finishing.
   - Accept: tests 4–5, 7 pass; manual run: defer squat at set 2, finish others, squat returns at set 2; review lists skipped work.
   - Note: reducer logic (`BUSY`, `PICK`, `SKIP_EXERCISE`) and tests 4–5, 7 already exist from M1.1. This task is the Busy sheet UI, the "do something else" picker, and the review screen — wiring only.
+  - Done: "Do now"/"Do the rest" on the review screen reuse `DELETE_LOG` + `PICK` (already-tested M1.1 primitives) rather than new reducer events — un-skipping a round and requeuing its block is exactly what `DELETE_LOG` already did for M1.6's future edit sheet. New pure selectors `busyCandidates`/`reviewRows`/`tasksLeft` in `lib/workout/selectors.ts`. The standalone "Skip" button is gone — replaced by Busy? per UI_DESIGN; the only ways to leave work undone now are Busy → eventually Review, or Pain. Verified live in a browser (390×844, en + my): defer mid-circuit and it returns at the right set, early "End" tap and natural end-of-queue both reach Review with correct counts, "Do now"/"Do the rest"/"Finish workout" all resolve correctly, no console errors.
 - [ ] **M1.5 Resume** — persist state to `activeWorkout`; Today shows Resume banner; age rules (WORKOUT_ENGINE §6); idempotent session creation.
   - Accept: test 10 passes; kill the tab mid-rest, reopen → same task, rest continues or skips if expired; StrictMode dev creates one session.
   - Note: the reducer's JSON round-trip (test 10) already passes from M1.1 — `WorkoutState` is plain, serialisable data. This task is the `activeWorkout` persistence, the age-based resume rules, the Today banner, and manual phone checks.

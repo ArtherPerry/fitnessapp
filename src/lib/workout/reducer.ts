@@ -36,7 +36,9 @@ function nextCircuitTask(block: Block): TaskRef | null {
   return null;
 }
 
-const nextTaskForBlock = (block: Block): TaskRef | null => (block.kind === 'circuit' ? nextCircuitTask(block) : nextStraightTask(block));
+/** The task a block would resume at right now — used by the reducer's own advance logic, and by
+ * the Busy "do something else" picker (selectors.ts) to preview a candidate block. */
+export const nextTaskForBlock = (block: Block): TaskRef | null => (block.kind === 'circuit' ? nextCircuitTask(block) : nextStraightTask(block));
 
 /** Enter the next task, resting first if `rest` is set (WORKOUT_ENGINE §2.3). */
 function enterTaskOrRest(state: WorkoutState, now: number, rest: RestKind | null): WorkoutState {

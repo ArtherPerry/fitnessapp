@@ -17,6 +17,13 @@ export function resumeAge(updatedAt: number, now: number): ResumeAge {
 
 export const anyLogged = (state: WorkoutState): boolean => state.blocks.some((b) => b.done.length > 0);
 
+/** The row to persist for this state, or null once the workout is done — there's nothing left to
+ * resume, so persistence must stop here rather than writing it and racing the done-effect's delete. */
+export const activeWorkoutRow = (state: WorkoutState): ActiveWorkout | null =>
+  state.phase === 'done' ? null : { ...state, id: 'current' };
+
+export const isFinishedRow = (row: ActiveWorkout): boolean => row.phase === 'done';
+
 export const getActiveWorkout = (): Promise<ActiveWorkout | undefined> => db.activeWorkout.get('current');
 
 /** Close the row's session (done/abandoned, as the caller decides) and remove the local row. */

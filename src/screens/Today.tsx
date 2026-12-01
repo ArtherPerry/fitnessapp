@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import type { ActiveWorkout } from '../lib/db';
 import { useApp } from '../lib/app';
@@ -5,7 +6,7 @@ import { useDaily, useExercises, useProgram } from '../lib/hooks';
 import { exName, thumbOf } from '../lib/exercises';
 import { fmtItem } from '../lib/coach';
 import { save } from '../lib/db';
-import { anyLogged, closeActiveWorkout, getActiveWorkout, resumeAge } from '../lib/workout/resume';
+import { anyLogged, closeActiveWorkout, getActiveWorkout, isFinishedRow, resumeAge } from '../lib/workout/resume';
 import { taskCounts } from '../lib/workout/selectors';
 import { MEALS } from '../data/template';
 import { Icon, Thumb } from '../components/ui';
@@ -21,7 +22,13 @@ export default function Today() {
   const exs = useExercises();
   const daily = useDaily();
   const doneIds = useLiveQuery(async () => new Set((await db.setLogs.toArray()).map((l) => l.exerciseId)), []);
-  const active = useLiveQuery(() => getActiveWorkout(), []);
+  const activeRaw = useLiveQuery(() => getActiveWorkout(), []);
+  // A finished workout's row should already be gone (useWorkout deletes it); if one ever slips
+  // through — e.g. a debounced write that landed just before the fix — never show it, and sweep it.
+  useEffect(() => {
+    if (activeRaw && isFinishedRow(activeRaw)) void db.activeWorkout.delete('current');
+  }, [activeRaw]);
+  const active = activeRaw && !isFinishedRow(activeRaw) ? activeRaw : undefined;
   if (!p || !exs || !daily) return null;
   const lang = settings.lang;
   const day = p.days[p.next];

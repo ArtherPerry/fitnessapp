@@ -3,7 +3,7 @@ import { alive, db, save, uid } from '../db';
 import { keepAwake, signal } from '../device';
 import type { Day, Item, Rating, Session, SetLog } from '../types';
 import { startWorkout, workoutReducer } from './reducer';
-import { anyLogged, closeActiveWorkout, getActiveWorkout } from './resume';
+import { activeWorkoutRow, anyLogged, closeActiveWorkout, getActiveWorkout } from './resume';
 import type { TaskRef, WorkoutState } from './types';
 
 export type History = { logs: SetLog[]; sessions: Session[] };
@@ -20,10 +20,12 @@ export function useWorkout(day: (Day & { items: Item[] }) | undefined, sound: bo
   const started = useRef(false);
   const persistTimer = useRef<ReturnType<typeof setTimeout>>();
 
-  /** Debounced by the effect below; LOG/TIMER_DONE call this directly to flush right away. */
+  /** Debounced by the effect below; LOG/TIMER_DONE call this directly to flush right away. Never
+   * writes a 'done' row — the done-effect below deletes it, and a late write must not resurrect it. */
   const persistNow = (next: WorkoutState) => {
     clearTimeout(persistTimer.current);
-    void db.activeWorkout.put({ ...next, id: 'current' });
+    const row = activeWorkoutRow(next);
+    void (row ? db.activeWorkout.put(row) : db.activeWorkout.delete('current'));
   };
 
   // Start once per day, guarded against React StrictMode's dev-only double effect run. Resumes an
@@ -63,9 +65,11 @@ export function useWorkout(day: (Day & { items: Item[] }) | undefined, sound: bo
     })();
   }, [day]);
 
-  // Persist on every state change, debounced 300 ms (WORKOUT_ENGINE §6).
+  // Persist on every state change, debounced 300 ms (WORKOUT_ENGINE §6). Never for 'done' — the
+  // done-effect below deletes the row immediately, and a debounced write landing after it would
+  // otherwise resurrect it.
   useEffect(() => {
-    if (!state) return;
+    if (!state || state.phase === 'done') return;
     persistTimer.current = setTimeout(() => persistNow(state), 300);
     return () => clearTimeout(persistTimer.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -114,6 +118,7 @@ export function useWorkout(day: (Day & { items: Item[] }) | undefined, sound: bo
   // Close the session once the workout is done, and drop the local resume row — nothing left to resume.
   useEffect(() => {
     if (state?.phase !== 'done' || !session || session.status === 'done') return;
+    clearTimeout(persistTimer.current); // belt and suspenders: no stale debounced write can land after this
     void save('sessions', { ...session, status: 'done' as const, endedAt: Date.now() }).then(setSession);
     void db.activeWorkout.delete('current');
   }, [state?.phase, session]);

@@ -59,6 +59,12 @@ export const ratingLabel: Record<Rating, string> = { easy: '4 or more', right: '
  * next pair), 1 kg otherwise (ROADMAP M1.7). Distinct from `stepFor`'s next-session suggestion step. */
 export const manualWeightStep = (equipment: string): 1 | 2 => (equipment === 'dumbbell' || equipment === 'kettlebell' ? 2 : 1);
 
+/** The live (not soft-deleted) log already covering this task, if any — GO_BACK leaves the earlier
+ * log in place (WORKOUT_ENGINE §3.2), so re-logging the same task must update it rather than insert
+ * a second row for the same (sessionId, itemId, round). `logs` is assumed already session-scoped. */
+export const findLiveLog = (logs: SetLog[], itemId: string, round: number): SetLog | undefined =>
+  logs.find((l) => l.itemId === itemId && l.round === round);
+
 /** Every log of a workout, grouped by exercise for the "This workout" sheet (WORKOUT_ENGINE §5) —
  * exercises in the order they were first logged, each one's sets kept in logged order. */
 export function groupLogsByExercise(logs: SetLog[]): { exerciseId: string; logs: SetLog[] }[] {

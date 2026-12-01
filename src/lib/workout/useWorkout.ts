@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { alive, db, remove, save, uid } from '../db';
 import type { ActiveWorkout } from '../db';
 import { keepAwake, signal, tick } from '../device';
+import { findLiveLog } from '../coach';
 import type { Day, Item, Rating, Session, SetLog } from '../types';
 import { startWorkout, workoutReducer } from './reducer';
 import { activeWorkoutRow, closeActiveWorkout, closeOutcome, getActiveWorkout } from './resume';
@@ -110,14 +111,17 @@ export function useWorkout(day: (Day & { items: Item[] }) | undefined, sound: bo
     const { blockId, task } = state.current;
     const it = state.items[task.itemId];
     const exerciseId = state.swaps[it.id] ?? it.exerciseId;
-    const logId = uid();
+    // GO_BACK leaves the earlier log in place and makes the task current again — logging it a
+    // second time must update that same row, not insert a duplicate for this (session, item, round).
+    const existing = findLiveLog(logs, it.id, task.round);
+    const logId = existing?.id ?? uid();
     const row = await save('setLogs', {
       id: logId, sessionId: session.id, exerciseId, setNo: task.round + 1,
       reps: input.reps, seconds: input.seconds, weightKg: input.weightKg, rating: input.rating,
       swappedFrom: state.swaps[it.id] ? it.exerciseId : null, pain: null, at: atMs,
       itemId: it.id, round: task.round, blockId, skipped: false,
     } as SetLog);
-    setLogs((l) => [...l, row]);
+    setLogs((l) => (existing ? l.map((x) => (x.id === logId ? row : x)) : [...l, row]));
     const event = input.seconds != null ? { type: 'TIMER_DONE' as const, logId, now: atMs } : { type: 'LOG' as const, logId, now: atMs };
     const next = workoutReducer(state, event);
     setState(next);

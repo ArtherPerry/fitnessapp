@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fmtItem, groupLogsByExercise, historyFor, manualWeightStep, nextDayIndex, programWeek, suggestWeight, targetFor, toDisplayWeight, fromDisplayWeight } from './coach';
+import { findLiveLog, fmtItem, groupLogsByExercise, historyFor, manualWeightStep, nextDayIndex, programWeek, suggestWeight, targetFor, toDisplayWeight, fromDisplayWeight } from './coach';
 import type { Session, SetLog } from './types';
 
 const log = (setNo: number, reps: number, weightKg: number, rating: SetLog['rating'], sessionId = 's1'): SetLog => ({
@@ -88,6 +88,15 @@ describe('groupLogsByExercise', () => {
     expect(groups.map((g) => g.exerciseId)).toEqual(['db-squat', 'db-bench']);
     expect(groups[0].logs).toEqual([squat1, squat2]);
     expect(groups[1].logs).toEqual([bench1]);
+  });
+});
+
+describe('findLiveLog', () => {
+  it('finds the log already covering this task (itemId + round), so GO_BACK then LOG updates it instead of duplicating', () => {
+    const a = { ...log(1, 15, 6, 'right'), itemId: 'squat', round: 0 };
+    const b = { ...log(2, 15, 6, 'right'), itemId: 'squat', round: 1 };
+    expect(findLiveLog([a, b], 'squat', 0)).toBe(a);
+    expect(findLiveLog([a, b], 'squat', 2)).toBeUndefined();
   });
 });
 

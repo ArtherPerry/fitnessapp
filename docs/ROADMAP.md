@@ -1,0 +1,56 @@
+# Roadmap
+
+Work top to bottom. Each task: do it, meet the acceptance criteria, pass the Definition of Done in `CLAUDE.md`, tick the box, commit. Keep tasks to one commit each where possible.
+
+Status: v0.1 live (Cloudflare Workers). 28 unit tests.
+
+---
+
+## M1 · The workout works like a real gym session
+
+- [x] **M1.1 Workout engine core** — create `src/lib/workout/` with `types.ts`, `constants.ts`, `blocks.ts` (`buildBlocks`), `reducer.ts` (`workoutReducer`) per WORKOUT_ENGINE §2–3. Pure, no DB.
+  - Accept: tests 1–3, 6, 9, 11 from WORKOUT_ENGINE §9 pass.
+  - Done: full event set built, not just the required subset — all 11 tests in `lib/workout/*.test.ts` pass (§9's "resume rules by age" part of test 10 is M1.5's job, not the pure reducer; only the JSON round-trip is tested here).
+- [ ] **M1.2 Schema v2** — Dexie version 2: `items.group`, `setLogs.itemId/round/blockId/skipped`, local `activeWorkout` table; upgrade sets Day 1 groups c1–c4 only where the plan still matches the template (SYSTEM_DESIGN §4). Template `template.ts` gets `group` on Day 1 items.
+  - Accept: upgrade test with a v1 database (fake-indexeddb) keeps all rows and adds fields; edited plans are not regrouped.
+- [ ] **M1.3 Player on the engine** — rewrite `Player.tsx` to render from `workoutReducer` via a `useWorkout(dayId)` hook (clock, persistence, sounds, wake lock). Remove ad-hoc state. Circuit UI: "Circuit 2 · round 1 of 3", transition rest "Next station" 15 s.
+  - Accept: Day 1 runs A→B→C per round; Day 4 runs straight sets; no rest after warm-up or the last task.
+- [ ] **M1.4 Busy equipment** — "Busy?" button + sheet: Do it later / Do something else now (picker) / Use another exercise (WORKOUT_ENGINE §4). Review screen before finishing.
+  - Accept: tests 4–5, 7 pass; manual run: defer squat at set 2, finish others, squat returns at set 2; review lists skipped work.
+  - Note: reducer logic (`BUSY`, `PICK`, `SKIP_EXERCISE`) and tests 4–5, 7 already exist from M1.1. This task is the Busy sheet UI, the "do something else" picker, and the review screen — wiring only.
+- [ ] **M1.5 Resume** — persist state to `activeWorkout`; Today shows Resume banner; age rules (WORKOUT_ENGINE §6); idempotent session creation.
+  - Accept: test 10 passes; kill the tab mid-rest, reopen → same task, rest continues or skips if expired; StrictMode dev creates one session.
+  - Note: the reducer's JSON round-trip (test 10) already passes from M1.1 — `WorkoutState` is plain, serialisable data. This task is the `activeWorkout` persistence, the age-based resume rules, the Today banner, and manual phone checks.
+- [ ] **M1.6 Undo and edit** — 10 s Undo toast after each log; "This workout" sheet from the top bar with edit/delete of logs; Go back to previous set.
+  - Accept: test 8 passes; editing a weight updates summary records.
+  - Note: reducer logic (`UNDO`, `DELETE_LOG`, `GO_BACK`) and test 8 already exist from M1.1. This task is the Undo toast, the "This workout" sheet, and wiring deletes/edits to the real `setLogs` table.
+- [ ] **M1.7 Timer polish** — 3-2-1 ticks, end tone, re-request wake lock on visibility, weight steppers: 2 kg for dumbbells/kettlebells, 1 kg otherwise.
+  - Accept: manual check on iPhone Safari and Android Chrome (installed PWA).
+
+## M2 · Feels like a finished app
+
+- [ ] **M2.1 Loading and empty states** — skeletons for every screen (UI_DESIGN §5) instead of `return null`; empty states for Progress, History, Learn search.
+- [ ] **M2.2 Today after training** — done panel with summary link and next workout date; Resume banner (from M1.5) styled per UI_DESIGN §4.
+- [ ] **M2.3 Motion and press feedback** — route transitions, button pressed states, set-bar fill, reduced-motion support (UI_DESIGN §6).
+- [ ] **M2.4 Streaks and badges** — weekly streak (weeks with ≥ 3 workouts), badges: first workout, first full week, 10 workouts, first weight increase, first check-in. Shown on Summary and Progress. Pure functions + tests.
+- [ ] **M2.5 Strength history** — per-exercise history on the Guide ("Your sets": last 5 sessions, best set, small line chart) and a "Strength" section on Progress.
+- [ ] **M2.6 Missing pictures** — support `scripts/own-images/`; add photos for the 10 missing exercises (CONTENT §2) when available. Until then, nicer placeholder with the exercise's main muscles.
+- [ ] **M2.7 Update prompt and storage** — "New version ready · Reload" toast via `virtual:pwa-register` `onNeedRefresh`; call `navigator.storage.persist()` after onboarding.
+- [ ] **M2.8 Bundle** — lazy-load Supabase only when configured; first-load JS ≤ 150 KB gzip.
+- [ ] **M2.9 E2E tests** — Playwright: onboarding → Day 1 circuit with one busy/later → summary → progress, en and my, 390×844.
+
+## M3 · More of what you need
+
+- [ ] **M3.1 Profile and schedule** — name, training weekdays, usual time, program start date (settings v2). Today shows rest days; program week from the start date, not session count.
+- [ ] **M3.2 Sync on** — set up Supabase (README), sign-in flow polish, "Last synced" on Settings, "Erase cloud data".
+- [ ] **M3.3 Reminders** — Web Push: VAPID keys, `push_subscriptions` table, Supabase Edge Function on cron for workout time, water (every 2 h, 8:00–20:00), meals, weekly check-in. Settings toggles. Requires installed PWA.
+- [ ] **M3.4 Burmese guides** — `scripts/guides_my.json` for the 45 template exercises; Guide shows Burmese steps when lang = my (CONTENT §5).
+- [ ] **M3.5 Food history** — weekly view of water and protein ticks; streak of days hitting water.
+- [ ] **M3.6 Progress photos** — front/side/back photos with check-ins, stored locally; compare two dates side by side.
+- [ ] **M3.7 Program renewal** — at week 10: prompt to book a new assessment; copy the plan into a new program.
+
+## Open questions (ask the trainer)
+1. Day 1: are the 1-2-3 groups circuits done for 3 rounds? Rest between rounds?
+2. Day 3: are the 30-second moves a circuit?
+3. Name mappings in CONTENT §3 (bend and lift, knee up, etc.) — correct?
+4. Transition time between circuit stations: 15 s OK?

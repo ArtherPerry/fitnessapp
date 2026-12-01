@@ -1,0 +1,61 @@
+import { describe, expect, it } from 'vitest';
+import { buildBlocks } from './blocks';
+import type { WorkoutDay } from './types';
+
+const reps3 = (id: string, group: string, position: number): WorkoutDay['items'][number] => ({
+  id, exerciseId: id, position, sets: 3, reps: [20, 16, 12], seconds: null, group,
+});
+
+function day1(): WorkoutDay {
+  return {
+    id: 'day1', rest: 30,
+    items: [
+      { id: 'warmup', exerciseId: 'dynamic-stretch', position: 0, sets: 1, reps: null, seconds: 300, group: null },
+      reps3('bend-and-lift', 'c1', 1), reps3('dumbbell-swing', 'c1', 2), reps3('lunges', 'c1', 3),
+      reps3('squat-press', 'c2', 4), reps3('wood-chop', 'c2', 5), reps3('hay-bailer', 'c2', 6),
+      reps3('chest-press-machine', 'c3', 7), reps3('shoulder-press', 'c3', 8), reps3('lat-pulldown-close', 'c3', 9),
+      reps3('low-row', 'c4', 10), reps3('triceps-pushdown', 'c4', 11), reps3('biceps-curl', 'c4', 12),
+    ],
+  };
+}
+
+function day4(): WorkoutDay {
+  return {
+    id: 'day4', rest: 60,
+    items: [
+      { id: 'warm', exerciseId: 'warm-up-walk', position: 0, sets: 1, reps: null, seconds: 600, group: null },
+      { id: 'a', exerciseId: 'kettlebell-swing', position: 1, sets: 3, reps: [15, 15, 15], seconds: null, group: null },
+      { id: 'b', exerciseId: 'db-squat', position: 2, sets: 3, reps: [15, 15, 15], seconds: null, group: null },
+    ],
+  };
+}
+
+describe('buildBlocks', () => {
+  // Test 1 (WORKOUT_ENGINE §9)
+  it('groups Day 1 into 4 circuits of 3 and keeps warm-up first', () => {
+    const blocks = buildBlocks(day1());
+    expect(blocks[0]).toMatchObject({ kind: 'warmup', itemIds: ['warmup'] });
+    const circuits = blocks.slice(1);
+    expect(circuits).toHaveLength(4);
+    for (const c of circuits) {
+      expect(c.kind).toBe('circuit');
+      expect(c.itemIds).toHaveLength(3);
+      expect(c.rounds).toBe(3);
+    }
+    expect(circuits.map((c) => c.itemIds)).toEqual([
+      ['bend-and-lift', 'dumbbell-swing', 'lunges'],
+      ['squat-press', 'wood-chop', 'hay-bailer'],
+      ['chest-press-machine', 'shoulder-press', 'lat-pulldown-close'],
+      ['low-row', 'triceps-pushdown', 'biceps-curl'],
+    ]);
+  });
+
+  it('keeps Day 4 as straight blocks (open question #2 — Day 3 stays straight too)', () => {
+    const blocks = buildBlocks(day4());
+    expect(blocks.map((b) => ({ kind: b.kind, itemIds: b.itemIds }))).toEqual([
+      { kind: 'warmup', itemIds: ['warm'] },
+      { kind: 'straight', itemIds: ['a'] },
+      { kind: 'straight', itemIds: ['b'] },
+    ]);
+  });
+});

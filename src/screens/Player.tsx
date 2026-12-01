@@ -323,6 +323,9 @@ function Review({ state, exs, lang, onRetry, onDoTheRest, onFinish }: {
 }) {
   const { t } = useApp();
   const rows = reviewRows(state);
+  const normalRows = rows.filter((r) => !r.pain);
+  const painRows = rows.filter((r) => r.pain);
+  const exFor = (itemId: string) => exs.get(state.swaps[itemId] ?? state.items[itemId].exerciseId);
   return (
     <div className="shell">
       <div className="progressline"><i style={{ width: `${workoutProgress(state)}%` }} /></div>
@@ -330,22 +333,29 @@ function Review({ state, exs, lang, onRetry, onDoTheRest, onFinish }: {
         <h1 className="h1" style={{ fontSize: 36 }}>{t('almostDone')}</h1>
       </div>
       <section className="section">
-        {rows.map((r) => {
-          const item = state.items[r.itemId];
-          const ex = exs.get(state.swaps[r.itemId] ?? item.exerciseId);
-          return (
-            <div key={`${r.blockId}-${r.itemId}`} className="li">
-              <Thumb ex={ex} />
-              <span className="grow name">{exName(ex, lang)}</span>
-              <span className="small muted" style={{ marginRight: 4, whiteSpace: 'nowrap' }}>{t('setsLeft', { n: r.rounds.length })}</span>
-              <button className="btn outline" style={{ width: 'auto', padding: '8px 16px' }} onClick={() => onRetry(r.blockId, r.rounds)}>{t('doNow')}</button>
-            </div>
-          );
-        })}
+        {normalRows.map((r) => (
+          <div key={`${r.blockId}-${r.itemId}`} className="li">
+            <Thumb ex={exFor(r.itemId)} />
+            <span className="grow name">{exName(exFor(r.itemId), lang)}</span>
+            <span className="small muted" style={{ marginRight: 4, whiteSpace: 'nowrap' }}>{t('setsLeft', { n: r.rounds.length })}</span>
+            <button className="btn outline" style={{ width: 'auto', padding: '8px 16px' }} onClick={() => onRetry(r.blockId, r.rounds)}>{t('doNow')}</button>
+          </div>
+        ))}
       </section>
+      {painRows.length > 0 && (
+        <section className="section">
+          {painRows.map((r) => (
+            <div key={`${r.blockId}-${r.itemId}`} className="li">
+              <Thumb ex={exFor(r.itemId)} />
+              <span className="grow name">{exName(exFor(r.itemId), lang)}</span>
+              <span className="small accent" style={{ whiteSpace: 'nowrap' }}>{t('stoppedPain')}</span>
+            </div>
+          ))}
+        </section>
+      )}
       <div style={{ marginTop: 'auto', padding: '16px 20px max(24px, env(safe-area-inset-bottom))', display: 'grid', gap: 10 }}>
         <button className="btn" onClick={onFinish}>{t('finishWorkout')}</button>
-        <button className="btn outline" onClick={() => onDoTheRest(rows)}>{t('doTheRest')}</button>
+        <button className="btn outline" onClick={() => onDoTheRest(normalRows)}>{t('doTheRest')}</button>
       </div>
     </div>
   );

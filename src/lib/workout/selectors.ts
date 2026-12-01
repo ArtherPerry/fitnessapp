@@ -51,8 +51,9 @@ export function busyCandidates(state: WorkoutState, excludeBlockId: string): Bus
 }
 
 /** Everything not yet done, grouped by exercise, for the review screen (WORKOUT_ENGINE §4.1).
- * Covers both naturally-skipped work and a block the queue never reached (an early "End" tap). */
-export type ReviewRow = { blockId: string; itemId: string; rounds: TaskRef[] };
+ * Covers both naturally-skipped work and a block the queue never reached (an early "End" tap).
+ * `pain` flags an exercise PAIN stopped — the screen lists those separately, with no "Do now". */
+export type ReviewRow = { blockId: string; itemId: string; rounds: TaskRef[]; pain: boolean };
 export function reviewRows(state: WorkoutState): ReviewRow[] {
   const rows: ReviewRow[] = [];
   for (const block of state.blocks) {
@@ -61,7 +62,7 @@ export function reviewRows(state: WorkoutState): ReviewRow[] {
       for (let round = 0; round < block.rounds; round++) {
         if (!block.done.some((t) => t.itemId === itemId && t.round === round)) rounds.push({ itemId, round });
       }
-      if (rounds.length) rows.push({ blockId: block.id, itemId, rounds });
+      if (rounds.length) rows.push({ blockId: block.id, itemId, rounds, pain: state.painItems.includes(itemId) });
     }
   }
   return rows;

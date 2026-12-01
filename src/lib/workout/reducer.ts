@@ -104,7 +104,7 @@ export function startWorkout(day: WorkoutDay, sessionId: string, now: number): W
     current,
     phase: current ? 'task' : 'done',
     restEndsAt: null, restKind: null, timerEndsAt: null, timerLeftMs: null,
-    swaps: {}, lastLogId: null, lastLog: null, history: [],
+    swaps: {}, lastLogId: null, lastLog: null, history: [], painItems: [],
     startedAt: now, updatedAt: now,
   };
 }
@@ -187,8 +187,13 @@ export function workoutReducer(state: WorkoutState, event: WorkoutEvent): Workou
       return afterResolve(state, blocks, blockId, task.round, event.now, { noRest: true });
     }
     case 'SKIP_EXERCISE':
-    case 'PAIN':
       return state.current ? skipWholeExercise(state, event.now) : state;
+    case 'PAIN': {
+      if (!state.current) return state;
+      const { itemId } = state.current.task;
+      const resolved = skipWholeExercise(state, event.now);
+      return { ...resolved, painItems: resolved.painItems.includes(itemId) ? resolved.painItems : [...resolved.painItems, itemId] };
+    }
 
     case 'SWAP':
       return state.current

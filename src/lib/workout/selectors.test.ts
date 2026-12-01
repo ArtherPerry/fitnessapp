@@ -99,9 +99,22 @@ describe('reviewRows and the retry composition (DELETE_LOG + PICK)', () => {
     expect(s.phase).toBe('review');
     const rows = reviewRows(s);
     expect(rows).toEqual([
-      { blockId: 'a', itemId: 'a', rounds: [{ itemId: 'a', round: 0 }, { itemId: 'a', round: 1 }, { itemId: 'a', round: 2 }] },
-      { blockId: 'b', itemId: 'b', rounds: [{ itemId: 'b', round: 0 }, { itemId: 'b', round: 1 }, { itemId: 'b', round: 2 }] },
+      { blockId: 'a', itemId: 'a', rounds: [{ itemId: 'a', round: 0 }, { itemId: 'a', round: 1 }, { itemId: 'a', round: 2 }], pain: false },
+      { blockId: 'b', itemId: 'b', rounds: [{ itemId: 'b', round: 0 }, { itemId: 'b', round: 1 }, { itemId: 'b', round: 2 }], pain: false },
     ]);
+  });
+
+  // Bug fix: an exercise stopped by PAIN was offered "Do now" like any other skip. It should be
+  // flagged separately so the review screen can list it under "Stopped (pain) - ask a trainer"
+  // instead, with no "Do now".
+  it('flags an exercise stopped by PAIN, as distinct from a plain skip', () => {
+    let s = startWorkout(day4(), 'sess', 0);
+    s = workoutReducer(s, { type: 'LOG', logId: 'l', now: 100 }); // warm-up, current = a
+    s = workoutReducer(s, { type: 'PAIN', now: 200 }); // a stopped by pain, current = b
+    s = workoutReducer(s, { type: 'SKIP_EXERCISE', now: 300 }); // b plain-skipped
+    const rows = reviewRows(s);
+    expect(rows.find((r) => r.blockId === 'a')!.pain).toBe(true);
+    expect(rows.find((r) => r.blockId === 'b')!.pain).toBe(false);
   });
 
   it('also lists a block the queue never reached (an early End tap)', () => {

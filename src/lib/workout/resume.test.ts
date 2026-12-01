@@ -8,7 +8,7 @@ const block = { id: 'a', kind: 'straight' as const, itemIds: ['a'], rounds: 3, d
 const baseState: WorkoutState = {
   sessionId: 's', dayId: 'd', blocks: [block], queue: ['a'], current: null, phase: 'task',
   restEndsAt: null, restKind: null, timerEndsAt: null, timerLeftMs: null, swaps: {},
-  lastLogId: null, lastLog: null, history: [], restS: 60, items: {}, startedAt: 0, updatedAt: 0,
+  lastLogId: null, lastLog: null, history: [], painItems: [], restS: 60, items: {}, startedAt: 0, updatedAt: 0,
 };
 
 describe('resumeAge', () => {

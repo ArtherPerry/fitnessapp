@@ -49,6 +49,10 @@ export type WorkoutState = {
   lastLog: { blockId: string; task: TaskRef } | null;
   /** resolved tasks in order, for GO_BACK. Not in the §3.1 table, same reason as `lastLog`. */
   history: { blockId: string; task: TaskRef }[];
+  /** itemIds stopped by PAIN — distinct from a plain skip so the review screen can list them
+   * separately ("Stopped (pain) - ask a trainer") instead of offering "Do now". Not in the §3.1
+   * table, same reason as `lastLog`/`history`. */
+  painItems: string[];
   /** day.rest in seconds, carried so the reducer never needs the Day row again. */
   restS: number;
   /** items used by this workout, keyed by id — gives the reducer access to `seconds`/`reps`

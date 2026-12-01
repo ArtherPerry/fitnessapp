@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { activeWorkoutRow, anyLogged, isFinishedRow, resumeAge } from './resume';
+import { activeWorkoutRow, anyLogged, closeOutcome, isFinishedRow, resumeAge } from './resume';
 import type { WorkoutState } from './types';
 
 const H = 60 * 60 * 1000;
@@ -45,5 +45,14 @@ describe('isFinishedRow', () => {
   it('flags a row whose workout already finished, so Today can ignore and delete it', () => {
     expect(isFinishedRow({ ...baseState, id: 'current', phase: 'done' })).toBe(true);
     expect(isFinishedRow({ ...baseState, id: 'current', phase: 'rest' })).toBe(false);
+  });
+});
+
+// Bug: leave() always closed the session as 'abandoned', even when sets had already been logged —
+// losing the distinction between "left with nothing done" and "left partway through".
+describe('closeOutcome', () => {
+  it('is done once anything was logged, abandoned otherwise', () => {
+    expect(closeOutcome(baseState)).toBe('abandoned');
+    expect(closeOutcome({ ...baseState, blocks: [{ ...block, done: [{ itemId: 'a', round: 0 }] }] })).toBe('done');
   });
 });

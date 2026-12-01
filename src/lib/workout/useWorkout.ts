@@ -3,7 +3,7 @@ import { alive, db, save, uid } from '../db';
 import { keepAwake, signal } from '../device';
 import type { Day, Item, Rating, Session, SetLog } from '../types';
 import { startWorkout, workoutReducer } from './reducer';
-import { activeWorkoutRow, anyLogged, closeActiveWorkout, getActiveWorkout } from './resume';
+import { activeWorkoutRow, anyLogged, closeActiveWorkout, closeOutcome, getActiveWorkout } from './resume';
 import type { TaskRef, WorkoutState } from './types';
 
 export type History = { logs: SetLog[]; sessions: Session[] };
@@ -179,7 +179,7 @@ export function useWorkout(day: (Day & { items: Item[] }) | undefined, sound: bo
     finishRequest: () => dispatch({ type: 'FINISH_REQUEST', now: Date.now() }),
     finishConfirm: () => dispatch({ type: 'FINISH_CONFIRM', now: Date.now() }),
     leave: async () => {
-      if (session && session.status === 'active') await save('sessions', { ...session, status: 'abandoned', endedAt: Date.now() });
+      if (session && session.status === 'active') await save('sessions', { ...session, status: state ? closeOutcome(state) : 'abandoned', endedAt: Date.now() });
       await db.activeWorkout.delete('current');
     },
   };

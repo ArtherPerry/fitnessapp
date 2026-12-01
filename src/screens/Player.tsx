@@ -7,6 +7,7 @@ import { fmtTime, historyFor, suggestWeight, targetFor, type Suggestion } from '
 import { unlockAudio } from '../lib/device';
 import { TRANSITION_REST_S } from '../lib/workout/constants';
 import { blockPosition, busyCandidates, reviewRows, workoutProgress } from '../lib/workout/selectors';
+import { anyLogged } from '../lib/workout/resume';
 import type { History } from '../lib/workout/useWorkout';
 import { useWorkout } from '../lib/workout/useWorkout';
 import type { Exercise, Item, Lang, Rating, Session, SetLog } from '../lib/types';
@@ -83,7 +84,8 @@ export default function Player() {
       </div>
     </>
   );
-  const confirm = leaving && <Confirm text={t('leaveQ')} yes={t('leave')} no={t('keepGoing')} onYes={leave} onNo={() => setLeaving(false)} />;
+  const leaveNote = anyLogged(state) ? t('leaveNote') : t('leaveNoteEmpty');
+  const confirm = leaving && <Confirm text={`${t('leaveQ')} ${leaveNote}`} yes={t('leave')} no={t('keepGoing')} onYes={leave} onNo={() => setLeaving(false)} />;
 
   if (state.phase === 'rest') {
     const transition = state.restKind === 'transition';

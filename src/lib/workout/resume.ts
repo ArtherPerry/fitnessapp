@@ -17,6 +17,10 @@ export function resumeAge(updatedAt: number, now: number): ResumeAge {
 
 export const anyLogged = (state: WorkoutState): boolean => state.blocks.some((b) => b.done.length > 0);
 
+/** 'done' (partial) if anything was logged, 'abandoned' otherwise — the outcome for any workout
+ * that closes before finishing normally: leaving early, ending from Today, or the >24h sweep. */
+export const closeOutcome = (state: WorkoutState): 'done' | 'abandoned' => (anyLogged(state) ? 'done' : 'abandoned');
+
 /** The row to persist for this state, or null once the workout is done — there's nothing left to
  * resume, so persistence must stop here rather than writing it and racing the done-effect's delete. */
 export const activeWorkoutRow = (state: WorkoutState): ActiveWorkout | null =>
@@ -37,6 +41,6 @@ export async function closeActiveWorkout(row: ActiveWorkout, outcome: 'done' | '
 export async function sweepExpiredActiveWorkout(now = Date.now()) {
   const row = await getActiveWorkout();
   if (row && resumeAge(row.updatedAt, now) === 'expired') {
-    await closeActiveWorkout(row, anyLogged(row) ? 'done' : 'abandoned');
+    await closeActiveWorkout(row, closeOutcome(row));
   }
 }

@@ -6,7 +6,7 @@ import { useDaily, useExercises, useProgram } from '../lib/hooks';
 import { exName, thumbOf } from '../lib/exercises';
 import { fmtItem } from '../lib/coach';
 import { save } from '../lib/db';
-import { anyLogged, closeActiveWorkout, getActiveWorkout, isFinishedRow, resumeAge } from '../lib/workout/resume';
+import { closeActiveWorkout, closeOutcome, getActiveWorkout, isFinishedRow, resumeAge } from '../lib/workout/resume';
 import { taskCounts } from '../lib/workout/selectors';
 import { MEALS } from '../data/template';
 import { Icon, Thumb } from '../components/ui';
@@ -131,11 +131,11 @@ function ActiveBanner({ row, dayNo, t }: { row: ActiveWorkout; dayNo: number | u
       {age === 'fresh' ? (
         <>
           <Link to={`/workout/${row.dayId}`} className="btn">{t('resumeWorkout')}</Link>
-          <button className="btn outline" onClick={() => close(anyLogged(row) ? 'done' : 'abandoned')}>{t('endIt')}</button>
+          <button className="btn outline" onClick={() => close(closeOutcome(row))}>{t('endIt')}</button>
         </>
       ) : (
         <>
-          <button className="btn" onClick={() => close(anyLogged(row) ? 'done' : 'abandoned')}>{t('saveWhatIDid')}</button>
+          <button className="btn" onClick={() => close(closeOutcome(row))}>{t('saveWhatIDid')}</button>
           <button className="btn outline" onClick={() => close('abandoned')}>{t('discard')}</button>
         </>
       )}

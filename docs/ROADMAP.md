@@ -2,7 +2,7 @@
 
 Work top to bottom. Each task: do it, meet the acceptance criteria, pass the Definition of Done in `CLAUDE.md`, tick the box, commit. Keep tasks to one commit each where possible.
 
-Status: v0.1 live (Cloudflare Workers). 30 unit tests.
+Status: v0.1 live (Cloudflare Workers). 33 unit tests.
 
 ---
 
@@ -14,8 +14,9 @@ Status: v0.1 live (Cloudflare Workers). 30 unit tests.
 - [x] **M1.2 Schema v2** — Dexie version 2: `items.group`, `setLogs.itemId/round/blockId/skipped`, local `activeWorkout` table; upgrade sets Day 1 groups c1–c4 only where the plan still matches the template (SYSTEM_DESIGN §4). Template `template.ts` gets `group` on Day 1 items.
   - Accept: upgrade test with a v1 database (fake-indexeddb) keeps all rows and adds fields; edited plans are not regrouped.
   - Done: matching per item (not per day), so one edited exercise only costs its own group, not its still-matching siblings'. `Item`/`SetLog` are now structurally compatible with `lib/workout`'s `WorkoutItem`/`TaskRef` shapes, so M1.3 needs no engine changes.
-- [ ] **M1.3 Player on the engine** — rewrite `Player.tsx` to render from `workoutReducer` via a `useWorkout(dayId)` hook (clock, persistence, sounds, wake lock). Remove ad-hoc state. Circuit UI: "Circuit 2 · round 1 of 3", transition rest "Next station" 15 s.
+- [x] **M1.3 Player on the engine** — rewrite `Player.tsx` to render from `workoutReducer` via a `useWorkout(dayId)` hook (clock, persistence, sounds, wake lock). Remove ad-hoc state. Circuit UI: "Circuit 2 · round 1 of 3", transition rest "Next station" 15 s.
   - Accept: Day 1 runs A→B→C per round; Day 4 runs straight sets; no rest after warm-up or the last task.
+  - Done: verified live in a browser (headless Chrome via CDP, 390×844, en + my) — circuit transitions, round rest vs. transition rest, warm-up has no rest, progress line, and the Summary screen all matched spec with no console errors. "Busy?"/the review screen are still out of scope here (M1.4); reaching `phase: 'review'` currently auto-finishes via a one-line shim in `useWorkout` that M1.4 will remove. Skipped exercises still don't write a `setLogs` row (same as v0.1) — M1.6 revisits that when it builds real edit/delete.
 - [ ] **M1.4 Busy equipment** — "Busy?" button + sheet: Do it later / Do something else now (picker) / Use another exercise (WORKOUT_ENGINE §4). Review screen before finishing.
   - Accept: tests 4–5, 7 pass; manual run: defer squat at set 2, finish others, squat returns at set 2; review lists skipped work.
   - Note: reducer logic (`BUSY`, `PICK`, `SKIP_EXERCISE`) and tests 4–5, 7 already exist from M1.1. This task is the Busy sheet UI, the "do something else" picker, and the review screen — wiring only.

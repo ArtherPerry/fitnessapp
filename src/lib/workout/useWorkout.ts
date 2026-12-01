@@ -1,0 +1,125 @@
+import { useEffect, useRef, useState } from 'react';
+import { alive, db, save, uid } from '../db';
+import { keepAwake, signal } from '../device';
+import type { Day, Item, Rating, Session, SetLog } from '../types';
+import { startWorkout, workoutReducer } from './reducer';
+import type { WorkoutState } from './types';
+
+export type History = { logs: SetLog[]; sessions: Session[] };
+type LogInput = { reps: number | null; seconds: number | null; weightKg: number | null; rating: Rating | null };
+
+/** Effects layer for the engine (SYSTEM_DESIGN §1): owns the session, the clock, the wake lock,
+ * and every setLogs write. The reducer itself stays pure — see WORKOUT_ENGINE §3. */
+export function useWorkout(day: (Day & { items: Item[] }) | undefined, sound: boolean) {
+  const [state, setState] = useState<WorkoutState | null>(null);
+  const [session, setSession] = useState<Session | null>(null);
+  const [logs, setLogs] = useState<SetLog[]>([]);
+  const [history, setHistory] = useState<History>({ logs: [], sessions: [] });
+  const [now, setNow] = useState(() => Date.now());
+  const started = useRef(false);
+
+  // Start once per day, guarded against React StrictMode's dev-only double effect run.
+  useEffect(() => {
+    if (!day || started.current) return;
+    started.current = true;
+    void (async () => {
+      const sess = await save('sessions', { id: uid(), dayId: day.id, startedAt: Date.now(), endedAt: null, status: 'active' } as Session);
+      setSession(sess);
+      setHistory({ logs: alive(await db.setLogs.toArray()), sessions: alive(await db.sessions.toArray()) });
+      setState(startWorkout(day, sess.id, Date.now()));
+    })();
+  }, [day]);
+
+  const dispatch = (event: Parameters<typeof workoutReducer>[1]) => setState((s) => (s ? workoutReducer(s, event) : s));
+
+  const doLog = async (input: LogInput, atMs: number) => {
+    if (!state?.current || !session) return;
+    const { blockId, task } = state.current;
+    const it = state.items[task.itemId];
+    const exerciseId = state.swaps[it.id] ?? it.exerciseId;
+    const logId = uid();
+    const row = await save('setLogs', {
+      id: logId, sessionId: session.id, exerciseId, setNo: task.round + 1,
+      reps: input.reps, seconds: input.seconds, weightKg: input.weightKg, rating: input.rating,
+      swappedFrom: state.swaps[it.id] ? it.exerciseId : null, pain: null, at: atMs,
+      itemId: it.id, round: task.round, blockId, skipped: false,
+    } as SetLog);
+    setLogs((l) => [...l, row]);
+    dispatch({ type: input.seconds != null ? 'TIMER_DONE' : 'LOG', logId, now: atMs });
+  };
+
+  // Clock: compares now to restEndsAt/timerEndsAt every 250 ms. Never a decrementing counter (WORKOUT_ENGINE §7).
+  useEffect(() => {
+    if (!state) return;
+    const h = window.setInterval(() => {
+      const n = Date.now();
+      setNow(n);
+      if (state.phase === 'rest' && state.restEndsAt != null && n >= state.restEndsAt) {
+        signal(sound);
+        dispatch({ type: 'REST_DONE', now: n });
+      } else if (state.timerEndsAt != null && n >= state.timerEndsAt) {
+        signal(sound);
+        const it = state.items[state.current!.task.itemId];
+        void doLog({ reps: null, seconds: it.seconds, weightKg: null, rating: null }, n);
+      }
+    }, 250);
+    return () => clearInterval(h);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state, sound]);
+
+  // Stopgap until ROADMAP M1.4 builds the review screen: skip straight through it.
+  useEffect(() => {
+    if (state?.phase === 'review') dispatch({ type: 'FINISH_CONFIRM', now: Date.now() });
+  }, [state?.phase]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Close the session once the workout is done.
+  useEffect(() => {
+    if (state?.phase !== 'done' || !session || session.status === 'done') return;
+    void save('sessions', { ...session, status: 'done' as const, endedAt: Date.now() }).then(setSession);
+  }, [state?.phase, session]);
+
+  const active = Boolean(state) && state?.phase !== 'done';
+  useEffect(() => {
+    if (!active) return;
+    void keepAwake(true);
+    return () => { void keepAwake(false); };
+  }, [active]);
+
+  const left = (() => {
+    if (!state) return 0;
+    if (state.phase === 'rest' && state.restEndsAt != null) return Math.max(0, state.restEndsAt - now);
+    if (state.timerEndsAt != null) return Math.max(0, state.timerEndsAt - now);
+    if (state.timerLeftMs != null) return state.timerLeftMs;
+    const it = state.current && state.items[state.current.task.itemId];
+    return it?.seconds ? it.seconds * 1000 : 0;
+  })();
+
+  return {
+    state, session, logs, history, left,
+    openLog: () => dispatch({ type: 'OPEN_LOG', now: Date.now() }),
+    closeLog: () => dispatch({ type: 'CLOSE_LOG', now: Date.now() }),
+    log: (input: LogInput) => doLog(input, Date.now()),
+    skipExercise: () => dispatch({ type: 'SKIP_EXERCISE', now: Date.now() }),
+    pain: async (place: string) => {
+      if (!state?.current || !session) return;
+      const { blockId, task } = state.current;
+      const it = state.items[task.itemId];
+      const row = await save('setLogs', {
+        id: uid(), sessionId: session.id, exerciseId: state.swaps[it.id] ?? it.exerciseId, setNo: 0,
+        reps: null, seconds: null, weightKg: null, rating: null, swappedFrom: state.swaps[it.id] ? it.exerciseId : null,
+        pain: place, at: Date.now(), itemId: it.id, round: task.round, blockId, skipped: true,
+      } as SetLog);
+      setLogs((l) => [...l, row]);
+      dispatch({ type: 'PAIN', now: Date.now() });
+    },
+    swap: (exerciseId: string) => dispatch({ type: 'SWAP', exerciseId, now: Date.now() }),
+    timerStart: () => dispatch({ type: 'TIMER_START', now: Date.now() }),
+    timerPause: () => dispatch({ type: 'TIMER_PAUSE', now: Date.now() }),
+    restSkip: () => dispatch({ type: 'REST_SKIP', now: Date.now() }),
+    restAdd: (ms: number) => dispatch({ type: 'REST_ADD', ms, now: Date.now() }),
+    finishRequest: () => dispatch({ type: 'FINISH_REQUEST', now: Date.now() }),
+    leave: async () => {
+      if (session && session.status === 'active') await save('sessions', { ...session, status: 'abandoned', endedAt: Date.now() });
+    },
+  };
+}

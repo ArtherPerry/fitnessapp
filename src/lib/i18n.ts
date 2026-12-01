@@ -52,6 +52,7 @@ const en = {
   group: 'Muscle group', equipment: 'Equipment', countedBy: 'Counted by', byReps: 'Reps', byTime: 'Time',
   legs: 'Legs', back: 'Back', shoulders: 'Shoulders', arms: 'Arms', core: 'Core', cardio: 'Cardio', full: 'Full body',
   updateReady: 'A new version is ready.', reload: 'Reload', offlineReady: 'Ready to work offline.',
+  circuitRound: 'Circuit {c} · round {n} of {m}', nextStation: 'Next station',
 };
 
 type Key = keyof typeof en;
@@ -85,6 +86,7 @@ const my: Partial<Record<Key, string>> = {
   safetyTitle: 'ပထမဆုံး လေ့ကျင့်ခန်း မတိုင်ခင်', yes: 'ဟုတ်', no: 'မဟုတ်', continue: 'ဆက်သွားမယ်', skip: 'ကျော်', finishSetup: 'ပြီးပြီ',
   chooseLang: 'ဘာသာစကား ရွေးပါ', startingPoint: 'စတင်ချိန် အခြေအနေ', legs: 'ခြေထောက်', back: 'ကျော', shoulders: 'ပခုံး', arms: 'လက်မောင်း',
   core: 'ဗိုက်/ခါး', cardio: 'နှလုံးအား', full: 'တစ်ကိုယ်လုံး', disclaimer: 'FirstRep သည် နည်းပြ သို့မဟုတ် ဆရာဝန်ကို အစားမထိုးပါ။',
+  circuitRound: 'ဆက်တိုက် {c} · အကြိမ် {n} / {m}', nextStation: 'နောက်စက်',
 };
 
 const DICT: Record<Lang, Partial<Record<Key, string>>> = { en, my };

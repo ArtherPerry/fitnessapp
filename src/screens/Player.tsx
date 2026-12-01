@@ -1,17 +1,16 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useApp } from '../lib/app';
 import { useExercises, useProgram } from '../lib/hooks';
-import { alive, db, save, uid } from '../lib/db';
 import { exName } from '../lib/exercises';
 import { fmtTime, historyFor, suggestWeight, targetFor, type Suggestion } from '../lib/coach';
-import { keepAwake, signal, unlockAudio } from '../lib/device';
+import { unlockAudio } from '../lib/device';
+import { TRANSITION_REST_S } from '../lib/workout/constants';
+import { blockPosition, workoutProgress } from '../lib/workout/selectors';
+import type { History } from '../lib/workout/useWorkout';
+import { useWorkout } from '../lib/workout/useWorkout';
 import type { Exercise, Item, Rating, Session, SetLog } from '../lib/types';
 import { Confirm, Demo, Icon, Sheet, Thumb, toast } from '../components/ui';
-
-const NO_REST_AFTER = new Set(['dynamic-stretch', 'warm-up-walk', 'static-stretch', 'treadmill-or-bike']);
-type Q = Item & { swappedFrom?: string };
-type Phase = 'work' | 'rest' | 'done';
 
 export default function Player() {
   const { dayId } = useParams();
@@ -22,162 +21,96 @@ export default function Player() {
   const exs = useExercises();
   const day = p?.days.find((d) => d.id === dayId);
 
-  const [queue, setQueue] = useState<Q[] | null>(null);
-  const [i, setI] = useState(0);
-  const [s, setS] = useState(0);
-  const [phase, setPhase] = useState<Phase>('work');
-  const [session, setSession] = useState<Session | null>(null);
-  const [logs, setLogs] = useState<SetLog[]>([]);
-  const [history, setHistory] = useState<{ logs: SetLog[]; sessions: Session[] }>({ logs: [], sessions: [] });
-  const [logging, setLogging] = useState(false);
+  const workout = useWorkout(day, settings.sound);
   const [reps, setReps] = useState(0);
   const [weight, setWeight] = useState<number | ''>('');
   const [panel, setPanel] = useState<null | 'how' | 'form' | 'easier' | 'swap' | 'pain'>(null);
   const [leaving, setLeaving] = useState(false);
-  const [endAt, setEndAt] = useState<number | null>(null);
-  const [left, setLeft] = useState(0);
-  const [restTotal, setRestTotal] = useState(60);
-  const tick = useRef<number>();
 
-  // Start: copy the day's items and open a session.
-  useEffect(() => {
-    if (!day || queue) return;
-    setQueue(day.items.map((x) => ({ ...x })));
-    (async () => {
-      const sess = await save('sessions', { id: uid(), dayId: day.id, startedAt: Date.now(), endedAt: null, status: 'active' } as Session);
-      setSession(sess);
-      setHistory({ logs: alive(await db.setLogs.toArray()), sessions: alive(await db.sessions.toArray()) });
-    })();
-    void keepAwake(true);
-    return () => { void keepAwake(false); };
-  }, [day, queue]);
-
-  const item = queue?.[i];
-  const ex: Exercise | undefined = item ? exs?.get(item.exerciseId) : undefined;
+  const state = workout.state;
+  const current = state?.current;
+  const item = current ? state!.items[current.task.itemId] : undefined;
+  const ex: Exercise | undefined = item ? exs?.get(state!.swaps[item.id] ?? item.exerciseId) : undefined;
+  const block = current ? state!.blocks.find((b) => b.id === current.blockId) : undefined;
   const suggestion: Suggestion | null = useMemo(() => {
-    if (!item || !ex || item.seconds) return null;
-    return suggestWeight(item, ex.group, historyFor(item.exerciseId, history.logs, history.sessions), ex.equipment);
-  }, [item, ex, history]);
+    if (!item || !ex || item.seconds || !workout.history) return null;
+    return suggestWeight(item, ex.group, historyFor(ex.id, workout.history.logs, workout.history.sessions), ex.equipment);
+  }, [item, ex, workout.history]);
 
-  // Prepare each set.
+  // Prepare each set: target reps, and the weight just used for this exercise (or the suggestion).
   useEffect(() => {
-    if (!item) return;
-    setReps(targetFor(item, s) ?? 0);
-    const sameEx = logs.filter((l) => l.exerciseId === item.exerciseId && l.weightKg != null).at(-1);
+    if (!item || !current) return;
+    setReps(targetFor(item, current.task.round) ?? 0);
+    const sameEx = workout.logs.filter((l) => l.exerciseId === ex?.id && l.weightKg != null).at(-1);
     setWeight(sameEx?.weightKg ?? suggestion?.weightKg ?? '');
-    if (item.seconds && phase === 'work') { setEndAt(null); setLeft(item.seconds * 1000); }
-  }, [item, s, phase, suggestion]); // eslint-disable-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [item?.id, current?.task.round]);
 
-  const advance = useCallback((withRest: boolean) => {
-    if (!queue || !item) return;
-    const lastSet = s + 1 >= item.sets;
-    const restOK = withRest && !NO_REST_AFTER.has(item.exerciseId) && day;
-    if (!lastSet) setS(s + 1);
-    else if (i + 1 < queue.length) { setI(i + 1); setS(0); }
-    else { setPhase('done'); return; }
-    setPanel(null);
-    if (restOK && day) { setRestTotal(day.rest); setEndAt(Date.now() + day.rest * 1000); setPhase('rest'); }
-    else { setEndAt(null); setPhase('work'); }
-  }, [queue, item, s, i, day]);
+  if (!day || !exs || !state) return null;
 
-  const logSet = useCallback(async (rating: Rating | null, opts: { seconds?: number } = {}) => {
-    if (!item || !session) return;
-    const row = await save('setLogs', {
-      id: uid(), sessionId: session.id, exerciseId: item.exerciseId, setNo: s + 1,
-      reps: item.seconds ? null : reps, seconds: opts.seconds ?? null,
-      weightKg: weight === '' ? null : Number(weight), rating, swappedFrom: item.swappedFrom ?? null, pain: null, at: Date.now(),
-      itemId: item.id, round: s, blockId: null, skipped: false,
-    } as SetLog);
-    setLogs((l) => [...l, row]);
-    setLogging(false);
-    advance(true);
-  }, [item, session, s, reps, weight, advance]);
+  const leave = async () => { await workout.leave(); nav('/'); };
 
-  // Timers: rest countdown and timed exercises.
-  useEffect(() => {
-    clearInterval(tick.current);
-    if (endAt == null) return;
-    tick.current = window.setInterval(() => {
-      const ms = endAt - Date.now();
-      setLeft(Math.max(0, ms));
-      if (ms <= 0) {
-        clearInterval(tick.current);
-        signal(settings.sound);
-        if (phase === 'rest') { setEndAt(null); setPhase('work'); }
-        else if (item?.seconds) void logSet(null, { seconds: item.seconds });
-      }
-    }, 250);
-    return () => clearInterval(tick.current);
-  }, [endAt, phase, item, logSet, settings.sound]);
+  if (state.phase === 'done') {
+    return <Summary day={day} logs={workout.logs} history={workout.history} exs={exs} session={workout.session} items={day.items} swaps={state.swaps} />;
+  }
+  if (!current || !item || !ex || !block) return null;
 
-  // Finish: close the session.
-  useEffect(() => {
-    if (phase !== 'done' || !session || session.status === 'done') return;
-    void (async () => {
-      const done = await save('sessions', { ...session, status: 'done' as const, endedAt: Date.now() });
-      setSession(done);
-      void keepAwake(false);
-    })();
-  }, [phase, session]);
-
-  if (!day || !exs || !queue) return null;
-
-  const leave = async () => {
-    if (session && session.status === 'active') await save('sessions', { ...session, status: 'abandoned', endedAt: Date.now() });
-    nav('/');
-  };
-
-  if (phase === 'done') return <Summary day={day} logs={logs} history={history} exs={exs} session={session} queue={queue} />;
-
-  const progress = ((i + (item ? s / item.sets : 0)) / queue.length) * 100;
+  const pos = blockPosition(state);
+  const progress = workoutProgress(state);
   const top = (
     <>
       <div className="progressline"><i style={{ width: `${progress}%` }} /></div>
       <div className="topbar">
         <button className="icon-btn" onClick={() => setLeaving(true)} aria-label={t('leave')}><Icon name="close" /></button>
-        <span className="small" style={{ fontWeight: 600 }}>{phase === 'rest' ? t('rest') : t('exerciseNofM', { n: i + 1, m: queue.length })}</span>
-        {phase === 'rest'
-          ? <button className="link" style={{ textDecoration: 'none', padding: '0 10px' }} onClick={() => setPhase('done')}>{t('end')}</button>
+        <span className="small" style={{ fontWeight: 600 }}>
+          {state.phase === 'rest'
+            ? (state.restKind === 'transition' ? t('nextStation') : t('rest'))
+            : pos?.kind === 'circuit' ? t('circuitRound', { c: pos.circuitNo, n: pos.round + 1, m: pos.rounds })
+            : pos ? t('exerciseNofM', { n: pos.n, m: pos.m }) : ''}
+        </span>
+        {state.phase === 'rest'
+          ? <button className="link" style={{ textDecoration: 'none', padding: '0 10px' }} onClick={() => workout.finishRequest()}>{t('end')}</button>
           : <button className="link accent" style={{ textDecoration: 'none', padding: '0 10px' }} onClick={() => setPanel('pain')}>{t('pain')}</button>}
       </div>
     </>
   );
   const confirm = leaving && <Confirm text={t('leaveQ')} yes={t('leave')} no={t('keepGoing')} onYes={leave} onNo={() => setLeaving(false)} />;
 
-  if (phase === 'rest' && item) {
+  if (state.phase === 'rest') {
+    const transition = state.restKind === 'transition';
+    const totalMs = (transition ? TRANSITION_REST_S : day.rest) * 1000;
     return (
       <div className="shell">
         {top}
         <div className="pad" style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-          <span role="timer" className="num" style={{ fontSize: 150, lineHeight: 0.95, letterSpacing: '-0.02em' }}>{fmtTime(Math.ceil(left / 1000))}</span>
+          <span role="timer" className="num" style={{ fontSize: transition ? 96 : 150, lineHeight: 0.95, letterSpacing: '-0.02em' }}>{fmtTime(Math.ceil(workout.left / 1000))}</span>
           <div style={{ height: 6, background: 'var(--soft)', borderRadius: 3, marginTop: 10, overflow: 'hidden' }}>
-            <div style={{ height: 6, background: 'var(--accent)', width: `${(left / (restTotal * 1000)) * 100}%` }} />
+            <div style={{ height: 6, background: 'var(--accent)', width: `${Math.min(100, (workout.left / totalMs) * 100)}%` }} />
           </div>
           <div className="row" style={{ marginTop: 20 }}>
-            <button className="btn quiet" onClick={() => { setEndAt((e) => (e ?? Date.now()) + 15000); setRestTotal((r) => r + 15); }}>+15 s</button>
+            <button className="btn quiet" onClick={() => workout.restAdd(15000)}>+15 s</button>
           </div>
         </div>
         <div className="pad" style={{ borderTop: '1px solid var(--line)', paddingTop: 14 }}>
           <div className="row">
             <Thumb ex={ex} size={84} />
             <div>
-              <div className="small muted">{t('next')} · {t('setNofM', { n: s + 1, m: item.sets })}</div>
+              <div className="small muted">{t('next')} · {t('setNofM', { n: current.task.round + 1, m: block.rounds })}</div>
               <b style={{ fontSize: 18 }}>{exName(ex, lang, item.exerciseId)}</b>
-              <div className="small">{item.seconds ? fmtTime(item.seconds) : `${targetFor(item, s)} ${t('reps')}`}{weight !== '' ? ` · ${weight} kg` : ''}</div>
+              <div className="small">{item.seconds ? fmtTime(item.seconds) : `${targetFor(item, current.task.round)} ${t('reps')}`}{weight !== '' ? ` · ${weight} kg` : ''}</div>
             </div>
           </div>
         </div>
         <div className="pad" style={{ padding: '16px 20px max(24px, env(safe-area-inset-bottom))' }}>
-          <button className="btn" onClick={() => { setEndAt(null); setPhase('work'); }}>{t('skipRest')}</button>
+          <button className="btn" onClick={() => workout.restSkip()}>{t('skipRest')}</button>
         </div>
         {confirm}
       </div>
     );
   }
 
-  if (!item || !ex) return null;
   const timed = Boolean(item.seconds);
-  const running = endAt != null;
+  const running = state.timerEndsAt != null;
   const sugText = suggestion && !timed ? (
     suggestion.kind === 'first' ? t('suggestedFirst')
       : suggestion.kind === 'up' ? t('suggestedUp', { w: suggestion.weightKg ?? '' })
@@ -187,16 +120,7 @@ export default function Player() {
   const usesWeight = !timed && !['none', 'mat', 'box'].includes(ex.equipment);
   const easierEx = ex.easier ? exs.get(ex.easier) : undefined;
   const alternatives = [...exs.values()].filter((e) => e.group === ex.group && e.id !== ex.id && e.kind === ex.kind && e.images.length).slice(0, 5);
-
-  const skipExercise = () => {
-    setPanel(null); setEndAt(null);
-    if (i + 1 < queue.length) { setI(i + 1); setS(0); setPhase('work'); } else setPhase('done');
-  };
-  const swapTo = (target: Exercise, reason: string) => {
-    setQueue((q) => q!.map((x, k) => (k === i ? { ...x, exerciseId: target.id, swappedFrom: x.swappedFrom ?? x.exerciseId } : x)));
-    setPanel(null);
-    toast(reason);
-  };
+  const swapTo = (target: Exercise, reason: string) => { workout.swap(target.id); setPanel(null); toast(reason); };
 
   return (
     <div className="shell">
@@ -205,23 +129,23 @@ export default function Player() {
       <div className="pad" style={{ paddingTop: 16 }}>
         <div className="between" style={{ alignItems: 'flex-end' }}>
           <h1 className="h1" style={{ fontSize: 30 }}>{exName(ex, lang)}</h1>
-          {item.sets > 1 && <span className="small muted" style={{ whiteSpace: 'nowrap', paddingBottom: 3 }}>{t('setNofM', { n: s + 1, m: item.sets })}</span>}
+          {block.rounds > 1 && <span className="small muted" style={{ whiteSpace: 'nowrap', paddingBottom: 3 }}>{t('setNofM', { n: current.task.round + 1, m: block.rounds })}</span>}
         </div>
-        {item.swappedFrom && <span className="tiny accent" style={{ fontWeight: 700 }}>{t('swapped')}</span>}
-        {item.sets > 1 && (
+        {state.swaps[item.id] && <span className="tiny accent" style={{ fontWeight: 700 }}>{t('swapped')}</span>}
+        {block.rounds > 1 && (
           <div className="row" style={{ gap: 4, marginTop: 10 }} aria-hidden="true">
-            {Array.from({ length: item.sets }, (_, k) => <span key={k} style={{ flex: 1, height: 4, borderRadius: 2, background: k < s ? 'var(--ink)' : k === s ? 'var(--accent)' : 'var(--line)' }} />)}
+            {Array.from({ length: block.rounds }, (_, k) => <span key={k} style={{ flex: 1, height: 4, borderRadius: 2, background: k < current.task.round ? 'var(--ink)' : k === current.task.round ? 'var(--accent)' : 'var(--line)' }} />)}
           </div>
         )}
       </div>
 
       {timed ? (
         <div className="pad" style={{ paddingTop: 12 }}>
-          <span role="timer" className="num" style={{ fontSize: 96, lineHeight: 1 }}>{fmtTime(Math.ceil(left / 1000))}</span>
+          <span role="timer" className="num" style={{ fontSize: 96, lineHeight: 1 }}>{fmtTime(Math.ceil(workout.left / 1000))}</span>
         </div>
       ) : (
         <div className="stats pad" style={{ margin: '14px 20px 0', padding: 0 }}>
-          <div><b style={{ fontSize: 60 }}>{targetFor(item, s)}</b><span style={{ fontSize: 15 }}>{t('reps')}</span></div>
+          <div><b style={{ fontSize: 60 }}>{targetFor(item, current.task.round)}</b><span style={{ fontSize: 15 }}>{t('reps')}</span></div>
           {usesWeight && <div><b style={{ fontSize: 60 }}>{weight === '' ? '–' : weight}</b><span style={{ fontSize: 15 }}>kg</span></div>}
         </div>
       )}
@@ -238,23 +162,24 @@ export default function Player() {
       <div style={{ marginTop: 'auto', padding: '12px 20px max(24px, env(safe-area-inset-bottom))' }}>
         {timed ? (
           <div style={{ display: 'grid', gridTemplateColumns: running ? '1fr' : '1fr auto', gap: 10 }}>
-            <button className="btn" onClick={() => {
-              unlockAudio();
-              if (running) { setLeft(Math.max(0, endAt! - Date.now())); setEndAt(null); } else setEndAt(Date.now() + left);
-            }}>{running ? t('pause') : left < item.seconds! * 1000 ? t('resume') : t('startTimer')}</button>
-            {!running && <button className="btn quiet" onClick={() => void logSet(null, { seconds: Math.round((item.seconds! * 1000 - left) / 1000) })}>{t('done')}</button>}
+            <button className="btn" onClick={() => { unlockAudio(); running ? workout.timerPause() : workout.timerStart(); }}>
+              {running ? t('pause') : workout.left < item.seconds! * 1000 ? t('resume') : t('startTimer')}
+            </button>
+            {!running && (
+              <button className="btn quiet" onClick={() => void workout.log({ reps: null, seconds: Math.round((item.seconds! * 1000 - workout.left) / 1000), weightKg: null, rating: null })}>{t('done')}</button>
+            )}
           </div>
         ) : (
           <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: 10 }}>
-            <button className="btn" onClick={() => { unlockAudio(); setLogging(true); }}>{t('logSet', { n: s + 1 })}</button>
-            <button className="btn quiet" onClick={skipExercise}>{t('skip')}</button>
+            <button className="btn" onClick={() => { unlockAudio(); workout.openLog(); }}>{t('logSet', { n: current.task.round + 1 })}</button>
+            <button className="btn quiet" onClick={() => workout.skipExercise()}>{t('skip')}</button>
           </div>
         )}
       </div>
 
-      {logging && (
-        <Sheet onClose={() => setLogging(false)} label={t('logSet', { n: s + 1 })}>
-          <div className="between" style={{ marginBottom: 12 }}><b style={{ fontSize: 19 }}>{t('setNofM', { n: s + 1, m: item.sets })} · {exName(ex, lang)}</b></div>
+      {state.phase === 'logging' && (
+        <Sheet onClose={() => workout.closeLog()} label={t('logSet', { n: current.task.round + 1 })}>
+          <div className="between" style={{ marginBottom: 12 }}><b style={{ fontSize: 19 }}>{t('setNofM', { n: current.task.round + 1, m: block.rounds })} · {exName(ex, lang)}</b></div>
           <div className="between" style={{ alignItems: 'center', borderBottom: '1px solid var(--line)', paddingBottom: 12 }}>
             <span>{t('repsDone')}</span>
             <Stepper value={reps} onChange={setReps} step={1} label={t('reps')} />
@@ -268,7 +193,8 @@ export default function Player() {
           <p style={{ fontWeight: 700, margin: '16px 0 10px' }}>{t('howManyMore')}</p>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0,1fr))', gap: 8 }}>
             {([['easy', '4+', t('easy')], ['right', '2–3', t('aboutRight')], ['hard', '0–1', t('hard')]] as const).map(([r, n, l]) => (
-              <button key={r} onClick={() => void logSet(r)} style={{ minHeight: 64, borderRadius: 10, border: r === 'right' ? '2px solid var(--ink)' : '1px solid var(--line)', background: '#fff' }}>
+              <button key={r} onClick={() => void workout.log({ reps, seconds: null, weightKg: weight === '' ? null : Number(weight), rating: r as Rating })}
+                style={{ minHeight: 64, borderRadius: 10, border: r === 'right' ? '2px solid var(--ink)' : '1px solid var(--line)', background: '#fff' }}>
                 <b className="num" style={{ fontSize: 22, display: 'block' }}>{n}</b><span className="tiny muted">{l}</span>
               </button>
             ))}
@@ -313,14 +239,7 @@ export default function Player() {
           <p className="small muted">{t('painNote')}</p>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0,1fr))', gap: 8 }}>
             {t('painPlaces').split(',').map((place) => (
-              <button key={place} className="btn quiet" style={{ width: '100%' }} onClick={async () => {
-                if (session) {
-                  const row = await save('setLogs', { id: uid(), sessionId: session.id, exerciseId: item.exerciseId, setNo: 0, reps: null, seconds: null, weightKg: null, rating: null, swappedFrom: null, pain: place, at: Date.now(), itemId: item.id, round: s, blockId: null, skipped: true } as SetLog);
-                  setLogs((l) => [...l, row]);
-                }
-                setPanel(null);
-                if (i + 1 < queue.length) { setI(i + 1); setS(0); } else setPhase('done');
-              }}>{place}</button>
+              <button key={place} className="btn quiet" style={{ width: '100%' }} onClick={() => { void workout.pain(place); setPanel(null); }}>{place}</button>
             ))}
           </div>
         </Sheet>
@@ -340,9 +259,9 @@ function Stepper({ value, onChange, step, label }: { value: number; onChange: (v
   );
 }
 
-function Summary({ day, logs, history, exs, session, queue }: {
-  day: { dayNo: number; name: { en: string; my: string }; id: string }; logs: SetLog[]; history: { logs: SetLog[]; sessions: Session[] };
-  exs: Map<string, Exercise>; session: Session | null; queue: Q[];
+function Summary({ day, logs, history, exs, session, items, swaps }: {
+  day: { dayNo: number; name: { en: string; my: string }; id: string }; logs: SetLog[]; history: History;
+  exs: Map<string, Exercise>; session: Session | null; items: Item[]; swaps: Record<string, string>;
 }) {
   const { t, settings } = useApp();
   const lang = settings.lang;
@@ -356,9 +275,10 @@ function Summary({ day, logs, history, exs, session, queue }: {
     const before = history.logs.filter((l) => l.exerciseId === id && l.weightKg != null).map((l) => l.weightKg!);
     return !before.length || best.weightKg! > Math.max(...before) ? best : null;
   }).filter((x): x is SetLog => !!x).slice(0, 4);
-  const ups = queue.filter((it) => !it.seconds).map((it) => {
-    const ex = exs.get(it.exerciseId);
-    const mine = real.filter((l) => l.exerciseId === it.exerciseId);
+  const ups = items.filter((it) => !it.seconds).map((it) => {
+    const exerciseId = swaps[it.id] ?? it.exerciseId;
+    const ex = exs.get(exerciseId);
+    const mine = real.filter((l) => l.exerciseId === exerciseId);
     if (!ex || !mine.length) return null;
     const sug = suggestWeight(it, ex.group, [mine], ex.equipment);
     return sug.kind === 'up' ? { ex, w: sug.weightKg } : null;

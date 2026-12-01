@@ -4,15 +4,14 @@ import type { ActiveWorkout } from '../lib/db';
 import { useApp } from '../lib/app';
 import { useDaily, useExercises, useProgram } from '../lib/hooks';
 import { exName, thumbOf } from '../lib/exercises';
-import { fmtItem } from '../lib/coach';
+import { fmtItem, foodPlanActive } from '../lib/coach';
 import { save } from '../lib/db';
 import { closeActiveWorkout, closeOutcome, getActiveWorkout, isFinishedRow, resumeAge } from '../lib/workout/resume';
 import { taskCounts } from '../lib/workout/selectors';
-import { MEALS } from '../data/template';
 import { Icon, Thumb } from '../components/ui';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../lib/db';
-import type { TFn } from '../lib/i18n';
+import type { Key, TFn } from '../lib/i18n';
 
 const WARMUPS = new Set(['dynamic-stretch', 'warm-up-walk', 'static-stretch']);
 
@@ -41,9 +40,11 @@ export default function Today() {
   const minutes = Math.round(day.items.reduce((a, it) => a + (it.seconds ? it.sets * it.seconds + (it.sets - 1) * day.rest : it.sets * (40 + day.rest)), 0) / 60);
   const now = new Date();
   const hour = now.getHours() + now.getMinutes() / 60;
-  const meal = MEALS.find((m) => Number(m.time.slice(0, 2)) + Number(m.time.slice(3)) / 60 > hour) ?? MEALS[0];
+  const foodOn = foodPlanActive(settings.food.mode);
+  const meals = settings.food.meals;
+  const meal = meals.find((m) => Number(m.time.slice(0, 2)) + Number(m.time.slice(3)) / 60 > hour) ?? meals[0];
   const dateLabel = now.toLocaleDateString(lang === 'my' ? 'my-MM' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
-  const goal = settings.targets.waterGlasses;
+  const goal = settings.food.targets.waterGlasses;
   const addWater = () => save('daily', { ...daily, water: Math.min(goal + 8, daily.water + 1) });
 
   return (
@@ -98,18 +99,20 @@ export default function Today() {
         </ul>
       </section>
 
-      <div className="pad" style={{ paddingTop: 12 }}>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', border: '1px solid var(--line)', borderRadius: 10 }}>
-          <div className="row" style={{ justifyContent: 'space-between', padding: '10px 12px', borderRight: '1px solid var(--line)' }}>
-            <div><div className="tiny muted">{t('water')}</div><b style={{ fontSize: 15 }}>{t('glassesOf', { n: daily.water, t: goal })}</b></div>
-            <button className="icon-btn" onClick={addWater} aria-label={t('addGlass')} style={{ background: 'var(--soft)', width: 40, height: 40 }}><Icon name="plus" size={20} /></button>
+      {foodOn && (
+        <div className="pad" style={{ paddingTop: 12 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', border: '1px solid var(--line)', borderRadius: 10 }}>
+            <div className="row" style={{ justifyContent: 'space-between', padding: '10px 12px', borderRight: '1px solid var(--line)' }}>
+              <div><div className="tiny muted">{t('water')}</div><b style={{ fontSize: 15 }}>{t('glassesOf', { n: daily.water, t: goal })}</b></div>
+              <button className="icon-btn" onClick={addWater} aria-label={t('addGlass')} style={{ background: 'var(--soft)', width: 40, height: 40 }}><Icon name="plus" size={20} /></button>
+            </div>
+            <Link to="/food" style={{ padding: '10px 12px', textDecoration: 'none' }}>
+              <div className="tiny muted">{t(meal.key as Key)} · {meal.time}</div>
+              <b style={{ fontSize: 15 }}>{meal.kcal} {t('kcal')}{meal.protein ? ` · ${meal.protein} g` : ''}</b>
+            </Link>
           </div>
-          <Link to="/food" style={{ padding: '10px 12px', textDecoration: 'none' }}>
-            <div className="tiny muted">{t(meal.key)} · {meal.time}</div>
-            <b style={{ fontSize: 15 }}>{meal.kcal} {t('kcal')}{meal.protein ? ` · ${meal.protein} g` : ''}</b>
-          </Link>
         </div>
-      </div>
+      )}
     </div>
   );
 }

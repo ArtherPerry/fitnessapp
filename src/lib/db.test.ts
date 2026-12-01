@@ -25,6 +25,30 @@ function openV1(name: string) {
   return v1;
 }
 
+/** The v2 schema, frozen, for the v3 (food plan) upgrade test. */
+function openV2(name: string) {
+  const v2 = new Dexie(name);
+  v2.version(1).stores({
+    programs: 'id, updatedAt',
+    days: 'id, programId, dayNo, updatedAt',
+    items: 'id, dayId, position, updatedAt',
+    sessions: 'id, dayId, startedAt, status, updatedAt',
+    setLogs: 'id, sessionId, exerciseId, at, updatedAt',
+    checkins: 'id, date, updatedAt',
+    daily: 'id, updatedAt',
+    customExercises: 'id, updatedAt',
+    settings: 'id, updatedAt',
+    outbox: '++seq, table, rowId',
+    meta: 'key',
+    media: 'id',
+  });
+  v2.version(2).stores({
+    setLogs: 'id, sessionId, exerciseId, itemId, at, updatedAt',
+    activeWorkout: 'id',
+  });
+  return v2;
+}
+
 beforeEach(async () => { useDatabase(new FirstRepDB('test-' + Math.random())); });
 
 describe('database', () => {
@@ -96,5 +120,24 @@ describe('schema v2 upgrade', () => {
     expect((await v2.items.get('i3'))?.group).toBe(day1Template[3].group); // sibling unaffected
     expect((await v2.items.get('i4'))?.group).toBeNull(); // not Day 1
     v2.close();
+  });
+});
+
+describe('schema v3 upgrade (food plan)', () => {
+  it('moves the old flat targets into settings.food, defaulted to mode null so nothing shows uninvited', async () => {
+    const name = 'test-' + Math.random();
+    const old = openV2(name);
+    await old.open();
+    await old.table('settings').put({ id: 'me', lang: 'en', unit: 'lb', sound: true, onboarded: true, readiness: [], heightCm: null, targets: { kcal: 1500, protein: 124, carbs: 107, fat: 64, waterGlasses: 16 }, updatedAt: 1 });
+    old.close();
+
+    const v3 = new FirstRepDB(name);
+    await v3.open();
+    const settings = await v3.settings.get('me');
+    expect(settings?.food.mode).toBeNull();
+    expect(settings?.food.targets).toEqual({ kcal: 1500, protein: 124, carbs: 107, fat: 64, waterGlasses: 16 });
+    expect(settings?.food.meals.length).toBeGreaterThan(0);
+    expect((settings as unknown as { targets?: unknown }).targets).toBeUndefined();
+    v3.close();
   });
 });

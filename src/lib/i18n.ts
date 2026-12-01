@@ -45,7 +45,7 @@ const en = {
   q4: 'Has a doctor said you have a heart condition?', q5: 'Are you pregnant or did you recently give birth?',
   yes: 'Yes', no: 'No', doctorFirst: 'Please talk to a doctor before you start. You can still explore the app and read every guide.',
   continue: 'Continue', step: 'Step {n} of {m}', chooseLang: 'Choose your language', startingPoint: 'Your starting point',
-  startingText: 'From your gym assessment. You can skip this and add it later.', skip: 'Skip', finishSetup: 'Finish setup',
+  startingText: 'From your gym assessment. You can skip this and add it later.', skip: 'Skip',
   painTitle: 'Where does it hurt?', painNote: 'This exercise is skipped for today. Tell a trainer before you do it again.',
   painPlaces: 'Knee,Back,Shoulder,Wrist,Hip,Other', suggestedUp: 'Try {w} kg — every set hit its target last time.',
   suggestedDown: 'Try {w} kg — the last two sessions felt hard.', suggestedSame: 'Same as last time: {w} kg.',
@@ -63,9 +63,13 @@ const en = {
   finishWorkout: 'Finish workout', doTheRest: 'Do the rest', doNow: 'Do now',
   workoutInProgress: 'Workout in progress', doneOfTotal: '{a} of {b} done', resumeWorkout: 'Resume workout', endIt: 'End it',
   didntFinishYesterday: "You didn't finish yesterday's workout", saveWhatIDid: 'Save what I did', discard: 'Discard',
+  foodPlanTitle: 'Your food plan', foodPlanIntro: "Track calories, protein, carbs, fat and water with your gym's plan, or set your own.",
+  useGymPlan: "Use my gym's plan", setMyOwn: 'Set my own', notNow: 'Not now', turnOff: 'Turn off', glasses: 'Glasses of water', glassesShort: 'glasses',
+  foodPlanOffTitle: 'No food plan yet', foodPlanOffText: 'Pick a plan to track calories, protein, carbs, fat and water.',
+  foodPlanRow: 'Food plan', foodPlanGym: "Your gym's plan", foodPlanCustom: 'Custom plan', foodPlanOffStatus: 'Off',
 };
 
-type Key = keyof typeof en;
+export type Key = keyof typeof en;
 
 const my: Partial<Record<Key, string>> = {
   today: 'ဒီနေ့', plan: 'အစီအစဉ်', learn: 'လေ့လာ', food: 'အစား', progress: 'တိုးတက်မှု',
@@ -96,7 +100,7 @@ const my: Partial<Record<Key, string>> = {
   weighIn: 'တိုင်းတာမယ်', bodyWeight: 'ကိုယ်အလေးချိန်', measurements: 'တိုင်းတာချက်များ', history: 'မှတ်တမ်း', workouts: 'ကြိမ်',
   noHistory: 'လေ့ကျင့်မှု မရှိသေးပါ။', settings: 'ဆက်တင်', language: 'ဘာသာစကား', units: 'ကိုယ်အလေးချိန် ယူနစ်', sound: 'အသံနှင့် တုန်ခါမှု', on: 'ဖွင့်', off: 'ပိတ်',
   waist: 'ခါး', hips: 'တင်', chest: 'ရင်', arm: 'လက်မောင်း', thigh: 'ပေါင်', inches: 'လက်မ', date: 'ရက်စွဲ',
-  safetyTitle: 'ပထမဆုံး လေ့ကျင့်ခန်း မတိုင်ခင်', yes: 'ဟုတ်', no: 'မဟုတ်', continue: 'ဆက်သွားမယ်', skip: 'ကျော်', finishSetup: 'ပြီးပြီ',
+  safetyTitle: 'ပထမဆုံး လေ့ကျင့်ခန်း မတိုင်ခင်', yes: 'ဟုတ်', no: 'မဟုတ်', continue: 'ဆက်သွားမယ်', skip: 'ကျော်',
   chooseLang: 'ဘာသာစကား ရွေးပါ', startingPoint: 'စတင်ချိန် အခြေအနေ', legs: 'ခြေထောက်', back: 'ကျော', shoulders: 'ပခုံး', arms: 'လက်မောင်း',
   core: 'ဗိုက်/ခါး', cardio: 'နှလုံးအား', full: 'တစ်ကိုယ်လုံး', disclaimer: 'FirstRep သည် နည်းပြ သို့မဟုတ် ဆရာဝန်ကို အစားမထိုးပါ။',
   circuitRound: 'ဆက်တိုက် {c} · အကြိမ် {n} / {m}', nextStation: 'နောက်စက်',
@@ -107,6 +111,10 @@ const my: Partial<Record<Key, string>> = {
   finishWorkout: 'လေ့ကျင့်ခန်း ပြီးပြီ', doTheRest: 'ကျန်တာ ဆက်လုပ်မယ်', doNow: 'အခု လုပ်မယ်',
   workoutInProgress: 'လေ့ကျင့်ခန်း လုပ်နေဆဲ', doneOfTotal: '{b} တွင် {a} ပြီးပြီ', resumeWorkout: 'ဆက်လုပ်မယ်', endIt: 'ရပ်လိုက်မယ်',
   didntFinishYesterday: 'မနေ့က လေ့ကျင့်ခန်း မပြီးသေးပါ', saveWhatIDid: 'လုပ်ခဲ့သလောက် သိမ်းမယ်', discard: 'ပယ်မယ်',
+  foodPlanTitle: 'အစားအသောက် အစီအစဉ်', foodPlanIntro: 'ဂျင်မ်၏ အစီအစဉ် သို့မဟုတ် ကိုယ်ပိုင် အစီအစဉ်နှင့် ကယ်လိုရီ၊ ပရိုတင်း၊ ကစီဓာတ်၊ အဆီနှင့် ရေကို မှတ်ပါ။',
+  useGymPlan: 'ဂျင်မ်၏ အစီအစဉ် သုံးမယ်', setMyOwn: 'ကိုယ်ပိုင် သတ်မှတ်မယ်', notNow: 'ခုမလုပ်သေးဘူး', turnOff: 'ပိတ်မယ်', glasses: 'ရေ ဖန်ခွက်', glassesShort: 'ဖန်ခွက်',
+  foodPlanOffTitle: 'အစားအသောက် အစီအစဉ် မရှိသေးပါ', foodPlanOffText: 'ကယ်လိုရီ၊ ပရိုတင်း၊ ကစီဓာတ်၊ အဆီနှင့် ရေ မှတ်ရန် အစီအစဉ်တစ်ခု ရွေးပါ။',
+  foodPlanRow: 'အစားအသောက် အစီအစဉ်', foodPlanGym: 'ဂျင်မ်၏ အစီအစဉ်', foodPlanCustom: 'ကိုယ်ပိုင် အစီအစဉ်', foodPlanOffStatus: 'ပိတ်ထား',
 };
 
 const DICT: Record<Lang, Partial<Record<Key, string>>> = { en, my };

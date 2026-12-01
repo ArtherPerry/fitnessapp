@@ -69,6 +69,12 @@ export type Checkin = Synced & {
 export type Daily = Synced & { water: number; portions: number[] };
 export type CustomExercise = Synced & Omit<Exercise, 'id'>;
 
+export type FoodMode = 'gym' | 'custom' | 'off' | null;
+export type FoodTargets = { kcal: number; protein: number; carbs: number; fat: number; waterGlasses: number };
+export type Meal = { key: string; time: string; kcal: number; protein: number };
+/** `mode: null` means the user hasn't chosen yet — nothing food-related shows until they do (ROADMAP M1.8). */
+export type FoodPlan = { mode: FoodMode; targets: FoodTargets; meals: Meal[] };
+
 export type Settings = Synced & {
   lang: Lang;
   unit: 'lb' | 'kg';
@@ -76,7 +82,7 @@ export type Settings = Synced & {
   onboarded: boolean;
   readiness: boolean[];
   heightCm: number | null;
-  targets: { kcal: number; protein: number; carbs: number; fat: number; waterGlasses: number };
+  food: FoodPlan;
 };
 
 export const SYNC_TABLES = ['programs', 'days', 'items', 'sessions', 'setLogs', 'checkins', 'daily', 'customExercises', 'settings'] as const;

@@ -2,27 +2,29 @@ import { useState } from 'react';
 import { useApp } from '../lib/app';
 import { ensureProgram, save, todayKey, uid, updateSettings } from '../lib/db';
 import { fromDisplayWeight } from '../lib/coach';
-import type { Checkin } from '../lib/types';
+import { DEFAULT_TARGETS, MEALS } from '../data/template';
+import type { Checkin, FoodPlan } from '../lib/types';
 import { Icon } from '../components/ui';
+import { FoodPlanEditor } from '../components/FoodPlan';
 
 export default function Onboarding() {
   const { t, settings } = useApp();
   const [step, setStep] = useState(0);
   const [ans, setAns] = useState<boolean[]>([false, false, false, false, false]);
   const [m, setM] = useState({ weight: '', waist: '', hips: '', chest: '', arm: '', thigh: '' });
-  const total = 3;
+  const total = 4;
   const num = (s: string) => (s.trim() === '' || isNaN(Number(s)) ? null : Number(s));
 
-  const finish = async (withMeasures: boolean) => {
+  const finish = async (food: FoodPlan) => {
     await ensureProgram();
-    if (withMeasures && Object.values(m).some((v) => v.trim())) {
+    if (Object.values(m).some((v) => v.trim())) {
       const w = num(m.weight);
       await save('checkins', {
         id: uid(), date: todayKey(), weightKg: w == null ? null : +fromDisplayWeight(w, settings.unit).toFixed(2),
         waist: num(m.waist), hips: num(m.hips), chest: num(m.chest), arm: num(m.arm), thigh: num(m.thigh),
       } as Checkin);
     }
-    await updateSettings({ onboarded: true, readiness: ans });
+    await updateSettings({ onboarded: true, readiness: ans, food });
   };
 
   return (
@@ -83,8 +85,19 @@ export default function Onboarding() {
             ))}
           </div>
           <div style={{ marginTop: 'auto', padding: '16px 0 max(24px, env(safe-area-inset-bottom))', display: 'grid', gridTemplateColumns: '1fr 2fr', gap: 10 }}>
-            <button className="btn outline" onClick={() => void finish(false)}>{t('skip')}</button>
-            <button className="btn" onClick={() => void finish(true)}>{t('finishSetup')}</button>
+            <button className="btn outline" onClick={() => setStep(3)}>{t('skip')}</button>
+            <button className="btn" onClick={() => setStep(3)}>{t('continue')}</button>
+          </div>
+        </div>
+      )}
+
+      {step === 3 && (
+        <div className="pad" style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+          <h1 className="h1" style={{ fontSize: 32, marginTop: 8 }}>{t('foodPlanTitle')}</h1>
+          <div style={{ marginTop: 16 }}>
+            <FoodPlanEditor offLabel={t('notNow')}
+              onSave={(food) => void finish(food)}
+              onOff={() => void finish({ mode: 'off', targets: { ...DEFAULT_TARGETS }, meals: MEALS.map((meal) => ({ ...meal })) })} />
           </div>
         </div>
       )}

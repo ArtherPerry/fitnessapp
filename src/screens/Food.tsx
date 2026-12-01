@@ -1,19 +1,41 @@
+import { useState } from 'react';
 import { useApp } from '../lib/app';
 import { useDaily } from '../lib/hooks';
-import { save } from '../lib/db';
-import { MEALS, PORTIONS } from '../data/template';
+import { save, updateSettings } from '../lib/db';
+import { foodPlanActive, showPortionChecklist } from '../lib/coach';
+import { PORTIONS } from '../data/template';
+import { FoodPlanEditor, FoodPlanSheet } from '../components/FoodPlan';
+import type { FoodPlan } from '../lib/types';
+import type { Key } from '../lib/i18n';
 
 export default function Food() {
   const { t, settings } = useApp();
   const lang = settings.lang;
   const daily = useDaily();
+  const [editing, setEditing] = useState(false);
   if (!daily) return null;
-  const tg = settings.targets;
+  const { mode, targets: tg, meals } = settings.food;
   const now = new Date();
   const hour = now.getHours() + now.getMinutes() / 60;
-  const nextIdx = MEALS.findIndex((m) => Number(m.time.slice(0, 2)) + Number(m.time.slice(3)) / 60 > hour);
+  const nextIdx = meals.findIndex((m) => Number(m.time.slice(0, 2)) + Number(m.time.slice(3)) / 60 > hour);
   const toggle = (i: number) => save('daily', { ...daily, portions: daily.portions.includes(i) ? daily.portions.filter((x) => x !== i) : [...daily.portions, i] });
   const setWater = (n: number) => save('daily', { ...daily, water: daily.water === n ? n - 1 : n });
+  const savePlan = (plan: FoodPlan) => void updateSettings({ food: plan });
+
+  if (!foodPlanActive(mode)) {
+    return (
+      <div className="page">
+        <header className="pad" style={{ paddingTop: 20 }}>
+          <h1 className="h1">{t('food')}</h1>
+        </header>
+        <div className="pad" style={{ paddingTop: 20 }}>
+          <h2 className="h2" style={{ marginBottom: 4 }}>{t('foodPlanOffTitle')}</h2>
+          <p className="muted" style={{ margin: '0 0 16px' }}>{t('foodPlanOffText')}</p>
+          <FoodPlanEditor offLabel={t('turnOff')} onSave={savePlan} onOff={() => savePlan({ mode: 'off', targets: tg, meals })} />
+        </div>
+      </div>
+    );
+  }
 
   const group = (g: 'protein' | 'carbs' | 'fat', title: string) => {
     const rows = PORTIONS.map((p, i) => ({ p, i })).filter((x) => x.p.group === g);
@@ -33,8 +55,9 @@ export default function Food() {
 
   return (
     <div className="page">
-      <header className="pad" style={{ paddingTop: 20 }}>
+      <header className="pad between" style={{ paddingTop: 20, alignItems: 'flex-end' }}>
         <h1 className="h1">{t('food')}</h1>
+        <button className="link" onClick={() => setEditing(true)}>{t('edit')}</button>
       </header>
       <div className="stats" style={{ margin: '14px 20px 0' }}>
         <div><b style={{ fontSize: 26 }}>{tg.kcal}</b><span>{t('kcal')}</span></div>
@@ -54,24 +77,29 @@ export default function Food() {
 
       <section className="section">
         <h2 className="h2">{t('meals')}</h2>
-        {MEALS.map((m, k) => (
+        {meals.map((m, k) => (
           <div key={m.key} className="row" style={{ padding: '7px 0', borderBottom: '1px solid var(--line2)', color: k < nextIdx || nextIdx < 0 ? 'var(--ink3)' : undefined }}>
             <span className="num" style={{ width: 48, fontSize: 16, color: k === nextIdx ? 'var(--accent-ink)' : undefined }}>{m.time}</span>
-            <span style={{ flex: 1, fontSize: 15, fontWeight: k === nextIdx ? 700 : 400 }}>{t(m.key)}</span>
+            <span style={{ flex: 1, fontSize: 15, fontWeight: k === nextIdx ? 700 : 400 }}>{t(m.key as Key)}</span>
             <span className="small">{m.kcal} {t('kcal')}{m.protein ? ` · ${m.protein} g` : ''}</span>
           </div>
         ))}
         <p className="small muted" style={{ margin: '8px 0 0' }}>{t('lateTip')}</p>
       </section>
 
-      {group('protein', t('proteinToday'))}
-      {group('carbs', t('carbsToday'))}
-      {group('fat', t('fatToday'))}
+      {showPortionChecklist(mode) && (
+        <>
+          {group('protein', t('proteinToday'))}
+          {group('carbs', t('carbsToday'))}
+          {group('fat', t('fatToday'))}
+          <section className="section">
+            <h2 className="h2">{t('avoid')}</h2>
+            <p style={{ margin: '4px 0 0' }}>{t('avoidList')}</p>
+          </section>
+        </>
+      )}
 
-      <section className="section">
-        <h2 className="h2">{t('avoid')}</h2>
-        <p style={{ margin: '4px 0 0' }}>{t('avoidList')}</p>
-      </section>
+      {editing && <FoodPlanSheet onClose={() => setEditing(false)} onSave={savePlan} onOff={() => savePlan({ mode: 'off', targets: tg, meals })} />}
     </div>
   );
 }

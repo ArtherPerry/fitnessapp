@@ -5,6 +5,8 @@ import { db, updateSettings } from '../lib/db';
 import { lastSync, supabase, syncConfigured, syncNow } from '../lib/sync';
 import { download } from '../lib/device';
 import { SYNC_TABLES } from '../lib/types';
+import type { FoodPlan } from '../lib/types';
+import { FoodPlanSheet } from '../components/FoodPlan';
 import { Confirm, Icon, toast } from '../components/ui';
 
 export default function Settings() {
@@ -15,6 +17,9 @@ export default function Settings() {
   const [last, setLast] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [wipe, setWipe] = useState(false);
+  const [foodOpen, setFoodOpen] = useState(false);
+  const foodStatus = settings.food.mode === 'gym' ? t('foodPlanGym') : settings.food.mode === 'custom' ? t('foodPlanCustom') : t('foodPlanOffStatus');
+  const saveFoodPlan = (plan: FoodPlan) => void updateSettings({ food: plan });
 
   useEffect(() => {
     void lastSync().then(setLast);
@@ -47,6 +52,9 @@ export default function Settings() {
         <Row label={t('language')}>{seg(settings.lang, [['en', 'English'], ['my', 'မြန်မာ']], (v) => void updateSettings({ lang: v }))}</Row>
         <Row label={t('units')}>{seg(settings.unit, [['lb', 'lb'], ['kg', 'kg']], (v) => void updateSettings({ unit: v }))}</Row>
         <Row label={t('sound')}>{seg(settings.sound ? 'on' : 'off', [['on', t('on')], ['off', t('off')]], (v) => void updateSettings({ sound: v === 'on' }))}</Row>
+        <button className="between" style={{ width: '100%', alignItems: 'center', padding: '10px 0', border: 0, borderBottom: '1px solid var(--line2)', background: 'none' }} onClick={() => setFoodOpen(true)}>
+          <span>{t('foodPlanRow')}</span><span className="small muted">{foodStatus}</span>
+        </button>
 
         <h2 className="h2" style={{ margin: '24px 0 8px' }}>{t('sync')}</h2>
         {!syncConfigured ? <p className="muted" style={{ margin: 0 }}>{t('syncOff')}</p> : user ? (
@@ -80,6 +88,7 @@ export default function Settings() {
       </div>
       {wipe && <Confirm text={t('resetAllQ')} yes={t('del')} no={t('cancel')} onNo={() => setWipe(false)}
         onYes={async () => { await db.delete(); location.hash = '#/'; location.reload(); }} />}
+      {foodOpen && <FoodPlanSheet onClose={() => setFoodOpen(false)} onSave={saveFoodPlan} onOff={() => saveFoodPlan({ mode: 'off', targets: settings.food.targets, meals: settings.food.meals })} />}
     </div>
   );
 }

@@ -1,4 +1,11 @@
-import type { Item, Rating, Session, SetLog } from './types';
+import type { FoodMode, Item, Rating, Session, SetLog } from './types';
+
+/** Targets/water/meals only show once the user has actually chosen a plan (ROADMAP M1.8) — never
+ * for `null` (not asked yet) or `off` (declined). */
+export const foodPlanActive = (mode: FoodMode): boolean => mode === 'gym' || mode === 'custom';
+
+/** The gym's specific portion checklist only makes sense for the gym's specific plan. */
+export const showPortionChecklist = (mode: FoodMode): boolean => mode === 'gym';
 
 /** Which program day comes next: completed sessions cycle through the days; missed days shift, never double up. */
 export function nextDayIndex(doneSessions: number, dayCount: number) {

@@ -1,7 +1,7 @@
 import Dexie, { type Table } from 'dexie';
 import type { Checkin, CustomExercise, Daily, Day, Item, Program, Session, SetLog, Settings, SyncTable } from './types';
 import type { WorkoutState } from './workout/types';
-import { TEMPLATE, DEFAULT_TARGETS } from '../data/template';
+import { TEMPLATE, DEFAULT_TARGETS, MEALS } from '../data/template';
 
 export type OutboxEntry = { seq?: number; table: SyncTable; rowId: string };
 export type Meta = { key: string; value: unknown };
@@ -59,6 +59,14 @@ export class FirstRepDB extends Dexie {
         l.skipped = false;
       });
     });
+    this.version(3).stores({}).upgrade(async (tx) => {
+      // Pre-M1.8 everyone silently got the gym's targets with no choice — mode: null puts that
+      // choice in front of them (Food tab / onboarding) instead of carrying it forward as chosen.
+      await tx.table('settings').toCollection().modify((s: Settings & { targets?: Settings['food']['targets'] }) => {
+        s.food = { mode: null, targets: s.targets ?? { ...DEFAULT_TARGETS }, meals: MEALS.map((m) => ({ ...m })) };
+        delete s.targets;
+      });
+    });
   }
 }
 
@@ -93,7 +101,8 @@ export const alive = <T extends { deletedAt?: number | null }>(rows: T[]) => row
 export const SETTINGS_ID = 'me';
 export const defaultSettings = (): Settings => ({
   id: SETTINGS_ID, updatedAt: 0, lang: 'en', unit: 'lb', sound: true, onboarded: false,
-  readiness: [false, false, false, false, false], heightCm: null, targets: { ...DEFAULT_TARGETS },
+  readiness: [false, false, false, false, false], heightCm: null,
+  food: { mode: null, targets: { ...DEFAULT_TARGETS }, meals: MEALS.map((m) => ({ ...m })) },
 });
 
 export async function getSettings(): Promise<Settings> {

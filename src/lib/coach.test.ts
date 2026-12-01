@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findLiveLog, fmtItem, groupLogsByExercise, historyFor, manualWeightStep, nextDayIndex, programWeek, suggestWeight, targetFor, toDisplayWeight, fromDisplayWeight } from './coach';
+import { findLiveLog, fmtItem, foodPlanActive, groupLogsByExercise, historyFor, manualWeightStep, nextDayIndex, programWeek, showPortionChecklist, suggestWeight, targetFor, toDisplayWeight, fromDisplayWeight } from './coach';
 import type { Session, SetLog } from './types';
 
 const log = (setNo: number, reps: number, weightKg: number, rating: SetLog['rating'], sessionId = 's1'): SetLog => ({
@@ -95,6 +95,21 @@ describe('manualWeightStep', () => {
     expect(manualWeightStep('barbell')).toBe(1);
     expect(manualWeightStep('machine')).toBe(1);
     expect(manualWeightStep('none')).toBe(1);
+  });
+});
+
+describe('food plan visibility', () => {
+  it('shows targets/water/meals only once a plan is chosen (gym or custom), never for null or off', () => {
+    expect(foodPlanActive('gym')).toBe(true);
+    expect(foodPlanActive('custom')).toBe(true);
+    expect(foodPlanActive('off')).toBe(false);
+    expect(foodPlanActive(null)).toBe(false);
+  });
+  it('shows the portion checklist only in gym mode', () => {
+    expect(showPortionChecklist('gym')).toBe(true);
+    expect(showPortionChecklist('custom')).toBe(false);
+    expect(showPortionChecklist('off')).toBe(false);
+    expect(showPortionChecklist(null)).toBe(false);
   });
 });
 

@@ -116,15 +116,27 @@ export function Sheet({ onClose, children, label }: { onClose: () => void; child
   );
 }
 
-let pushToast: (m: string) => void = () => {};
-export const toast = (m: string) => pushToast(m);
+type ToastState = { msg: string; action?: { label: string; onClick: () => void } };
+let pushToast: (t: ToastState) => void = () => {};
+export const toast = (m: string) => pushToast({ msg: m });
+/** A toast with a button (e.g. Undo) stays up 10 s instead of 2.4 s (UI_DESIGN §3 Toast). */
+export const toastAction = (m: string, action: { label: string; onClick: () => void }) => pushToast({ msg: m, action });
 export function Toaster() {
-  const [msg, setMsg] = useState<string | null>(null);
+  const [t, setT] = useState<ToastState | null>(null);
   useEffect(() => {
     let h: number;
-    pushToast = (m) => { setMsg(m); clearTimeout(h); h = window.setTimeout(() => setMsg(null), 2400); };
+    pushToast = (next) => { setT(next); clearTimeout(h); h = window.setTimeout(() => setT(null), next.action ? 10000 : 2400); };
   }, []);
-  return msg ? <div className="toast" role="status">{msg}</div> : null;
+  if (!t) return null;
+  return (
+    <div className="toast" role="status" style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+      <span>{t.msg}</span>
+      {t.action && (
+        <button style={{ background: 'none', border: 0, color: '#fff', fontWeight: 700, textDecoration: 'underline', padding: 0 }}
+          onClick={() => { t.action!.onClick(); setT(null); }}>{t.action.label}</button>
+      )}
+    </div>
+  );
 }
 
 export function Confirm({ text, yes, no, onYes, onNo }: { text: string; yes: string; no: string; onYes: () => void; onNo: () => void }) {

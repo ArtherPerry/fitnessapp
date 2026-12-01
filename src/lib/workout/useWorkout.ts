@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { alive, db, save, uid } from '../db';
+import { alive, db, remove, save, uid } from '../db';
 import type { ActiveWorkout } from '../db';
 import { keepAwake, signal } from '../device';
 import type { Day, Item, Rating, Session, SetLog } from '../types';
@@ -204,6 +204,28 @@ export function useWorkout(day: (Day & { items: Item[] }) | undefined, sound: bo
       dispatch({ type: 'PAIN', now: Date.now() });
     },
     swap: (exerciseId: string) => dispatch({ type: 'SWAP', exerciseId, now: Date.now() }),
+    /** Soft-deletes the just-made log and restores the task as current — the 10 s Undo toast. */
+    undo: async () => {
+      if (!state?.lastLogId) return;
+      const logId = state.lastLogId;
+      await remove('setLogs', logId);
+      setLogs((l) => l.filter((x) => x.id !== logId));
+      dispatch({ type: 'UNDO', now: Date.now() });
+    },
+    /** A reps/weight/rating correction from the "This workout" sheet — doesn't touch the queue. */
+    editLog: async (log: SetLog, patch: Partial<Pick<SetLog, 'reps' | 'weightKg' | 'rating'>>) => {
+      const row = await save('setLogs', { ...log, ...patch });
+      setLogs((l) => l.map((x) => (x.id === log.id ? row : x)));
+    },
+    /** Deletes a specific log from the "This workout" sheet, un-marking its task and requeuing the block. */
+    deleteLog: async (log: SetLog) => {
+      await remove('setLogs', log.id);
+      setLogs((l) => l.filter((x) => x.id !== log.id));
+      if (log.itemId && log.blockId && log.round != null) {
+        dispatch({ type: 'DELETE_LOG', blockId: log.blockId, task: { itemId: log.itemId, round: log.round }, now: Date.now() });
+      }
+    },
+    goBack: () => dispatch({ type: 'GO_BACK', now: Date.now() }),
     timerStart: () => dispatch({ type: 'TIMER_START', now: Date.now() }),
     timerPause: () => dispatch({ type: 'TIMER_PAUSE', now: Date.now() }),
     restSkip: () => dispatch({ type: 'REST_SKIP', now: Date.now() }),

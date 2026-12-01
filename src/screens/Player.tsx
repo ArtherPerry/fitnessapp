@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useApp } from '../lib/app';
 import { useExercises, useProgram } from '../lib/hooks';
 import { exName } from '../lib/exercises';
-import { fmtTime, historyFor, suggestWeight, targetFor, type Suggestion } from '../lib/coach';
+import { fmtTime, groupLogsByExercise, historyFor, suggestWeight, targetFor, type Suggestion } from '../lib/coach';
 import { unlockAudio } from '../lib/device';
 import { TRANSITION_REST_S } from '../lib/workout/constants';
 import { blockPosition, busyCandidates, reviewRows, workoutProgress } from '../lib/workout/selectors';
@@ -12,7 +12,7 @@ import type { History } from '../lib/workout/useWorkout';
 import { useWorkout } from '../lib/workout/useWorkout';
 import type { Exercise, Item, Lang, Rating, Session, SetLog } from '../lib/types';
 import type { TaskRef, WorkoutState } from '../lib/workout/types';
-import { Confirm, Demo, Icon, Sheet, Thumb, toast } from '../components/ui';
+import { Confirm, Demo, Icon, Sheet, Thumb, toast, toastAction } from '../components/ui';
 
 export default function Player() {
   const { dayId } = useParams();
@@ -26,8 +26,27 @@ export default function Player() {
   const workout = useWorkout(day, settings.sound);
   const [reps, setReps] = useState(0);
   const [weight, setWeight] = useState<number | ''>('');
-  const [panel, setPanel] = useState<null | 'how' | 'form' | 'easier' | 'swap' | 'pain' | 'busy' | 'busyPick'>(null);
+  const [panel, setPanel] = useState<null | 'how' | 'form' | 'easier' | 'swap' | 'pain' | 'busy' | 'busyPick' | 'menu' | 'thisWorkout' | 'editLog'>(null);
   const [leaving, setLeaving] = useState(false);
+  const [editingLog, setEditingLog] = useState<SetLog | null>(null);
+  const [editReps, setEditReps] = useState(0);
+  const [editWeight, setEditWeight] = useState<number | ''>('');
+  const [editRating, setEditRating] = useState<Rating | null>(null);
+  const openEditLog = (log: SetLog) => {
+    setEditingLog(log);
+    setEditReps(log.reps ?? 0);
+    setEditWeight(log.weightKg ?? '');
+    setEditRating(log.rating);
+    setPanel('editLog');
+  };
+
+  // Set saved toast with a 10 s Undo — covers manual logging, manual timed-done, and the clock's
+  // automatic timer completion, since all three set lastLogId the same way (WORKOUT_ENGINE §5).
+  useEffect(() => {
+    if (!workout.state?.lastLogId || !workout.state.lastLog) return;
+    toastAction(t('setSaved', { n: workout.state.lastLog.task.round + 1 }), { label: t('undo'), onClick: () => void workout.undo() });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [workout.state?.lastLogId]);
 
   const state = workout.state;
   const current = state?.current;
@@ -86,7 +105,7 @@ export default function Player() {
     <>
       <div className="progressline"><i style={{ width: `${progress}%` }} /></div>
       <div className="topbar">
-        <button className="icon-btn" onClick={() => setLeaving(true)} aria-label={t('leave')}><Icon name="close" /></button>
+        <button className="icon-btn" onClick={() => setPanel('menu')} aria-label={t('menu')}><Icon name="close" /></button>
         <span className="small" style={{ fontWeight: 600 }}>
           {state.phase === 'rest'
             ? (state.restKind === 'transition' ? t('nextStation') : t('rest'))
@@ -101,6 +120,72 @@ export default function Player() {
   );
   const leaveNote = anyLogged(state) ? t('leaveNote') : t('leaveNoteEmpty');
   const confirm = leaving && <Confirm text={`${t('leaveQ')} ${leaveNote}`} yes={t('leave')} no={t('keepGoing')} onYes={leave} onNo={() => setLeaving(false)} />;
+
+  // Top-bar menu (UI_DESIGN §4 Player): This workout (log list with edit), End workout.
+  const menuSheet = panel === 'menu' && (
+    <Sheet onClose={() => setPanel(null)} label={t('menu')}>
+      <button className="li" onClick={() => setPanel('thisWorkout')}><span className="grow name">{t('thisWorkout')}</span><Icon name="fwd" /></button>
+      <button className="li" onClick={() => { setPanel(null); setLeaving(true); }}><span className="grow name">{t('endWorkout')}</span><Icon name="fwd" /></button>
+    </Sheet>
+  );
+  const thisWorkoutLogs = groupLogsByExercise(workout.logs.filter((l) => l.setNo > 0));
+  const thisWorkoutSheet = panel === 'thisWorkout' && (
+    <Sheet onClose={() => setPanel(null)} label={t('thisWorkout')}>
+      {state.history.length > 0 && (
+        <button className="li" onClick={() => { workout.goBack(); setPanel(null); }}>
+          <span className="grow name">{t('goBackPrev')}</span><Icon name="back" />
+        </button>
+      )}
+      {thisWorkoutLogs.length === 0 ? (
+        <p className="small muted" style={{ margin: '12px 0' }}>{t('noLogsThisWorkout')}</p>
+      ) : thisWorkoutLogs.map((g) => {
+        const gEx = exs.get(g.exerciseId);
+        return (
+          <div key={g.exerciseId} style={{ marginBottom: 8 }}>
+            <b style={{ fontSize: 15 }}>{exName(gEx, lang)}</b>
+            {g.logs.map((l, k) => (
+              <button key={l.id} className="li" onClick={() => openEditLog(l)}>
+                <span className="grow">{t('setNofM', { n: k + 1, m: g.logs.length })}</span>
+                <span className="rx">{l.seconds != null ? fmtTime(l.seconds) : `${l.reps ?? '–'} ${t('reps')}`}{l.weightKg != null ? ` · ${l.weightKg} kg` : ''}</span>
+              </button>
+            ))}
+          </div>
+        );
+      })}
+    </Sheet>
+  );
+  const ratingText = (r: Rating | null) => (r === 'easy' ? t('easy') : r === 'hard' ? t('hard') : r === 'right' ? t('aboutRight') : '–');
+  const editLogSheet = panel === 'editLog' && editingLog && (
+    <Sheet onClose={() => setPanel(null)} label={t('edit')}>
+      <div className="between" style={{ marginBottom: 12 }}><b style={{ fontSize: 19 }}>{exName(exs.get(editingLog.exerciseId), lang)}</b></div>
+      {editingLog.seconds == null && (
+        <div className="between" style={{ alignItems: 'center', borderBottom: '1px solid var(--line)', paddingBottom: 12 }}>
+          <span>{t('repsDone')}</span>
+          <Stepper value={editReps} onChange={setEditReps} step={1} label={t('reps')} />
+        </div>
+      )}
+      <div className="between" style={{ alignItems: 'center', padding: '12px 0', borderBottom: '1px solid var(--line)' }}>
+        <span>{t('weight')} (kg)</span>
+        <Stepper value={editWeight === '' ? 0 : editWeight} onChange={setEditWeight} step={1} label="kg" />
+      </div>
+      <div className="between" style={{ alignItems: 'center', padding: '12px 0 16px' }}>
+        <span>{t('howManyMore')}</span>
+        <div className="seg">
+          {(['easy', 'right', 'hard'] as const).map((r) => (
+            <button key={r} aria-pressed={editRating === r} onClick={() => setEditRating(r)}>{ratingText(r)}</button>
+          ))}
+        </div>
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+        <button className="btn outline" onClick={() => { void workout.deleteLog(editingLog); setPanel(null); }}>{t('remove')}</button>
+        <button className="btn" onClick={() => {
+          void workout.editLog(editingLog, { reps: editingLog.seconds == null ? editReps : editingLog.reps, weightKg: editWeight === '' ? null : Number(editWeight), rating: editRating });
+          setPanel(null);
+        }}>{t('save')}</button>
+      </div>
+    </Sheet>
+  );
+  const overlays = <>{menuSheet}{thisWorkoutSheet}{editLogSheet}{confirm}</>;
 
   if (state.phase === 'rest') {
     const transition = state.restKind === 'transition';
@@ -130,7 +215,7 @@ export default function Player() {
         <div className="pad" style={{ padding: '16px 20px max(24px, env(safe-area-inset-bottom))' }}>
           <button className="btn" onClick={() => workout.restSkip()}>{t('skipRest')}</button>
         </div>
-        {confirm}
+        {overlays}
       </div>
     );
   }
@@ -315,7 +400,7 @@ export default function Player() {
           </div>
         </Sheet>
       )}
-      {confirm}
+      {overlays}
     </div>
   );
 }

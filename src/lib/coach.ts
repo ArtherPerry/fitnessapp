@@ -55,6 +55,18 @@ export function historyFor(exerciseId: string, logs: SetLog[], sessions: Session
 
 export const ratingLabel: Record<Rating, string> = { easy: '4 or more', right: '2 or 3', hard: '0 or 1' };
 
+/** Every log of a workout, grouped by exercise for the "This workout" sheet (WORKOUT_ENGINE §5) —
+ * exercises in the order they were first logged, each one's sets kept in logged order. */
+export function groupLogsByExercise(logs: SetLog[]): { exerciseId: string; logs: SetLog[] }[] {
+  const order: string[] = [];
+  const by = new Map<string, SetLog[]>();
+  for (const l of logs) {
+    if (!by.has(l.exerciseId)) { by.set(l.exerciseId, []); order.push(l.exerciseId); }
+    by.get(l.exerciseId)!.push(l);
+  }
+  return order.map((exerciseId) => ({ exerciseId, logs: by.get(exerciseId)! }));
+}
+
 export const fmtTime = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.max(0, Math.floor(sec % 60))).padStart(2, '0')}`;
 export const fmtDur = (sec: number) => (sec >= 60 && sec % 60 === 0 ? `${sec / 60} min` : `${sec} s`);
 export const fmtItem = (it: Pick<Item, 'sets' | 'reps' | 'seconds'>) =>

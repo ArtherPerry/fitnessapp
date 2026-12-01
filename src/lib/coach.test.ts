@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fmtItem, historyFor, nextDayIndex, programWeek, suggestWeight, targetFor, toDisplayWeight, fromDisplayWeight } from './coach';
+import { fmtItem, groupLogsByExercise, historyFor, nextDayIndex, programWeek, suggestWeight, targetFor, toDisplayWeight, fromDisplayWeight } from './coach';
 import type { Session, SetLog } from './types';
 
 const log = (setNo: number, reps: number, weightKg: number, rating: SetLog['rating'], sessionId = 's1'): SetLog => ({
@@ -66,6 +66,18 @@ describe('history', () => {
     const logs = [log(1, 15, 6, 'right', 'old'), log(1, 15, 8, 'right', 'new'), log(1, 15, 99, 'right', 'skip')];
     const h = historyFor('db-squat', logs, sessions);
     expect(h.map((x) => x[0].weightKg)).toEqual([8, 6]);
+  });
+});
+
+describe('groupLogsByExercise', () => {
+  it('groups by exercise, keeping each exercise\'s sets in logged order and exercises in first-seen order', () => {
+    const squat1 = log(1, 15, 6, 'right');
+    const bench1 = { ...log(1, 10, 20, 'right'), id: 'b1', exerciseId: 'db-bench' };
+    const squat2 = log(2, 15, 6, 'right');
+    const groups = groupLogsByExercise([squat1, bench1, squat2]);
+    expect(groups.map((g) => g.exerciseId)).toEqual(['db-squat', 'db-bench']);
+    expect(groups[0].logs).toEqual([squat1, squat2]);
+    expect(groups[1].logs).toEqual([bench1]);
   });
 });
 

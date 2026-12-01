@@ -1,0 +1,52 @@
+# Content: exercises, pictures, plan, food, translations
+
+## 1. Exercise library
+- Source of truth: the `E` list (and `OWN` steps) in `scripts/build-exercises.py`.
+- Generated output: `src/data/exercises.json` (73 exercises) and `public/ex/*.webp` (115 pictures). **Never edit these by hand.**
+- Each exercise: `id` (kebab-case, stable forever: logs refer to it), `name {en,my}`, `equipment` (none, dumbbell, barbell, kettlebell, machine, cable, box, mat), `kind` (reps|time), `easier`/`harder` ids, `images` [{pose: start|peak|main, src}], `summary`, `steps[]`, `tips[]`, `muscles[]`, `muscles2[]`, `group` (legs, chest, back, shoulders, arms, core, cardio, full), `level`, `source` (repdb|firstrep).
+
+### Regenerate
+```bash
+git clone --depth 1 https://github.com/sergei-argutin/exercise-dataset /tmp/repdb
+python3 scripts/build-exercises.py /tmp/repdb
+```
+The script asserts every `easier`/`harder` id exists.
+
+### Add an exercise
+1. Find the RepDB id: search `exercises.json` in the dataset by `name_en`.
+2. Add a tuple to `E`: `(appId, English, Burmese, repdbId or None, equipment, kind, easier, harder)`.
+3. If `repdbId` is None, add steps to `OWN` (summary, 4–6 steps, muscles, group). Write steps as one plain imperative sentence each.
+4. Regenerate; run tests (`db.test.ts` checks every template exercise exists).
+5. Never rename or delete an `appId` that has been used: old logs point at it. To retire one, keep it and drop it from the template.
+
+## 2. Pictures
+- RepDB free tier "flat" style: light-blue ground (`#d9f3fc`), start and end poses (`-start`, `-peak`) or one `-main`.
+- Licence: free for personal and commercial in-app use with the visible credit **"Exercise data by RepDB (repdb.co)"** (Settings and each guide). Don't redistribute the pictures as a dataset. RepDB states AI tools were used in their production.
+- **Missing (10):** wood-chop, reverse-wood-chop, hay-bailer, shoulder-press-bb, arnold-press-machine, incline-press-machine, high-knee-clap, squat-pick-up, march, step-jack. Options, best first:
+  1. Photos at the gym (front + side, start + end), square, 1080 px, plain wall. Export webp ~30 KB, name `<appId>-start.webp` / `-peak.webp`, put in `scripts/own-images/`, and extend the script to copy them.
+  2. The user's own photo via the Guide (stored on the phone only, `media` table).
+  3. Short clips (M3): 6–10 s loop, mp4/webm ≤ 600 KB, muted.
+
+## 3. Gym template (`src/data/template.ts`)
+From the gym's workout sheet (24 Nov 2026, 10 weeks, coach + guardian trainer listed on paper):
+
+| Day | Name | Items | Notes |
+| --- | --- | --- | --- |
+| 1 | Circuit | stretch + 12 exercises, 3 × 20/16/12 | Sheet groups them 1-2-3 → four 3-exercise circuits (WORKOUT_ENGINE §2.1) |
+| 2 | Upper body | stretch + 9, 3 × 15 | "Crunch + leg raise 3×15" listed under the table |
+| 3 | Cardio | warm-up 10 min, 7 × 3 × 30 s, burpees 3 × 10, treadmill/bike 15 min, stretch | Circuit or straight: ask trainer |
+| 4 | Lower body | warm-up 10 min + 8, 3 × 15 | |
+| 5 | Full body | stretch + 11, 3 × 15, static stretch 10 min | |
+
+Name mapping decisions (sheet → app): "Bend and lift" → dumbbell deadlift picture; "Pulldown CG FH" → close-grip lat pulldown; "Pulldown W FH" → wide-grip; "Low row" → seated cable row; "Knee up" → knee raise (captain's chair picture); "Calf" → dumbbell calf raise; "reverse plane chop" → reverse wood chop. Confirm with the trainer and fix in the script if any are wrong.
+
+Handwritten notes on the sheet (translated): train 5 days a week; learn movement patterns correctly; ask the trainers when unsure.
+
+## 4. Food (`template.ts`)
+Targets from the gym's diet sheet: 1500 kcal, protein 124 g, carbs 107 g, fat 64 g, water 4.08 L (16 × 250 ml). Meals: breakfast 450 kcal / 37 g protein, lunch 600 / 43, snack 150, dinner 300 / 43. Eat less after 7 pm; carbs earlier in the day. Avoid: fried food, extra salt, ready-made food, sweet drinks; be careful eating out. Portions listed in `PORTIONS` (kyattha = Burmese weight unit, ~16.3 g).
+
+## 5. Translations
+- UI: `src/lib/i18n.ts`, `en` is complete, `my` is partial (falls back to English). Add Burmese for every new key you can; mark unsure ones with a `// review` comment.
+- Exercise names: Burmese in the script (`E`). Guide steps/tips: English only today.
+- **Burmese guide text (M3):** add `steps_my`, `tips_my`, `summary_my` to the script (separate file `scripts/guides_my.json` keyed by appId). Translate the 45 template exercises first. Every translation is reviewed by a native speaker before shipping; keep sentences short and imperative.
+- Style: friendly, simple Burmese a gym trainer would say; avoid literal word-by-word English.

@@ -50,6 +50,12 @@ Status: v0.1 live (Cloudflare Workers). 55 unit tests.
   7. ~~Busy sheet: title "{exercise} is busy?" and a Cancel row~~ — done. New `busyTitle` ("{ex} is busy?") is both the sheet's `aria-label` and a visible heading above its rows (the sheet previously had neither, just the bare "Busy?" aria-label); a new Cancel row closes the sheet without any action, after "Use another exercise". Verified live in a browser: the sheet now reads "Bend and lift is busy?" and Cancel returns to the task screen untouched.
   - Follow-ups: a brand-new custom plan's meals now re-split live as the kcal/protein targets change, until the user edits any meal field by hand — then they're frozen as the user's own (a saved custom plan's meals are always treated as already "touched"). A new `mealsSum` line under the meals ("Meals add up to {n} of {t} kcal") turns accent-colored when hand-edited meals no longer match the target, since independent per-meal rounding can drift by a gram/kcal (new `splitMeals` sum tests cover both the exact and the drifting case). Progress's workout-history dates now use the same locale as Today (`my-MM`/`en-GB`) instead of the browser default.
 
+- [ ] **M1.10 Safe to use daily** — making the app trustworthy for everyday, unattended use:
+  1. Data safety: `navigator.storage.persist()` after onboarding, with the result shown in Settings ("Storage: kept" / "may be cleared"). New Settings "Backup" section: "Export backup" downloads `firstrep-backup-YYYY-MM-DD.json` with every Dexie table except `activeWorkout`; "Import backup" reads the file, validates its version, shows counts, asks to confirm, then merges by id (newer `updatedAt` wins) through `save()`. Round-trip unit test. If no export in 14 days and sync is off, one quiet "Last backup: never / {n} days ago" line.
+  2. Update prompt: wire `virtual:pwa-register`'s `onNeedRefresh` to a "New version ready · Reload" toast — not shown during a workout, shown once it ends.
+  3. Player: hide "First time: start light…" once the exercise has any logged set with a weight, this session or before.
+  4. Demo pose buttons: "1 · Start" / "2 · End" (my: အစ / အဆုံး).
+
 ## M2 · Feels like a finished app
 
 - [ ] **M2.1 Loading and empty states** — skeletons for every screen (UI_DESIGN §5) instead of `return null`; empty states for Progress, History, Learn search.

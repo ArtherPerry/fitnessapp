@@ -6,13 +6,13 @@ import { exName } from '../lib/exercises';
 import { fmtTime, groupLogsByExercise, historyFor, manualWeightStep, suggestWeight, targetFor, type Suggestion } from '../lib/coach';
 import { unlockAudio } from '../lib/device';
 import { TRANSITION_REST_S } from '../lib/workout/constants';
-import { blockPosition, busyCandidates, reviewRows, workoutProgress } from '../lib/workout/selectors';
+import { blockKindOf, blockPosition, busyCandidates, reviewRows, workoutProgress } from '../lib/workout/selectors';
 import { anyLogged } from '../lib/workout/resume';
 import type { History } from '../lib/workout/useWorkout';
 import { useWorkout } from '../lib/workout/useWorkout';
 import type { Exercise, Item, Lang, Rating, Session, SetLog } from '../lib/types';
 import type { TaskRef, WorkoutState } from '../lib/workout/types';
-import { Confirm, Demo, Icon, Sheet, Thumb, dismissToast, toast, toastAction } from '../components/ui';
+import { Confirm, Demo, Icon, Sheet, Thumb, dismissToast, toast, toastAction, toastClearance } from '../components/ui';
 
 export default function Player() {
   const { dayId } = useParams();
@@ -40,11 +40,22 @@ export default function Player() {
     setPanel('editLog');
   };
 
+  // Lift the toast clear of the bottom action bar and (on the rest screen) the next-up card
+  // (M1.8 #3) — the default CSS position only clears the TabBar, which Player doesn't show.
+  useEffect(() => {
+    toastClearance(210);
+    return () => toastClearance(null);
+  }, []);
+
   // Set saved toast with a 10 s Undo — covers manual logging, manual timed-done, and the clock's
   // automatic timer completion, since all three set lastLogId the same way (WORKOUT_ENGINE §5).
   // Not once the workout is done — the reducer ignores UNDO there, so the action would be dead.
+  // Not for warm-up/cool-down either (M1.8 #3) — those aren't "sets" to the user, and Undo there
+  // would just be confusing.
   useEffect(() => {
     if (!workout.state?.lastLogId || !workout.state.lastLog || workout.state.phase === 'done') return;
+    const kind = blockKindOf(workout.state, workout.state.lastLog.blockId);
+    if (kind === 'warmup' || kind === 'cooldown') return;
     toastAction(t('setSaved', { n: workout.state.lastLog.task.round + 1 }), { label: t('undo'), onClick: () => void workout.undo() });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [workout.state?.lastLogId]);

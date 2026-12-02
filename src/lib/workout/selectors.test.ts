@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { startWorkout, workoutReducer } from './reducer';
-import { blockPosition, busyCandidates, reviewRows, workoutProgress } from './selectors';
+import { blockKindOf, blockPosition, busyCandidates, reviewRows, workoutProgress } from './selectors';
 import type { WorkoutDay } from './types';
 
 function day1(): WorkoutDay {
@@ -46,6 +46,24 @@ describe('blockPosition', () => {
     expect(blockPosition(s)).toEqual({ kind: 'warmup', n: 1, m: 3 });
     s = workoutReducer(s, { type: 'LOG', logId: 'l', now: 100 });
     expect(blockPosition(s)).toEqual({ kind: 'straight', n: 2, m: 3 });
+  });
+});
+
+describe('blockKindOf', () => {
+  // M1.8 #3: no "Set saved · Undo" toast for warm-up/cool-down logs — Player looks up the block
+  // kind for the just-logged task (not `state.current`, which may have already moved on).
+  it("finds a logged block's kind by id, including after the workout has moved past it", () => {
+    let s = startWorkout(day1(), 'sess', 0);
+    const warmupBlockId = s.current!.blockId;
+    expect(blockKindOf(s, warmupBlockId)).toBe('warmup');
+    s = workoutReducer(s, { type: 'LOG', logId: 'l', now: 100 });
+    expect(blockKindOf(s, warmupBlockId)).toBe('warmup');
+    expect(blockKindOf(s, s.current!.blockId)).toBe('circuit');
+  });
+
+  it('returns undefined for an unknown block id', () => {
+    const s = startWorkout(day1(), 'sess', 0);
+    expect(blockKindOf(s, 'nope')).toBeUndefined();
   });
 });
 

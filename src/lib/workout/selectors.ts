@@ -1,5 +1,5 @@
 import { nextTaskForBlock } from './reducer';
-import type { Block, TaskRef, WorkoutState } from './types';
+import type { Block, BlockKind, TaskRef, WorkoutState } from './types';
 
 /** What the top bar should say for the current task (UI_DESIGN §4 Player). */
 export type BlockPosition =
@@ -16,6 +16,11 @@ export function blockPosition(state: WorkoutState): BlockPosition | null {
   }
   return { kind: block.kind, n: state.blocks.indexOf(block) + 1, m: state.blocks.length };
 }
+
+/** A block's kind by id — unlike `blockPosition`, looks up any block, not just `state.current`
+ * (needed for `lastLog`, which may point at a block the workout has already moved past). */
+export const blockKindOf = (state: WorkoutState, blockId: string): BlockKind | undefined =>
+  state.blocks.find((b) => b.id === blockId)?.kind;
 
 /** Done+skipped tasks over every task in the day — the Resume banner's "5 of 9 done". */
 export function taskCounts(state: WorkoutState): { done: number; total: number } {

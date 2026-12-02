@@ -105,9 +105,10 @@ export function Demo({ ex, height = 300 }: { ex: Exercise; height?: number }) {
 
 export function Sheet({ onClose, children, label }: { onClose: () => void; children: ReactNode; label: string }) {
   useEffect(() => {
+    sheetOpened();
     const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', k);
-    return () => window.removeEventListener('keydown', k);
+    return () => { window.removeEventListener('keydown', k); sheetClosed(); };
   }, [onClose]);
   return (
     <div className="sheet-wrap" onClick={onClose}>
@@ -117,29 +118,52 @@ export function Sheet({ onClose, children, label }: { onClose: () => void; child
 }
 
 type ToastState = { msg: string; action?: { label: string; onClick: () => void } };
-let pushToast: (t: ToastState | null) => void = () => {};
-export const toast = (m: string) => pushToast({ msg: m });
+
+/** Pure toast/sheet-open transitions (M1.8 #3) — a toast fired while any sheet is open is held
+ * until every sheet has closed, instead of rendering on top of it; opening a sheet hides a toast
+ * that's already showing, and closing the last one restores it. */
+export type ToastQueueState = { sheetDepth: number; current: ToastState | null; queued: ToastState | null };
+export const EMPTY_TOAST_QUEUE: ToastQueueState = { sheetDepth: 0, current: null, queued: null };
+export const queueShowToast = (s: ToastQueueState, t: ToastState): ToastQueueState =>
+  s.sheetDepth > 0 ? { ...s, queued: t } : { ...s, current: t, queued: null };
+export const queueDismissToast = (s: ToastQueueState): ToastQueueState => ({ ...s, current: null, queued: null });
+export const queueOpenSheet = (s: ToastQueueState): ToastQueueState =>
+  s.sheetDepth > 0 ? { ...s, sheetDepth: s.sheetDepth + 1 } : { sheetDepth: 1, current: null, queued: s.current ?? s.queued };
+export const queueCloseSheet = (s: ToastQueueState): ToastQueueState => {
+  const sheetDepth = Math.max(0, s.sheetDepth - 1);
+  return sheetDepth === 0 && s.queued ? { sheetDepth, current: s.queued, queued: null } : { ...s, sheetDepth };
+};
+
+let setQueue: (f: (s: ToastQueueState) => ToastQueueState) => void = () => {};
+export const toast = (m: string) => setQueue((s) => queueShowToast(s, { msg: m }));
 /** A toast with a button (e.g. Undo) stays up 10 s instead of 2.4 s (UI_DESIGN §3 Toast). */
-export const toastAction = (m: string, action: { label: string; onClick: () => void }) => pushToast({ msg: m, action });
+export const toastAction = (m: string, action: { label: string; onClick: () => void }) => setQueue((s) => queueShowToast(s, { msg: m, action }));
 /** Dismiss whatever toast is showing — e.g. the Undo toast once the summary shows; Undo isn't valid after that. */
-export const dismissToast = () => pushToast(null);
+export const dismissToast = () => setQueue(queueDismissToast);
+const sheetOpened = () => setQueue(queueOpenSheet);
+const sheetClosed = () => setQueue(queueCloseSheet);
+/** How far above the viewport bottom the toast should sit — Player sets this so it never covers
+ * its bottom action bar or (on the rest screen) the next-up card (M1.8 #3); null = the CSS default. */
+let setClearance: (px: number | null) => void = () => {};
+export const toastClearance = (px: number | null) => setClearance(px);
+
 export function Toaster() {
-  const [t, setT] = useState<ToastState | null>(null);
+  const [q, setQ] = useState<ToastQueueState>(EMPTY_TOAST_QUEUE);
+  const [clearance, setClearanceState] = useState<number | null>(null);
+  useEffect(() => { setQueue = setQ; setClearance = setClearanceState; }, []);
   useEffect(() => {
-    let h: number;
-    pushToast = (next) => {
-      clearTimeout(h);
-      setT(next);
-      if (next) h = window.setTimeout(() => setT(null), next.action ? 10000 : 2400);
-    };
-  }, []);
-  if (!t) return null;
+    if (!q.current) return;
+    const h = window.setTimeout(() => setQ(queueDismissToast), q.current.action ? 10000 : 2400);
+    return () => clearTimeout(h);
+  }, [q.current]);
+  if (!q.current) return null;
+  const t = q.current;
   return (
-    <div className="toast" role="status" style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+    <div className="toast" role="status" style={{ display: 'flex', alignItems: 'center', gap: 14, ...(clearance != null ? { bottom: clearance } : {}) }}>
       <span>{t.msg}</span>
       {t.action && (
         <button style={{ background: 'none', border: 0, color: '#fff', fontWeight: 700, textDecoration: 'underline', padding: 0 }}
-          onClick={() => { t.action!.onClick(); setT(null); }}>{t.action.label}</button>
+          onClick={() => { t.action!.onClick(); setQ(queueDismissToast); }}>{t.action.label}</button>
       )}
     </div>
   );

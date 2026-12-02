@@ -86,6 +86,13 @@ export const manualWeightStep = (equipment: string): 1 | 2 => (equipment === 'du
 export const firstWeightedSet = (usesWeight: boolean, suggestionKind: Suggestion['kind'] | undefined): boolean =>
   usesWeight && suggestionKind === 'first';
 
+/** Whether this exercise has ever had a real weight logged — this session or a past one.
+ * `suggestWeight`'s 'first' kind only looks at *completed* past sessions, so it still reads
+ * "first" for round 2+ of an exercise within the still-active session it was just weighed in;
+ * this is what actually gates the "First time: start light…" hint (ROADMAP M1.10 #3). */
+export const hasWeightedLog = (exerciseId: string, logs: SetLog[]): boolean =>
+  logs.some((l) => l.exerciseId === exerciseId && l.weightKg != null && !l.deletedAt);
+
 export const ratingButtonsReady = (firstWeighted: boolean, weight: number | ''): boolean =>
   !firstWeighted || (weight !== '' && weight > 0);
 

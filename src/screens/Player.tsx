@@ -4,7 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useApp } from '../lib/app';
 import { useExercises, useProgram } from '../lib/hooks';
 import { exName } from '../lib/exercises';
-import { firstWeightedSet, fmtTime, groupLogsByExercise, historyFor, manualWeightStep, ratingButtonsReady, resolvedWeightKg, suggestWeight, targetFor, type Suggestion } from '../lib/coach';
+import { firstWeightedSet, fmtTime, groupLogsByExercise, hasWeightedLog, historyFor, manualWeightStep, ratingButtonsReady, resolvedWeightKg, suggestWeight, targetFor, type Suggestion } from '../lib/coach';
 import { unlockAudio } from '../lib/device';
 import { markGuideSeen, seenGuideIds } from '../lib/db';
 import { TRANSITION_REST_S } from '../lib/workout/constants';
@@ -267,14 +267,19 @@ export default function Player() {
 
   const timed = Boolean(item.seconds);
   const running = state.timerEndsAt != null;
+  // suggestWeight's 'first' kind only looks at *completed* past sessions, so it still reads
+  // "first" for round 2+ of an exercise within the still-active session it was just weighed in —
+  // hasWeightedLog checks this session's own logs too, which is what actually decides the hint
+  // and the first-weighted-set gating below (ROADMAP M1.10 #3).
+  const everWeighed = hasWeightedLog(ex.id, [...workout.history.logs, ...workout.logs]);
   const sugText = suggestion && !timed ? (
-    suggestion.kind === 'first' ? t('suggestedFirst')
+    suggestion.kind === 'first' ? (everWeighed ? null : t('suggestedFirst'))
       : suggestion.kind === 'up' ? t('suggestedUp', { w: suggestion.weightKg ?? '' })
       : suggestion.kind === 'down' ? t('suggestedDown', { w: suggestion.weightKg ?? '' })
       : suggestion.weightKg != null ? t('suggestedSame', { w: suggestion.weightKg }) : null
   ) : null;
   const usesWeight = !timed && !['none', 'mat', 'box'].includes(ex.equipment);
-  const firstWeighted = firstWeightedSet(usesWeight, suggestion?.kind);
+  const firstWeighted = firstWeightedSet(usesWeight, suggestion?.kind) && !everWeighed;
   const rateReady = ratingButtonsReady(firstWeighted, weight);
   const easierEx = ex.easier ? exs.get(ex.easier) : undefined;
   const alternatives = [...exs.values()].filter((e) => e.group === ex.group && e.id !== ex.id && e.kind === ex.kind && e.images.length).slice(0, 5);

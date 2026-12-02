@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findLiveLog, firstWeightedSet, fmtItem, foodPlanActive, groupLogsByExercise, historyFor, manualWeightStep, measurementRows, nextDayIndex, programWeek, ratingButtonsReady, resolvedWeightKg, showPortionChecklist, splitMeals, suggestWeight, targetFor, toDisplayWeight, fromDisplayWeight } from './coach';
+import { findLiveLog, firstWeightedSet, fmtItem, foodPlanActive, groupLogsByExercise, hasWeightedLog, historyFor, manualWeightStep, measurementRows, nextDayIndex, programWeek, ratingButtonsReady, resolvedWeightKg, showPortionChecklist, splitMeals, suggestWeight, targetFor, toDisplayWeight, fromDisplayWeight } from './coach';
 import type { Checkin, Meal, Session, SetLog } from './types';
 
 const log = (setNo: number, reps: number, weightKg: number, rating: SetLog['rating'], sessionId = 's1'): SetLog => ({
@@ -121,6 +121,29 @@ describe('first weighted set (M1.8 #5)', () => {
     expect(resolvedWeightKg(5, true)).toBe(5);
     expect(resolvedWeightKg('', false)).toBeNull();
     expect(resolvedWeightKg(0, false)).toBe(0); // unweighted equipment (reps/time only) has no "0 kg" problem
+  });
+});
+
+describe('hasWeightedLog (M1.10 #3)', () => {
+  const log = (exerciseId: string, weightKg: number | null, extra: Partial<SetLog> = {}): SetLog =>
+    ({ id: `${exerciseId}-${Math.random()}`, updatedAt: 0, sessionId: 's', exerciseId, setNo: 1, reps: 10, seconds: null,
+      weightKg, rating: 'right', swappedFrom: null, pain: null, at: 0, itemId: null, round: 0, blockId: null, skipped: false, ...extra });
+
+  it('is false with no logs at all for the exercise', () => {
+    expect(hasWeightedLog('squat', [])).toBe(false);
+    expect(hasWeightedLog('squat', [log('deadlift', 60)])).toBe(false);
+  });
+
+  it('is false when the exercise has only reps logged, no weight', () => {
+    expect(hasWeightedLog('squat', [log('squat', null)])).toBe(false);
+  });
+
+  it('is true once any log (this session or a past one) has a real weight', () => {
+    expect(hasWeightedLog('squat', [log('squat', 40)])).toBe(true);
+  });
+
+  it('ignores a soft-deleted log — an undone first set must still count as "never weighed"', () => {
+    expect(hasWeightedLog('squat', [log('squat', 40, { deletedAt: Date.now() })])).toBe(false);
   });
 });
 

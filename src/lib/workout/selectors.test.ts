@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { startWorkout, workoutReducer } from './reducer';
-import { blockKindOf, blockPosition, busyCandidates, reviewRows, workoutProgress } from './selectors';
+import { blockKindOf, blockPosition, busyCandidates, reviewRows, shouldAutoOpenGuide, workoutProgress } from './selectors';
 import type { WorkoutDay } from './types';
 
 function day1(): WorkoutDay {
@@ -91,6 +91,24 @@ describe('blockKindOf', () => {
   it('returns undefined for an unknown block id', () => {
     const s = startWorkout(day1(), 'sess', 0);
     expect(blockKindOf(s, 'nope')).toBeUndefined();
+  });
+});
+
+describe('shouldAutoOpenGuide (M1.9 #1)', () => {
+  it('opens before the first round of a straight or circuit exercise never logged before', () => {
+    expect(shouldAutoOpenGuide('straight', 0, false)).toBe(true);
+    expect(shouldAutoOpenGuide('circuit', 0, false)).toBe(true);
+  });
+  it('never opens for warm-up or cool-down', () => {
+    expect(shouldAutoOpenGuide('warmup', 0, false)).toBe(false);
+    expect(shouldAutoOpenGuide('cooldown', 0, false)).toBe(false);
+  });
+  it('never opens once the guide has already been shown for this exercise', () => {
+    expect(shouldAutoOpenGuide('straight', 0, true)).toBe(false);
+  });
+  it('never opens past the first round, even if never logged (avoids reopening on a later round)', () => {
+    expect(shouldAutoOpenGuide('straight', 1, false)).toBe(false);
+    expect(shouldAutoOpenGuide('circuit', 2, false)).toBe(false);
   });
 });
 

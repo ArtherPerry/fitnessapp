@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useLiveQuery } from 'dexie-react-hooks';
 import { useApp } from '../lib/app';
 import { useExercises, useProgram } from '../lib/hooks';
 import { exName } from '../lib/exercises';
 import { firstWeightedSet, fmtTime, groupLogsByExercise, historyFor, manualWeightStep, ratingButtonsReady, resolvedWeightKg, suggestWeight, targetFor, type Suggestion } from '../lib/coach';
 import { unlockAudio } from '../lib/device';
+import { markGuideSeen, seenGuideIds } from '../lib/db';
 import { TRANSITION_REST_S } from '../lib/workout/constants';
-import { blockKindOf, blockPosition, busyCandidates, reviewRows, workoutProgress } from '../lib/workout/selectors';
+import { blockKindOf, blockPosition, busyCandidates, reviewRows, shouldAutoOpenGuide, workoutProgress } from '../lib/workout/selectors';
 import { anyLogged } from '../lib/workout/resume';
 import type { History } from '../lib/workout/useWorkout';
 import { useWorkout } from '../lib/workout/useWorkout';
@@ -26,7 +28,7 @@ export default function Player() {
   const workout = useWorkout(day, settings.sound);
   const [reps, setReps] = useState(0);
   const [weight, setWeight] = useState<number | ''>('');
-  const [panel, setPanel] = useState<null | 'how' | 'form' | 'easier' | 'swap' | 'pain' | 'busy' | 'busyPick' | 'menu' | 'thisWorkout' | 'editLog'>(null);
+  const [panel, setPanel] = useState<null | 'how' | 'form' | 'easier' | 'swap' | 'pain' | 'busy' | 'busyPick' | 'menu' | 'thisWorkout' | 'editLog' | 'firstGuide'>(null);
   const [leaving, setLeaving] = useState(false);
   const [editingLog, setEditingLog] = useState<SetLog | null>(null);
   const [editReps, setEditReps] = useState(0);
@@ -64,6 +66,22 @@ export default function Player() {
   useEffect(() => {
     if (workout.state?.phase === 'done') dismissToast();
   }, [workout.state?.phase]);
+
+  const guideIds = useLiveQuery(async () => new Set(await seenGuideIds()), []);
+  // Auto-open the exercise guide before a never-logged exercise's first set (M1.9 #1) — not
+  // warm-up/cool-down, never again once shown. Marked seen the moment it opens (not on dismiss)
+  // so a resume or GO_BACK back to the same task can't reopen it.
+  useEffect(() => {
+    const s = workout.state;
+    if (!s || s.phase !== 'task' || !s.current || guideIds === undefined || panel !== null) return;
+    const it = s.items[s.current.task.itemId];
+    const exerciseId = s.swaps[it.id] ?? it.exerciseId;
+    const block = s.blocks.find((b) => b.id === s.current!.blockId);
+    if (!block || !shouldAutoOpenGuide(block.kind, s.current.task.round, guideIds.has(exerciseId))) return;
+    setPanel('firstGuide');
+    void markGuideSeen(exerciseId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [workout.state?.current?.blockId, workout.state?.current?.task.itemId, workout.state?.current?.task.round, workout.state?.phase, guideIds]);
 
   const state = workout.state;
   const current = state?.current;
@@ -351,6 +369,13 @@ export default function Player() {
           <h2 className="h2" style={{ marginBottom: 8 }}>{t('doIt')}</h2>
           <ol style={{ margin: 0, paddingLeft: 20, display: 'grid', gap: 6 }}>{ex.steps.map((x, k) => <li key={k}>{x}</li>)}</ol>
           <Link to={`/guide/${ex.id}`} className="btn outline" style={{ marginTop: 16 }}>{t('howTo')} →</Link>
+        </Sheet>
+      )}
+      {panel === 'firstGuide' && (
+        <Sheet onClose={() => setPanel(null)} label={exName(ex, lang)}>
+          <h2 className="h2" style={{ marginBottom: 8 }}>{exName(ex, lang)}</h2>
+          <ol style={{ margin: 0, paddingLeft: 20, display: 'grid', gap: 6 }}>{ex.steps.map((x, k) => <li key={k}>{x}</li>)}</ol>
+          <button className="btn" style={{ marginTop: 16 }} onClick={() => setPanel(null)}>{t('gotItStart')}</button>
         </Sheet>
       )}
       {panel === 'form' && (

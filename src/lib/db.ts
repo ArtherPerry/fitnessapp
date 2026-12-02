@@ -148,6 +148,19 @@ export async function resetToTemplate() {
   return installTemplate();
 }
 
+const GUIDES_SEEN_KEY = 'guidesSeen';
+/** Exercise ids whose guide has ever been auto-shown in the Player (M1.9 #1) — local only
+ * (`meta`), device-specific, never synced. */
+export async function seenGuideIds(): Promise<string[]> {
+  const row = await db.meta.get(GUIDES_SEEN_KEY);
+  return Array.isArray(row?.value) ? (row.value as string[]) : [];
+}
+export async function markGuideSeen(exerciseId: string): Promise<void> {
+  const ids = await seenGuideIds();
+  if (ids.includes(exerciseId)) return;
+  await db.meta.put({ key: GUIDES_SEEN_KEY, value: [...ids, exerciseId] });
+}
+
 export async function programDays(): Promise<(Day & { items: Item[] })[]> {
   const programId = await ensureProgram();
   const days = alive(await db.days.where('programId').equals(programId).toArray()).sort((a, b) => a.dayNo - b.dayNo);

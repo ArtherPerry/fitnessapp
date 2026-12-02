@@ -31,6 +31,12 @@ export function blockPosition(state: WorkoutState): BlockPosition | null {
 export const blockKindOf = (state: WorkoutState, blockId: string): BlockKind | undefined =>
   state.blocks.find((b) => b.id === blockId)?.kind;
 
+/** Auto-open the guide before a never-logged exercise's very first set — not warm-up/cool-down,
+ * only the first round (later rounds mean it was already shown, or it's being re-rendered after
+ * the guide-seen write landed), and never once it's been shown before (M1.9 #1). */
+export const shouldAutoOpenGuide = (blockKind: BlockKind, round: number, guideSeen: boolean): boolean =>
+  blockKind !== 'warmup' && blockKind !== 'cooldown' && round === 0 && !guideSeen;
+
 /** Done+skipped tasks over every task in the day — the Resume banner's "5 of 9 done". */
 export function taskCounts(state: WorkoutState): { done: number; total: number } {
   const total = state.blocks.reduce((a, b) => a + b.itemIds.length * b.rounds, 0);

@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import Dexie from 'dexie';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { FirstRepDB, useDatabase, db, ensureProgram, programDays, remove, resetToTemplate, save, alive } from './db';
+import { FirstRepDB, useDatabase, db, ensureProgram, markGuideSeen, programDays, remove, resetToTemplate, save, seenGuideIds, alive } from './db';
 import { BUILT_IN } from './exercises';
 import { TEMPLATE } from '../data/template';
 
@@ -75,6 +75,20 @@ describe('database', () => {
     await resetToTemplate();
     expect(alive(await db.programs.toArray())).toHaveLength(1);
     expect(await db.sessions.count()).toBe(1);
+  });
+});
+
+describe('guide-seen tracking (M1.9 #1)', () => {
+  it('starts empty, then remembers an exercise once marked', async () => {
+    expect(await seenGuideIds()).toEqual([]);
+    await markGuideSeen('bend-and-lift');
+    expect(await seenGuideIds()).toEqual(['bend-and-lift']);
+  });
+  it('never duplicates the same exercise, but keeps multiple different ones', async () => {
+    await markGuideSeen('bend-and-lift');
+    await markGuideSeen('bend-and-lift');
+    await markGuideSeen('lunges');
+    expect(await seenGuideIds()).toEqual(['bend-and-lift', 'lunges']);
   });
 });
 

@@ -5,6 +5,9 @@ import { useExercises, useProgram } from '../lib/hooks';
 import { exName } from '../lib/exercises';
 import { fmtItem } from '../lib/coach';
 import { db } from '../lib/db';
+import { groupedRows } from '../lib/plan';
+import type { Exercise, Item, Lang } from '../lib/types';
+import type { TFn } from '../lib/i18n';
 import { Icon, Thumb } from '../components/ui';
 
 const EQ: Record<string, string> = { dumbbell: 'dumbbells', barbell: 'a barbell', kettlebell: 'a kettlebell', mat: 'a mat', box: 'a bench or step', cable: 'the cable machine', machine: 'machines' };
@@ -31,27 +34,55 @@ export default function Preview() {
         <p style={{ margin: '8px 0 0', fontSize: 15 }}>{t('aboutMin', { n: minutes })} · {sets} {t('sets')} · {t('restBetween', { n: day.rest })}</p>
         {equip.length > 0 && <p className="small muted" style={{ margin: '4px 0 0' }}>{t('bring')}: {equip.join(', ')}</p>}
       </div>
-      <ol className="list pad" style={{ flex: 1, paddingBottom: 100 }}>
-        {day.items.map((it, n) => {
-          const ex = exs.get(it.exerciseId);
-          const isNew = !seen?.has(it.exerciseId) && !it.seconds;
-          return (
-            <li key={it.id}>
-              <Link to={`/guide/${it.exerciseId}`} className="li">
-                <Thumb ex={ex} n={n + 1} size={46} />
-                <span className="grow">
-                  <span className="name">{exName(ex, settings.lang, it.exerciseId)}</span>
-                  {isNew && <span className="tiny accent" style={{ fontWeight: 600 }}>{t('newGuide')}</span>}
-                </span>
-                <span className="rx">{fmtItem(it)}</span>
-              </Link>
-            </li>
-          );
-        })}
-      </ol>
+      <PreviewList items={day.items} seen={seen} exs={exs} lang={settings.lang} t={t} />
       <div style={{ position: 'fixed', bottom: 0, left: '50%', transform: 'translateX(-50%)', width: 'min(480px,100%)', background: '#fff', borderTop: '1px solid var(--line)', padding: '12px 20px max(20px, env(safe-area-inset-bottom))' }}>
         <Link to={`/workout/${day.id}`} className="btn">{t('beginWarmup')}</Link>
       </div>
     </div>
+  );
+}
+
+/** Circuits shown as grouped rows: a "Circuit n · m rounds" header with its exercises indented,
+ * everything else a plain row (UI_DESIGN §4, M1.8 #6). */
+function PreviewList({ items, seen, exs, lang, t }: {
+  items: Item[]; seen: Set<string> | undefined; exs: Map<string, Exercise>; lang: Lang; t: TFn;
+}) {
+  let n = 0;
+  return (
+    <ol className="list pad" style={{ flex: 1, paddingBottom: 100 }}>
+      {groupedRows(items).map((row) => {
+        if (row.kind === 'single') {
+          n += 1;
+          return <PreviewItemRow key={row.item.id} it={row.item} n={n} seen={seen} exs={exs} lang={lang} t={t} />;
+        }
+        return (
+          <li key={row.items[0].id}>
+            <div className="small" style={{ fontWeight: 700, padding: '10px 0 2px' }}>{t('circuitHeader', { n: row.circuitNo, m: row.rounds })}</div>
+            <ul style={{ listStyle: 'none', margin: 0, padding: 0, paddingLeft: 20 }}>
+              {row.items.map((it) => { n += 1; return <PreviewItemRow key={it.id} it={it} n={n} seen={seen} exs={exs} lang={lang} t={t} />; })}
+            </ul>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function PreviewItemRow({ it, n, seen, exs, lang, t }: {
+  it: Item; n: number; seen: Set<string> | undefined; exs: Map<string, Exercise>; lang: Lang; t: TFn;
+}) {
+  const ex = exs.get(it.exerciseId);
+  const isNew = !seen?.has(it.exerciseId) && !it.seconds;
+  return (
+    <li>
+      <Link to={`/guide/${it.exerciseId}`} className="li">
+        <Thumb ex={ex} n={n} size={46} />
+        <span className="grow">
+          <span className="name">{exName(ex, lang, it.exerciseId)}</span>
+          {isNew && <span className="tiny accent" style={{ fontWeight: 600 }}>{t('newGuide')}</span>}
+        </span>
+        <span className="rx">{fmtItem(it)}</span>
+      </Link>
+    </li>
   );
 }

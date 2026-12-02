@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { regroupAfterReorder, withGroupSets } from './plan';
+import { groupedRows, regroupAfterReorder, withGroupSets } from './plan';
 import type { Item } from './types';
 
 const item = (id: string, position: number, group: string | null, sets = 3): Item => ({
@@ -24,6 +24,30 @@ describe('regroupAfterReorder', () => {
   it('clears a lone item whose group has no neighbor at all', () => {
     const items = [item('a', 0, null), item('b', 1, 'c1'), item('c', 2, null)];
     expect(regroupAfterReorder(items).find((i) => i.id === 'b')!.group).toBeNull();
+  });
+});
+
+describe('groupedRows (M1.8 #6: circuits grouped in Preview/Plan)', () => {
+  it('groups a contiguous same-group run into one circuit row, with its rounds and exercises', () => {
+    const items = [item('warm', 0, null), item('a', 1, 'c1'), item('b', 2, 'c1'), item('c', 3, 'c1')];
+    const rows = groupedRows(items);
+    expect(rows).toEqual([
+      { kind: 'single', item: items[0] },
+      { kind: 'circuit', circuitNo: 1, rounds: 3, items: [items[1], items[2], items[3]] },
+    ]);
+  });
+
+  it('leaves ungrouped items as plain single rows, interleaved with circuits in position order', () => {
+    const items = [item('warm', 0, null), item('a', 1, 'c1'), item('b', 2, 'c1'), item('straight', 3, null), item('cool', 4, null)];
+    const rows = groupedRows(items);
+    expect(rows.map((r) => r.kind)).toEqual(['single', 'circuit', 'single', 'single']);
+  });
+
+  it('numbers multiple circuits in order, among only the circuits', () => {
+    const items = [item('a', 0, 'c1'), item('b', 1, 'c1'), item('mid', 2, null), item('c', 3, 'c2'), item('d', 4, 'c2')];
+    const rows = groupedRows(items);
+    const circuits = rows.filter((r) => r.kind === 'circuit');
+    expect(circuits.map((r) => r.circuitNo)).toEqual([1, 2]);
   });
 });
 

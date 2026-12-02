@@ -5,8 +5,9 @@ import { useExercises, useProgram } from '../lib/hooks';
 import { exName } from '../lib/exercises';
 import { fmtItem } from '../lib/coach';
 import { remove, resetToTemplate, save } from '../lib/db';
-import { regroupAfterReorder, withGroupSets } from '../lib/plan';
-import type { Item } from '../lib/types';
+import { groupedRows, regroupAfterReorder, withGroupSets } from '../lib/plan';
+import type { Exercise, Item, Lang } from '../lib/types';
+import type { TFn } from '../lib/i18n';
 import { Confirm, Icon, Sheet, Thumb } from '../components/ui';
 
 export default function Plan() {
@@ -62,20 +63,7 @@ export default function Plan() {
         <h2 className="h2" style={{ fontSize: 20 }}>{t('day')} {day.dayNo} · {day.name[lang]}</h2>
         <span className="small muted">{day.items.length} {t('exercises')} · {day.rest} s</span>
       </div>
-      <ul className="list pad">
-        {day.items.map((it, n) => {
-          const ex = exs.get(it.exerciseId);
-          return (
-            <li key={it.id}>
-              <button className="li" onClick={() => setEdit(it)}>
-                <Thumb ex={ex} n={n + 1} size={44} />
-                <span className="grow name" style={{ fontWeight: 500 }}>{exName(ex, lang, it.exerciseId)}</span>
-                <span className="rx" style={{ fontSize: 17 }}>{fmtItem(it)}</span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+      <PlanList items={day.items} exs={exs} lang={lang} t={t} onEdit={setEdit} />
       <div className="pad" style={{ paddingTop: 12 }}>
         <Link to={`/learn?addTo=${day.id}`} className="btn outline" style={{ minHeight: 48, fontSize: 15 }}>{t('addExercise')}</Link>
       </div>
@@ -84,6 +72,47 @@ export default function Plan() {
       {resetQ && <Confirm text={t('resetTemplateQ')} yes={t('resetTemplate')} no={t('cancel')} onNo={() => setResetQ(false)}
         onYes={async () => { await resetToTemplate(); setResetQ(false); setSel(null); }} />}
     </div>
+  );
+}
+
+/** Circuits shown as grouped rows: a "Circuit n · m rounds" header with its exercises indented,
+ * everything else a plain editable row (UI_DESIGN §4, M1.8 #6). */
+function PlanList({ items, exs, lang, t, onEdit }: {
+  items: Item[]; exs: Map<string, Exercise>; lang: Lang; t: TFn; onEdit: (it: Item) => void;
+}) {
+  let n = 0;
+  return (
+    <ul className="list pad">
+      {groupedRows(items).map((row) => {
+        if (row.kind === 'single') {
+          n += 1;
+          return <PlanItemRow key={row.item.id} it={row.item} n={n} exs={exs} lang={lang} onEdit={onEdit} />;
+        }
+        return (
+          <li key={row.items[0].id}>
+            <div className="small" style={{ fontWeight: 700, padding: '10px 0 2px' }}>{t('circuitHeader', { n: row.circuitNo, m: row.rounds })}</div>
+            <ul style={{ listStyle: 'none', margin: 0, padding: 0, paddingLeft: 20 }}>
+              {row.items.map((it) => { n += 1; return <PlanItemRow key={it.id} it={it} n={n} exs={exs} lang={lang} onEdit={onEdit} />; })}
+            </ul>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function PlanItemRow({ it, n, exs, lang, onEdit }: {
+  it: Item; n: number; exs: Map<string, Exercise>; lang: Lang; onEdit: (it: Item) => void;
+}) {
+  const ex = exs.get(it.exerciseId);
+  return (
+    <li>
+      <button className="li" onClick={() => onEdit(it)}>
+        <Thumb ex={ex} n={n} size={44} />
+        <span className="grow name" style={{ fontWeight: 500 }}>{exName(ex, lang, it.exerciseId)}</span>
+        <span className="rx" style={{ fontSize: 17 }}>{fmtItem(it)}</span>
+      </button>
+    </li>
   );
 }
 

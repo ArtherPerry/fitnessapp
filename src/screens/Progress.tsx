@@ -32,7 +32,7 @@ export default function Progress() {
     <div className="page">
       <header className="pad between" style={{ paddingTop: 20, alignItems: 'flex-end' }}>
         <h1 className="h1">{t('progress')}</h1>
-        <button className="btn" style={{ width: 'auto', minHeight: 42, fontSize: 14 }} onClick={() => setEditing('new')}>{t('addMeasurements')}</button>
+        {checkins.length > 0 && <button className="btn" style={{ width: 'auto', minHeight: 42, fontSize: 14 }} onClick={() => setEditing('new')}>{t('addMeasurements')}</button>}
       </header>
 
       {checkins.length === 0 && (
@@ -79,14 +79,13 @@ export default function Progress() {
             {rows.map((r) => (
               <tr key={r.key} style={{ borderBottom: '1px solid var(--line2)' }}>
                 <td style={{ padding: '8px 0' }}>{t(r.key)}</td>
-                <td className="num" style={{ textAlign: 'right', color: 'var(--ink2)' }}>{r.a ?? '–'}</td>
+                {checkins.length > 1 && <td className="num" style={{ textAlign: 'right', color: 'var(--ink2)' }}>{r.a ?? '–'}</td>}
                 <td className="num" style={{ textAlign: 'right', fontSize: 17 }}>{r.b ?? '–'}</td>
-                <td className="num" style={{ textAlign: 'right', width: 56, color: r.delta != null && r.delta < 0 ? 'var(--good)' : 'var(--ink2)' }}>{r.delta == null ? '' : (r.delta > 0 ? '+' : '') + r.delta.toFixed(1)}</td>
+                {checkins.length > 1 && <td className="num" style={{ textAlign: 'right', width: 56, color: r.delta != null && r.delta < 0 ? 'var(--good)' : 'var(--ink2)' }}>{r.delta == null ? '' : (r.delta > 0 ? '+' : '') + r.delta.toFixed(1)}</td>}
               </tr>
             ))}
           </tbody>
         </table>
-        {checkins.length === 0 && <button className="btn outline" style={{ marginTop: 12, width: 'auto' }} onClick={() => setEditing('new')}>{t('addMeasurements')}</button>}
       </section>
 
       {checkins.length > 0 && (

@@ -15,6 +15,7 @@ export function CheckinSheet({ onClose, editing, last }: { onClose: () => void; 
   const [w, setW] = useState(prefill?.weightKg != null ? toDisplayWeight(prefill.weightKg, unit)!.toFixed(1) : '');
   const [m, setM] = useState<Record<string, string>>(Object.fromEntries(MEASURE_KEYS.map((k) => [k, init(prefill?.[k])])));
   const num = (s: string) => (s.trim() === '' || isNaN(Number(s)) ? null : Number(s));
+  const title = editing ? t('editMeasurements') : t('addMeasurements');
   const submit = async () => {
     const kg = num(w);
     await save('checkins', {
@@ -24,8 +25,8 @@ export function CheckinSheet({ onClose, editing, last }: { onClose: () => void; 
     onClose();
   };
   return (
-    <Sheet onClose={onClose} label={t('addMeasurements')}>
-      <h2 className="h2" style={{ fontSize: 22, marginBottom: 12 }}>{t('addMeasurements')}</h2>
+    <Sheet onClose={onClose} label={title}>
+      <h2 className="h2" style={{ fontSize: 22, marginBottom: 12 }}>{title}</h2>
       <label className="field">{t('date')}<input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
       <label className="field">{t('weight')} ({unit})<input inputMode="decimal" value={w} onChange={(e) => setW(e.target.value)} /></label>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0 10px' }}>

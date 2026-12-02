@@ -1,9 +1,14 @@
 import { nextTaskForBlock } from './reducer';
 import type { Block, BlockKind, TaskRef, WorkoutState } from './types';
 
-/** What the top bar should say for the current task (UI_DESIGN §4 Player). */
+/** What the top bar should say for the current task (UI_DESIGN §4 Player). Warm-up/cool-down get
+ * no numbers — just the label (M1.8 #4). A straight block's "Exercise n of m" counts only among
+ * the other straight blocks, the same way a circuit's round count only counts other circuits —
+ * otherwise warm-up, cool-down, and circuits (each really several exercises) would dilute it. */
 export type BlockPosition =
-  | { kind: 'warmup' | 'cooldown' | 'straight'; n: number; m: number }
+  | { kind: 'warmup' }
+  | { kind: 'cooldown' }
+  | { kind: 'straight'; n: number; m: number }
   | { kind: 'circuit'; circuitNo: number; circuitCount: number; round: number; rounds: number };
 
 export function blockPosition(state: WorkoutState): BlockPosition | null {
@@ -14,7 +19,11 @@ export function blockPosition(state: WorkoutState): BlockPosition | null {
     const circuits = state.blocks.filter((b) => b.kind === 'circuit');
     return { kind: 'circuit', circuitNo: circuits.indexOf(block) + 1, circuitCount: circuits.length, round: state.current.task.round, rounds: block.rounds };
   }
-  return { kind: block.kind, n: state.blocks.indexOf(block) + 1, m: state.blocks.length };
+  if (block.kind === 'straight') {
+    const straights = state.blocks.filter((b) => b.kind === 'straight');
+    return { kind: 'straight', n: straights.indexOf(block) + 1, m: straights.length };
+  }
+  return { kind: block.kind };
 }
 
 /** A block's kind by id — unlike `blockPosition`, looks up any block, not just `state.current`

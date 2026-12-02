@@ -27,9 +27,9 @@ function day4(): WorkoutDay {
 }
 
 describe('blockPosition', () => {
-  it('numbers warm-up as a plain block, and circuits among only the circuit blocks', () => {
+  it('gives warm-up and cool-down no numbers (M1.8 #4: top bar just says "Warm-up"/"Cool-down")', () => {
     let s = startWorkout(day1(), 'sess', 0);
-    expect(blockPosition(s)).toEqual({ kind: 'warmup', n: 1, m: 3 });
+    expect(blockPosition(s)).toEqual({ kind: 'warmup' });
 
     s = workoutReducer(s, { type: 'LOG', logId: 'l', now: 100 });
     expect(blockPosition(s)).toEqual({ kind: 'circuit', circuitNo: 1, circuitCount: 2, round: 0, rounds: 3 });
@@ -41,11 +41,38 @@ describe('blockPosition', () => {
     expect(blockPosition(s)).toEqual({ kind: 'circuit', circuitNo: 2, circuitCount: 2, round: 0, rounds: 3 });
   });
 
-  it('numbers straight blocks as Exercise n of m', () => {
+  it('numbers straight blocks as Exercise n of m, among only the straight blocks', () => {
     let s = startWorkout(day4(), 'sess', 0);
-    expect(blockPosition(s)).toEqual({ kind: 'warmup', n: 1, m: 3 });
+    expect(blockPosition(s)).toEqual({ kind: 'warmup' });
     s = workoutReducer(s, { type: 'LOG', logId: 'l', now: 100 });
-    expect(blockPosition(s)).toEqual({ kind: 'straight', n: 2, m: 3 });
+    expect(blockPosition(s)).toEqual({ kind: 'straight', n: 1, m: 2 });
+  });
+
+  // M1.8 #4 bug fix: "Exercise n of m" used to count every block (including warm-up, cool-down,
+  // and each circuit as a single block), so a mixed day misnumbered its straight exercises. It
+  // should count only among the straight-kind blocks, which is what a user means by "exercises".
+  it('does not let warm-up, a circuit, or cool-down dilute the straight-exercise count', () => {
+    const day: WorkoutDay = {
+      id: 'mixed', rest: 30,
+      items: [
+        { id: 'warm', exerciseId: 'dynamic-stretch', position: 0, sets: 1, reps: null, seconds: 300, group: null },
+        { id: 'x', exerciseId: 'ex-x', position: 1, sets: 2, reps: [10, 10], seconds: null, group: null },
+        { id: 'c1', exerciseId: 'ex-c1', position: 2, sets: 2, reps: [10, 10], seconds: null, group: 'c1' },
+        { id: 'c2', exerciseId: 'ex-c2', position: 3, sets: 2, reps: [10, 10], seconds: null, group: 'c1' },
+        { id: 'y', exerciseId: 'ex-y', position: 4, sets: 2, reps: [10, 10], seconds: null, group: null },
+        { id: 'cool', exerciseId: 'static-stretch', position: 5, sets: 1, reps: null, seconds: 300, group: null },
+      ],
+    };
+    let s = startWorkout(day, 'sess', 0);
+    expect(blockPosition(s)).toEqual({ kind: 'warmup' });
+    s = workoutReducer(s, { type: 'LOG', logId: 'l', now: 100 }); // past warm-up, current = x
+    expect(blockPosition(s)).toEqual({ kind: 'straight', n: 1, m: 2 });
+    s = workoutReducer(s, { type: 'SKIP_EXERCISE', now: 200 }); // skip x, current = c1
+    s = workoutReducer(s, { type: 'SKIP_EXERCISE', now: 250 }); // skip c1, current = c2
+    s = workoutReducer(s, { type: 'SKIP_EXERCISE', now: 300 }); // skip c2, past the circuit, current = y
+    expect(blockPosition(s)).toEqual({ kind: 'straight', n: 2, m: 2 });
+    s = workoutReducer(s, { type: 'SKIP_EXERCISE', now: 400 }); // current = cool-down
+    expect(blockPosition(s)).toEqual({ kind: 'cooldown' });
   });
 });
 

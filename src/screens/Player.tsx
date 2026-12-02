@@ -118,17 +118,19 @@ export default function Player() {
 
   const pos = blockPosition(state);
   const progress = workoutProgress(state);
+  const topLabel = state.phase === 'rest'
+    ? (state.restKind === 'transition' ? t('nextStation') : t('rest'))
+    : !pos ? ''
+    : pos.kind === 'circuit' ? t('circuitRound', { c: pos.circuitNo, n: pos.round + 1, m: pos.rounds })
+    : pos.kind === 'warmup' ? t('warmup')
+    : pos.kind === 'cooldown' ? t('cooldown')
+    : t('exerciseNofM', { n: pos.n, m: pos.m });
   const top = (
     <>
       <div className="progressline"><i style={{ width: `${progress}%` }} /></div>
       <div className="topbar">
         <button className="icon-btn" onClick={() => setPanel('menu')} aria-label={t('menu')}><Icon name="close" /></button>
-        <span className="small" style={{ fontWeight: 600 }}>
-          {state.phase === 'rest'
-            ? (state.restKind === 'transition' ? t('nextStation') : t('rest'))
-            : pos?.kind === 'circuit' ? t('circuitRound', { c: pos.circuitNo, n: pos.round + 1, m: pos.rounds })
-            : pos ? t('exerciseNofM', { n: pos.n, m: pos.m }) : ''}
-        </span>
+        <span className="small" style={{ fontWeight: 600 }}>{topLabel}</span>
         {state.phase === 'rest'
           ? <button className="link" style={{ textDecoration: 'none', padding: '0 10px' }} onClick={() => workout.finishRequest()}>{t('end')}</button>
           : <button className="link accent" style={{ textDecoration: 'none', padding: '0 10px' }} onClick={() => setPanel('pain')}>{t('pain')}</button>}

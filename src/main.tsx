@@ -13,8 +13,3 @@ import '@fontsource/noto-sans-myanmar/myanmar-600.css';
 import './styles.css';
 
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);
-
-// Offline support: register the service worker in production builds.
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-  import('virtual:pwa-register').then(({ registerSW }) => registerSW({ immediate: true })).catch(() => {});
-}

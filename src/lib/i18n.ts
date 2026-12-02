@@ -51,7 +51,7 @@ const en = {
   painTitle: 'Where does it hurt?', painNote: 'This exercise is skipped for today. Tell a trainer before you do it again.',
   painPlaces: 'Knee,Back,Shoulder,Wrist,Hip,Other', suggestedUp: 'Try {w} kg — every set hit its target last time.',
   suggestedDown: 'Try {w} kg — the last two sessions felt hard.', suggestedSame: 'Same as last time: {w} kg.',
-  suggestedFirst: 'First time: start light and find your weight.', swapped: 'Swapped to the easier version',
+  suggestedFirst: 'First time: start light and find your weight.', startLight: 'Start light', swapped: 'Swapped to the easier version',
   noEasier: 'No easier version saved. Lower the weight or do fewer reps today.', machineBusy: 'Machine busy? Pick another for the same muscles:',
   guideMyNote: 'Burmese step-by-step text is coming. Steps below are in English.', name: 'Name (English)', nameMy: 'Name (Burmese)',
   group: 'Muscle group', equipment: 'Equipment', countedBy: 'Counted by', byReps: 'Reps', byTime: 'Time',

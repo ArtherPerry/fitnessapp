@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findLiveLog, fmtItem, foodPlanActive, groupLogsByExercise, historyFor, manualWeightStep, measurementRows, nextDayIndex, programWeek, showPortionChecklist, suggestWeight, targetFor, toDisplayWeight, fromDisplayWeight } from './coach';
+import { findLiveLog, firstWeightedSet, fmtItem, foodPlanActive, groupLogsByExercise, historyFor, manualWeightStep, measurementRows, nextDayIndex, programWeek, ratingButtonsReady, resolvedWeightKg, showPortionChecklist, suggestWeight, targetFor, toDisplayWeight, fromDisplayWeight } from './coach';
 import type { Checkin, Session, SetLog } from './types';
 
 const log = (setNo: number, reps: number, weightKg: number, rating: SetLog['rating'], sessionId = 's1'): SetLog => ({
@@ -95,6 +95,32 @@ describe('manualWeightStep', () => {
     expect(manualWeightStep('barbell')).toBe(1);
     expect(manualWeightStep('machine')).toBe(1);
     expect(manualWeightStep('none')).toBe(1);
+  });
+});
+
+describe('first weighted set (M1.8 #5)', () => {
+  it('is only true for weighted equipment with no suggestion to go on (kind "first")', () => {
+    expect(firstWeightedSet(true, 'first')).toBe(true);
+    expect(firstWeightedSet(true, 'same')).toBe(false);
+    expect(firstWeightedSet(true, 'up')).toBe(false);
+    expect(firstWeightedSet(true, 'down')).toBe(false);
+    expect(firstWeightedSet(true, undefined)).toBe(false);
+    expect(firstWeightedSet(false, 'first')).toBe(false);
+  });
+
+  it('keeps the rating buttons enabled unless it is a first-ever weighted set with no weight entered', () => {
+    expect(ratingButtonsReady(false, '')).toBe(true); // not weighted equipment, or a suggestion exists
+    expect(ratingButtonsReady(true, '')).toBe(false); // first weighted set, nothing entered yet
+    expect(ratingButtonsReady(true, 0)).toBe(false); // first weighted set, stepper still at its floor
+    expect(ratingButtonsReady(true, 5)).toBe(true); // first weighted set, a real weight was entered
+  });
+
+  it('never resolves to weightKg 0 for weighted equipment — treats it as not entered', () => {
+    expect(resolvedWeightKg('', true)).toBeNull();
+    expect(resolvedWeightKg(0, true)).toBeNull();
+    expect(resolvedWeightKg(5, true)).toBe(5);
+    expect(resolvedWeightKg('', false)).toBeNull();
+    expect(resolvedWeightKg(0, false)).toBe(0); // unweighted equipment (reps/time only) has no "0 kg" problem
   });
 });
 

@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useApp } from '../lib/app';
 import { useExercises, useProgram } from '../lib/hooks';
 import { exName } from '../lib/exercises';
-import { fmtTime, groupLogsByExercise, historyFor, manualWeightStep, suggestWeight, targetFor, type Suggestion } from '../lib/coach';
+import { firstWeightedSet, fmtTime, groupLogsByExercise, historyFor, manualWeightStep, ratingButtonsReady, resolvedWeightKg, suggestWeight, targetFor, type Suggestion } from '../lib/coach';
 import { unlockAudio } from '../lib/device';
 import { TRANSITION_REST_S } from '../lib/workout/constants';
 import { blockKindOf, blockPosition, busyCandidates, reviewRows, workoutProgress } from '../lib/workout/selectors';
@@ -198,7 +198,8 @@ export default function Player() {
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
         <button className="btn outline" onClick={() => { void workout.deleteLog(editingLog); setPanel(null); }}>{t('remove')}</button>
         <button className="btn" onClick={() => {
-          void workout.editLog(editingLog, { reps: editingLog.seconds == null ? editReps : editingLog.reps, weightKg: editWeight === '' ? null : Number(editWeight), rating: editRating });
+          const editEquip = exs.get(editingLog.exerciseId)?.equipment ?? '';
+          void workout.editLog(editingLog, { reps: editingLog.seconds == null ? editReps : editingLog.reps, weightKg: resolvedWeightKg(editWeight, !['none', 'mat', 'box'].includes(editEquip)), rating: editRating });
           setPanel(null);
         }}>{t('save')}</button>
       </div>
@@ -248,6 +249,8 @@ export default function Player() {
       : suggestion.weightKg != null ? t('suggestedSame', { w: suggestion.weightKg }) : null
   ) : null;
   const usesWeight = !timed && !['none', 'mat', 'box'].includes(ex.equipment);
+  const firstWeighted = firstWeightedSet(usesWeight, suggestion?.kind);
+  const rateReady = ratingButtonsReady(firstWeighted, weight);
   const easierEx = ex.easier ? exs.get(ex.easier) : undefined;
   const alternatives = [...exs.values()].filter((e) => e.group === ex.group && e.id !== ex.id && e.kind === ex.kind && e.images.length).slice(0, 5);
   const swapTo = (target: Exercise, reason: string) => { workout.swap(target.id); setPanel(null); toast(reason); };
@@ -327,15 +330,15 @@ export default function Player() {
           </div>
           {usesWeight && (
             <div className="between" style={{ alignItems: 'center', padding: '12px 0', borderBottom: '1px solid var(--line)' }}>
-              <span>{t('weight')} (kg)</span>
+              <span>{t('weight')} (kg){firstWeighted && <span className="tiny muted" style={{ display: 'block', fontWeight: 400 }}>{t('startLight')}</span>}</span>
               <Stepper value={weight === '' ? 0 : weight} onChange={setWeight} step={manualWeightStep(ex.equipment)} label="kg" />
             </div>
           )}
           <p style={{ fontWeight: 700, margin: '16px 0 10px' }}>{t('howManyMore')}</p>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0,1fr))', gap: 8 }}>
             {([['easy', '4+', t('easy')], ['right', '2–3', t('aboutRight')], ['hard', '0–1', t('hard')]] as const).map(([r, n, l]) => (
-              <button key={r} onClick={() => void workout.log({ reps, seconds: null, weightKg: weight === '' ? null : Number(weight), rating: r as Rating })}
-                style={{ minHeight: 64, borderRadius: 10, border: r === 'right' ? '2px solid var(--ink)' : '1px solid var(--line)', background: '#fff' }}>
+              <button key={r} disabled={!rateReady} onClick={() => void workout.log({ reps, seconds: null, weightKg: resolvedWeightKg(weight, usesWeight), rating: r as Rating })}
+                style={{ minHeight: 64, borderRadius: 10, border: r === 'right' ? '2px solid var(--ink)' : '1px solid var(--line)', background: '#fff', opacity: rateReady ? 1 : 0.4 }}>
                 <b className="num" style={{ fontSize: 22, display: 'block' }}>{n}</b><span className="tiny muted">{l}</span>
               </button>
             ))}

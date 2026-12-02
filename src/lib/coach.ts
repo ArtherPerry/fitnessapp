@@ -67,6 +67,20 @@ export const ratingLabel: Record<Rating, string> = { easy: '4 or more', right: '
  * next pair), 1 kg otherwise (ROADMAP M1.7). Distinct from `stepFor`'s next-session suggestion step. */
 export const manualWeightStep = (equipment: string): 1 | 2 => (equipment === 'dumbbell' || equipment === 'kettlebell' ? 2 : 1);
 
+/** First time ever logging this exercise's weight (no suggestion to go on) — the log sheet
+ * requires a real weight before the rating buttons enable, instead of silently letting a
+ * beginner's first set go unweighted (ROADMAP M1.8 #5). */
+export const firstWeightedSet = (usesWeight: boolean, suggestionKind: Suggestion['kind'] | undefined): boolean =>
+  usesWeight && suggestionKind === 'first';
+
+export const ratingButtonsReady = (firstWeighted: boolean, weight: number | ''): boolean =>
+  !firstWeighted || (weight !== '' && weight > 0);
+
+/** Never persist an explicit 0 for equipment that always has a real weight — the stepper's floor
+ * is 0, but that's "not entered yet", not a true 0 kg set (ROADMAP M1.8 #5). */
+export const resolvedWeightKg = (weight: number | '', usesWeight: boolean): number | null =>
+  weight === '' || (usesWeight && weight <= 0) ? null : weight;
+
 /** The live (not soft-deleted) log already covering this task, if any — GO_BACK leaves the earlier
  * log in place (WORKOUT_ENGINE §3.2), so re-logging the same task must update it rather than insert
  * a second row for the same (sessionId, itemId, round). `logs` is assumed already session-scoped. */

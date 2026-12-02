@@ -109,7 +109,7 @@ export default function Progress() {
           return (
             <div key={s.id} className="li">
               <span className="grow"><span className="name" style={{ fontWeight: 500 }}>{d ? `${t('day')} ${d.dayNo} · ${d.name[settings.lang]}` : '—'}</span>
-                <span className="small muted">{new Date(s.startedAt).toLocaleDateString()}</span></span>
+                <span className="small muted">{new Date(s.startedAt).toLocaleDateString(settings.lang === 'my' ? 'my-MM' : 'en-GB')}</span></span>
               <span className="rx" style={{ fontSize: 16 }}>{s.endedAt ? Math.round((s.endedAt - s.startedAt) / 60000) : '–'} min</span>
             </div>
           );

@@ -142,6 +142,18 @@ describe('splitMeals (M1.9 #3)', () => {
     const out = splitMeals(baseMeals, 1500, 124);
     expect(out.map((m) => [m.key, m.time])).toEqual(baseMeals.map((m) => [m.key, m.time]));
   });
+
+  it('sums back to the exact targets for the gym default (1500 kcal, 124 g protein)', () => {
+    const out = splitMeals(baseMeals, 1500, 124);
+    expect(out.reduce((a, m) => a + m.kcal, 0)).toBe(1500);
+    expect(out.reduce((a, m) => a + m.protein, 0)).toBe(124);
+  });
+
+  it('can drift by a gram/kcal from the targets due to independent rounding — not a bug, just why the UI checks the sum', () => {
+    const out = splitMeals(baseMeals, 1501, 101);
+    expect(out.reduce((a, m) => a + m.kcal, 0)).toBe(1500);
+    expect(out.reduce((a, m) => a + m.protein, 0)).toBe(100);
+  });
 });
 
 describe('food plan visibility', () => {

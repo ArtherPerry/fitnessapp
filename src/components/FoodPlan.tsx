@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useApp } from '../lib/app';
 import { splitMeals } from '../lib/coach';
 import { DEFAULT_TARGETS, MEALS } from '../data/template';
@@ -32,8 +32,21 @@ export function FoodPlanEditor({ current, showIntro = true, offLabel, onSave, on
   const [meals, setMeals] = useState<Meal[]>(
     current.mode === 'custom' ? current.meals.map((m) => ({ ...m })) : splitMeals(MEALS, current.targets.kcal, current.targets.protein),
   );
-  const updateMeal = (i: number, patch: Partial<Meal>) => setMeals(meals.map((m, j) => (j === i ? { ...m, ...patch } : m)));
+  // A saved custom plan's meals are the user's own numbers, not a computed split, so editing the
+  // targets afterward must not silently overwrite them. A fresh plan keeps re-splitting live as
+  // the targets change, until the user edits a meal field by hand — then it's theirs to keep too.
+  const [mealsTouched, setMealsTouched] = useState(current.mode === 'custom');
+  useEffect(() => {
+    if (mealsTouched) return;
+    setMeals((ms) => splitMeals(ms, targets.kcal, targets.protein));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [targets.kcal, targets.protein, mealsTouched]);
+  const updateMeal = (i: number, patch: Partial<Meal>) => {
+    setMealsTouched(true);
+    setMeals(meals.map((m, j) => (j === i ? { ...m, ...patch } : m)));
+  };
   const num = (s: string) => Math.max(0, parseInt(s) || 0);
+  const mealsKcal = meals.reduce((a, m) => a + m.kcal, 0);
 
   if (!custom) {
     return (
@@ -83,6 +96,9 @@ export function FoodPlanEditor({ current, showIntro = true, offLabel, onSave, on
           </div>
         </div>
       ))}
+      <p className={mealsKcal === targets.kcal ? 'small muted' : 'small accent'} style={{ margin: '8px 0 0' }}>
+        {t('mealsSum', { n: mealsKcal, t: targets.kcal })}
+      </p>
       <button className="btn" style={{ marginTop: 12 }} onClick={() => onSave({ mode: 'custom', targets, meals })}>{t('save')}</button>
     </div>
   );

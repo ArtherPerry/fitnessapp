@@ -23,6 +23,7 @@ export default function Preview() {
   const sets = day.items.reduce((a, i) => a + i.sets, 0);
   const minutes = Math.round(day.items.reduce((a, it) => a + (it.seconds ? it.sets * it.seconds + (it.sets - 1) * day.rest : it.sets * (40 + day.rest)), 0) / 60);
   const equip = [...new Set(day.items.map((i) => exs.get(i.exerciseId)?.equipment).filter((e): e is string => !!e && e !== 'none'))].map((e) => EQ[e] ?? e);
+  const newCount = new Set(day.items.filter((i) => !i.seconds && !seen?.has(i.exerciseId)).map((i) => i.exerciseId)).size;
 
   return (
     <div className="shell" style={{ minHeight: '100dvh' }}>
@@ -33,6 +34,7 @@ export default function Preview() {
         <h1 className="h1" style={{ fontSize: 32 }}>{t('day')} {day.dayNo} · {day.name[settings.lang]}</h1>
         <p style={{ margin: '8px 0 0', fontSize: 15 }}>{t('aboutMin', { n: minutes })} · {sets} {t('sets')} · {t('restBetween', { n: day.rest })}</p>
         {equip.length > 0 && <p className="small muted" style={{ margin: '4px 0 0' }}>{t('bring')}: {equip.join(', ')}</p>}
+        {newCount > 0 && <p className="small" style={{ margin: '4px 0 0', fontWeight: 600 }}>{t('newExercisesIntro', { n: newCount })}</p>}
       </div>
       <PreviewList items={day.items} seen={seen} exs={exs} lang={settings.lang} t={t} />
       <div style={{ position: 'fixed', bottom: 0, left: '50%', transform: 'translateX(-50%)', width: 'min(480px,100%)', background: '#fff', borderTop: '1px solid var(--line)', padding: '12px 20px max(20px, env(safe-area-inset-bottom))' }}>
@@ -78,8 +80,7 @@ function PreviewItemRow({ it, n, seen, exs, lang, t }: {
       <Link to={`/guide/${it.exerciseId}`} className="li">
         <Thumb ex={ex} n={n} size={46} />
         <span className="grow">
-          <span className="name">{exName(ex, lang, it.exerciseId)}</span>
-          {isNew && <span className="tiny accent" style={{ fontWeight: 600 }}>{t('newGuide')}</span>}
+          <span className="name">{exName(ex, lang, it.exerciseId)}{isNew && <span className="tag-new">{t('new')}</span>}</span>
         </span>
         <span className="rx">{fmtItem(it)}</span>
       </Link>

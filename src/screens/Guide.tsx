@@ -65,6 +65,7 @@ export default function Guide() {
       ) : own ? (
         <div className="media"><img src={own} alt="" style={{ width: '100%', maxHeight: 360, objectFit: 'contain' }} /></div>
       ) : null}
+      {ex.imageNote && <p className="pad small muted" style={{ margin: 0, paddingTop: 8, paddingBottom: 0 }}>{ex.imageNote}</p>}
 
       <div className="pad" style={{ paddingTop: 20, paddingBottom: 120 }}>
         {lang === 'my' && <p className="note-box small" style={{ margin: '0 0 16px' }}>{t('guideMyNote')}</p>}

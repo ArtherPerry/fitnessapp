@@ -373,14 +373,16 @@ export default function Player() {
 
       {panel === 'how' && (
         <Sheet onClose={() => setPanel(null)} label={t('howTo')}>
-          <h2 className="h2" style={{ marginBottom: 8 }}>{t('doIt')}</h2>
+          <h2 className="h2" style={{ marginBottom: ex.imageNote ? 2 : 8 }}>{t('doIt')}</h2>
+          {ex.imageNote && <p className="small muted" style={{ margin: '0 0 10px' }}>{ex.imageNote}</p>}
           <ol style={{ margin: 0, paddingLeft: 20, display: 'grid', gap: 6 }}>{ex.steps.map((x, k) => <li key={k}>{x}</li>)}</ol>
           <Link to={`/guide/${ex.id}`} className="btn outline" style={{ marginTop: 16 }}>{t('howTo')} →</Link>
         </Sheet>
       )}
       {panel === 'firstGuide' && (
         <Sheet onClose={() => setPanel(null)} label={exName(ex, lang)}>
-          <h2 className="h2" style={{ marginBottom: 8 }}>{exName(ex, lang)}</h2>
+          <h2 className="h2" style={{ marginBottom: ex.imageNote ? 2 : 8 }}>{exName(ex, lang)}</h2>
+          {ex.imageNote && <p className="small muted" style={{ margin: '0 0 10px' }}>{ex.imageNote}</p>}
           <ol style={{ margin: 0, paddingLeft: 20, display: 'grid', gap: 6 }}>{ex.steps.map((x, k) => <li key={k}>{x}</li>)}</ol>
           <button className="btn" style={{ marginTop: 16 }} onClick={() => setPanel(null)}>{t('gotItStart')}</button>
         </Sheet>

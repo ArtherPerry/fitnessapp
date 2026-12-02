@@ -368,7 +368,16 @@
   "kind": "reps",
   "easier": "russian-twist",
   "harder": null,
-  "images": [],
+  "images": [
+   {
+    "pose": "start",
+    "src": "ex/wood-chop-start.webp"
+   },
+   {
+    "pose": "peak",
+    "src": "ex/wood-chop-peak.webp"
+   }
+  ],
   "source": "firstrep",
   "summary": "Rotating pull from high to low across the body, done on a cable machine.",
   "steps": [
@@ -397,7 +406,16 @@
   "kind": "reps",
   "easier": "russian-twist",
   "harder": null,
-  "images": [],
+  "images": [
+   {
+    "pose": "start",
+    "src": "ex/reverse-wood-chop-start.webp"
+   },
+   {
+    "pose": "peak",
+    "src": "ex/reverse-wood-chop-peak.webp"
+   }
+  ],
   "source": "firstrep",
   "summary": "The wood chop in reverse: pull from low to high across the body.",
   "steps": [
@@ -426,7 +444,16 @@
   "kind": "reps",
   "easier": "russian-twist",
   "harder": null,
-  "images": [],
+  "images": [
+   {
+    "pose": "start",
+    "src": "ex/hay-bailer-start.webp"
+   },
+   {
+    "pose": "peak",
+    "src": "ex/hay-bailer-peak.webp"
+   }
+  ],
   "source": "firstrep",
   "summary": "Lifting and turning a dumbbell from one hip to the opposite shoulder, like tossing hay.",
   "steps": [
@@ -444,7 +471,8 @@
   ],
   "muscles2": [],
   "group": "core",
-  "level": "beginner"
+  "level": "beginner",
+  "imageNote": "Picture shows the cable version. Same movement, holding one dumbbell with both hands."
  },
  {
   "id": "chest-press-machine",
@@ -546,7 +574,16 @@
   "kind": "reps",
   "easier": "shoulder-press",
   "harder": null,
-  "images": [],
+  "images": [
+   {
+    "pose": "start",
+    "src": "ex/shoulder-press-bb-start.webp"
+   },
+   {
+    "pose": "peak",
+    "src": "ex/shoulder-press-bb-peak.webp"
+   }
+  ],
   "source": "firstrep",
   "summary": "Pressing a barbell from your shoulders to above your head.",
   "steps": [
@@ -563,7 +600,8 @@
   ],
   "muscles2": [],
   "group": "shoulders",
-  "level": "beginner"
+  "level": "beginner",
+  "imageNote": "Press with your arms only. Keep your legs still."
  },
  {
   "id": "arnold-press-machine",
@@ -575,7 +613,16 @@
   "kind": "reps",
   "easier": "shoulder-press",
   "harder": null,
-  "images": [],
+  "images": [
+   {
+    "pose": "start",
+    "src": "ex/arnold-press-machine-start.webp"
+   },
+   {
+    "pose": "peak",
+    "src": "ex/arnold-press-machine-peak.webp"
+   }
+  ],
   "source": "firstrep",
   "summary": "A seated shoulder press on a machine with a turning grip.",
   "steps": [
@@ -592,7 +639,8 @@
   ],
   "muscles2": [],
   "group": "shoulders",
-  "level": "beginner"
+  "level": "beginner",
+  "imageNote": "Picture shows a similar shoulder press machine."
  },
  {
   "id": "lat-pulldown-close",
@@ -1042,7 +1090,16 @@
   "kind": "reps",
   "easier": "chest-press-machine",
   "harder": null,
-  "images": [],
+  "images": [
+   {
+    "pose": "start",
+    "src": "ex/incline-press-machine-start.webp"
+   },
+   {
+    "pose": "peak",
+    "src": "ex/incline-press-machine-peak.webp"
+   }
+  ],
   "source": "firstrep",
   "summary": "A chest press on a machine angled upward, working the upper chest.",
   "steps": [
@@ -1060,7 +1117,8 @@
   ],
   "muscles2": [],
   "group": "chest",
-  "level": "beginner"
+  "level": "beginner",
+  "imageNote": "Picture shows the same angle with dumbbells. On the machine you push the handles."
  },
  {
   "id": "crunch-leg-raise",
@@ -1250,7 +1308,12 @@
   "kind": "time",
   "easier": "march",
   "harder": null,
-  "images": [],
+  "images": [
+   {
+    "pose": "main",
+    "src": "ex/high-knee-clap-main.webp"
+   }
+  ],
   "source": "firstrep",
   "summary": "High knees with a hand clap under each lifted knee.",
   "steps": [
@@ -1267,7 +1330,8 @@
   ],
   "muscles2": [],
   "group": "cardio",
-  "level": "beginner"
+  "level": "beginner",
+  "imageNote": "Clap your hands under each knee as it comes up."
  },
  {
   "id": "step-up",
@@ -1374,7 +1438,16 @@
   "kind": "time",
   "easier": "box-squat",
   "harder": null,
-  "images": [],
+  "images": [
+   {
+    "pose": "start",
+    "src": "ex/squat-pick-up-start.webp"
+   },
+   {
+    "pose": "peak",
+    "src": "ex/squat-pick-up-peak.webp"
+   }
+  ],
   "source": "firstrep",
   "summary": "Squat down to touch the floor, then stand and reach up.",
   "steps": [
@@ -1391,7 +1464,8 @@
   ],
   "muscles2": [],
   "group": "cardio",
-  "level": "beginner"
+  "level": "beginner",
+  "imageNote": "Go down until your hands touch the floor, then stand and reach up."
  },
  {
   "id": "mountain-climbers",
@@ -2938,7 +3012,12 @@
   "kind": "time",
   "easier": null,
   "harder": "high-knees",
-  "images": [],
+  "images": [
+   {
+    "pose": "main",
+    "src": "ex/march-main.webp"
+   }
+  ],
   "source": "firstrep",
   "summary": "Marching on the spot: the gentlest way to raise your heart rate.",
   "steps": [
@@ -2954,7 +3033,8 @@
   ],
   "muscles2": [],
   "group": "cardio",
-  "level": "beginner"
+  "level": "beginner",
+  "imageNote": "Walk on the spot, lifting your knees."
  },
  {
   "id": "step-jack",
@@ -2966,7 +3046,16 @@
   "kind": "time",
   "easier": "march",
   "harder": "jumping-jack",
-  "images": [],
+  "images": [
+   {
+    "pose": "start",
+    "src": "ex/step-jack-start.webp"
+   },
+   {
+    "pose": "peak",
+    "src": "ex/step-jack-peak.webp"
+   }
+  ],
   "source": "firstrep",
   "summary": "A jumping jack without the jump: easy on knees and joints.",
   "steps": [
@@ -2983,7 +3072,8 @@
   ],
   "muscles2": [],
   "group": "cardio",
-  "level": "beginner"
+  "level": "beginner",
+  "imageNote": "Step one foot out instead of jumping."
  },
  {
   "id": "elliptical",

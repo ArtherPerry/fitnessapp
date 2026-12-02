@@ -2,8 +2,8 @@
 
 ## 1. Exercise library
 - Source of truth: the `E` list (and `OWN` steps) in `scripts/build-exercises.py`.
-- Generated output: `src/data/exercises.json` (73 exercises) and `public/ex/*.webp` (115 pictures). **Never edit these by hand.**
-- Each exercise: `id` (kebab-case, stable forever: logs refer to it), `name {en,my}`, `equipment` (none, dumbbell, barbell, kettlebell, machine, cable, box, mat), `kind` (reps|time), `easier`/`harder` ids, `images` [{pose: start|peak|main, src}], `summary`, `steps[]`, `tips[]`, `muscles[]`, `muscles2[]`, `group` (legs, chest, back, shoulders, arms, core, cardio, full), `level`, `source` (repdb|firstrep).
+- Generated output: `src/data/exercises.json` (73 exercises) and `public/ex/*.webp` (133 pictures). **Never edit these by hand.**
+- Each exercise: `id` (kebab-case, stable forever: logs refer to it), `name {en,my}`, `equipment` (none, dumbbell, barbell, kettlebell, machine, cable, box, mat), `kind` (reps|time), `easier`/`harder` ids, `images` [{pose: start|peak|main, src}], `imageNote?` (caveat for a stand-in picture, e.g. "Picture shows the cable version" — §2), `summary`, `steps[]`, `tips[]`, `muscles[]`, `muscles2[]`, `group` (legs, chest, back, shoulders, arms, core, cardio, full), `level`, `source` (repdb|firstrep).
 
 ### Regenerate
 ```bash
@@ -22,10 +22,13 @@ The script asserts every `easier`/`harder` id exists.
 ## 2. Pictures
 - RepDB free tier "flat" style: light-blue ground (`#d9f3fc`), start and end poses (`-start`, `-peak`) or one `-main`.
 - Licence: free for personal and commercial in-app use with the visible credit **"Exercise data by RepDB (repdb.co)"** (Settings and each guide). Don't redistribute the pictures as a dataset. RepDB states AI tools were used in their production.
-- **Missing (10):** wood-chop, reverse-wood-chop, hay-bailer, shoulder-press-bb, arnold-press-machine, incline-press-machine, high-knee-clap, squat-pick-up, march, step-jack. Options, best first:
-  1. Photos at the gym (front + side, start + end), square, 1080 px, plain wall. Export webp ~30 KB, name `<appId>-start.webp` / `-peak.webp`, put in `scripts/own-images/`, and extend the script to copy them.
-  2. The user's own photo via the Guide (stored on the phone only, `media` table).
-  3. Short clips (M3): 6–10 s loop, mp4/webm ≤ 600 KB, muted.
+- **Missing (10) — resolved.** None of these had an exact RepDB entry. The `PICTURE` map in `scripts/build-exercises.py` gives each a stand-in picture and, where the setup shown differs from the real move, an `imageNote` — shown in small muted text directly under the picture in Guide, the Player "How to" sheet, and the auto-opened first-time guide (never in thumbnails):
+  - **A similar RepDB movement** (same art style; `imageNote` explains the difference): `shoulder-press-bb` → `push-press`, `arnold-press-machine` → `machine-shoulder-press`, `incline-press-machine` → `incline-db-press`, `high-knee-clap` → `high-knees`, `squat-pick-up` → `bodyweight-squat`, `march` → `walking`, `step-jack` → `jumping-jacks`.
+  - **free-exercise-db photos** ([github.com/yuhonas/free-exercise-db](https://github.com/yuhonas/free-exercise-db), Unlicense/public domain — no credit required, stored in `scripts/own-images/`): `wood-chop` (`cable-wood-chop`, no note needed), `reverse-wood-chop` (`cable-lift`, no note needed), `hay-bailer` (`cable-lift`, with a note that the picture is the cable version of the real dumbbell move).
+  - **Still an option any time:** replace any of the ten with a real gym photo — same process as below; once an own photo exists for an id, drop its `PICTURE` entry (and `imageNote`, if any) from the script.
+- To add your own gym photos (for any exercise, not just the ten above): front + side, start + end, square, 1080 px, plain wall. Export webp ~30 KB, name `<appId>-start.webp` / `-peak.webp`, put in `scripts/own-images/`, and add a `PICTURE` entry `('own', '<file stem>', note_or_None)` (or extend the script directly for a one-off).
+- The user's own photo via the Guide (stored on the phone only, `media` table) always takes priority over any of the above, once added.
+- Short clips (M3): 6–10 s loop, mp4/webm ≤ 600 KB, muted.
 
 ## 3. Gym template (`src/data/template.ts`)
 From the gym's workout sheet (24 Nov 2026, 10 weeks, coach + guardian trainer listed on paper):

@@ -88,6 +88,24 @@ E = [
     ('rowing-machine', 'Rowing machine', 'လှေလှော်စက်', 'rowing-machine', 'machine', 'time', None, None),
 ]
 
+# Pictures for exercises with no exact dataset entry. Shown with a note so nobody copies the wrong setup.
+#   ('repdb', <repdb id>, note) - a similar RepDB movement, same drawing style
+#   ('own', <file stem in scripts/own-images>, note) - photos; *-start.webp / *-peak.webp
+# The wood chop photos are from free-exercise-db (github.com/yuhonas/free-exercise-db, Unlicense / public domain).
+OWN_IMG = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'own-images')
+PICTURE = {
+    'wood-chop': ('own', 'cable-wood-chop', None),
+    'reverse-wood-chop': ('own', 'cable-lift', None),
+    'hay-bailer': ('own', 'cable-lift', 'Picture shows the cable version. Same movement, holding one dumbbell with both hands.'),
+    'shoulder-press-bb': ('repdb', 'push-press', 'Press with your arms only. Keep your legs still.'),
+    'arnold-press-machine': ('repdb', 'machine-shoulder-press', 'Picture shows a similar shoulder press machine.'),
+    'incline-press-machine': ('repdb', 'incline-db-press', 'Picture shows the same angle with dumbbells. On the machine you push the handles.'),
+    'high-knee-clap': ('repdb', 'high-knees', 'Clap your hands under each knee as it comes up.'),
+    'squat-pick-up': ('repdb', 'bodyweight-squat', 'Go down until your hands touch the floor, then stand and reach up.'),
+    'march': ('repdb', 'walking', 'Walk on the spot, lifting your knees.'),
+    'step-jack': ('repdb', 'jumping-jacks', 'Step one foot out instead of jumping.'),
+}
+
 # Steps for exercises with no dataset entry (written for FirstRep)
 OWN = {
     'wood-chop': ('Rotating pull from high to low across the body, done on a cable machine.', ['Set the cable pulley high. Stand side-on with feet wider than shoulders.', 'Hold the handle with both hands above your shoulder, arms long.', 'Turn your hips and stomach to pull the handle down and across to the opposite knee.', 'Pivot your back foot as you turn. Keep your arms fairly straight.', 'Return slowly to the start. Finish all reps, then switch sides.'], ['core', 'obliques'], 'core'),
@@ -129,6 +147,20 @@ def main():
             s, steps, muscles, group = OWN[app_id]
             item.update({'summary': s, 'steps': steps, 'tips': [], 'muscles': muscles, 'muscles2': [],
                          'group': group, 'level': 'beginner', 'source': 'firstrep'})
+            if app_id in PICTURE:
+                kind_, ref, note = PICTURE[app_id]
+                if kind_ == 'repdb':
+                    files = {k: os.path.join(SRC, v) for k, v in ex[ref]['images']['flat'].items()}
+                else:
+                    files = {k: os.path.join(OWN_IMG, f'{ref}-{k}.webp') for k in ('start', 'peak')}
+                for key in ('start', 'peak', 'main'):
+                    if key in files and os.path.exists(files[key]):
+                        dest = f'{app_id}-{key}.webp'
+                        shutil.copy(files[key], os.path.join(OUT_IMG, dest))
+                        item['images'].append({'pose': key, 'src': f'ex/{dest}'})
+                assert item['images'], app_id
+                if note:
+                    item['imageNote'] = note
         out.append(item)
     ids = {i['id'] for i in out}
     for i in out:

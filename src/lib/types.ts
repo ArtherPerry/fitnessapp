@@ -9,6 +9,9 @@ export type Exercise = {
   easier: string | null;
   harder: string | null;
   images: { pose: 'start' | 'peak' | 'main'; src: string }[];
+  /** A stand-in picture's caveat (e.g. "Picture shows the cable version") — shown under the Demo
+   * picture in Guide/Player, never in thumbnails (CONTENT §2). */
+  imageNote?: string;
   summary: string;
   steps: string[];
   tips: string[];

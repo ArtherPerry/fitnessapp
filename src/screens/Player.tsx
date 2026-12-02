@@ -49,23 +49,30 @@ export default function Player() {
     return () => toastClearance(null);
   }, []);
 
-  // Set saved toast with a 10 s Undo — covers manual logging, manual timed-done, and the clock's
-  // automatic timer completion, since all three set lastLogId the same way (WORKOUT_ENGINE §5).
-  // Not once the workout is done — the reducer ignores UNDO there, so the action would be dead.
-  // Not for warm-up/cool-down either (M1.8 #3) — those aren't "sets" to the user, and Undo there
-  // would just be confusing.
+  // Undo toast, only on the rest screen — covers manual logging, manual timed-done, and the
+  // clock's automatic timer completion, since all three set lastLogId the same way (WORKOUT_ENGINE
+  // §5). Not for warm-up/cool-down (M1.8 #3) — those aren't "sets" to the user. Not shown at all
+  // if the log skipped straight to review/done with no rest screen to show it on (M1.9 #2).
   useEffect(() => {
-    if (!workout.state?.lastLogId || !workout.state.lastLog || workout.state.phase === 'done') return;
+    if (!workout.state?.lastLogId || !workout.state.lastLog || workout.state.phase !== 'rest') return;
     const kind = blockKindOf(workout.state, workout.state.lastLog.blockId);
     if (kind === 'warmup' || kind === 'cooldown') return;
     toastAction(t('setSaved', { n: workout.state.lastLog.task.round + 1 }), { label: t('undo'), onClick: () => void workout.undo() });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [workout.state?.lastLogId]);
+  }, [workout.state?.lastLogId, workout.state?.phase]);
 
-  // The summary can follow a FINISH_CONFIRM with an Undo toast still up from an earlier log — clear it.
+  // Dropped for good (not just hidden) once the next task starts — including a finish straight to
+  // review/done — since the toast's "undo" would no longer have anything current to act on (M1.9 #2).
   useEffect(() => {
-    if (workout.state?.phase === 'done') dismissToast();
+    if (workout.state?.phase !== 'rest') dismissToast();
   }, [workout.state?.phase]);
+
+  // Dropped for good if a sheet opens while resting (only the top-bar menu is reachable there) —
+  // never queued to reappear once that sheet closes, unlike the general M1.8 #3 mechanism, since
+  // by then it may no longer refer to "the set just saved" (M1.9 #2).
+  useEffect(() => {
+    if (workout.state?.phase === 'rest' && panel !== null) dismissToast();
+  }, [panel]);
 
   const guideIds = useLiveQuery(async () => new Set(await seenGuideIds()), []);
   // Auto-open the exercise guide before a never-logged exercise's first set (M1.9 #1) — not

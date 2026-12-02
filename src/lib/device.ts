@@ -75,6 +75,17 @@ if (typeof document !== 'undefined') {
   });
 }
 
+/** Ask the browser not to evict our IndexedDB data under storage pressure — best-effort, not
+ * supported everywhere. Call once, right after onboarding (ROADMAP M1.10 #1). */
+export async function requestPersistentStorage(): Promise<boolean> {
+  try { return (await navigator.storage?.persist?.()) ?? false; } catch { return false; }
+}
+/** Whether storage is currently persisted — re-checked live on Settings, since the browser can
+ * grant it later (or the app can be reinstalled) without another `persist()` call. */
+export async function isStoragePersisted(): Promise<boolean> {
+  try { return (await navigator.storage?.persisted?.()) ?? false; } catch { return false; }
+}
+
 export function download(name: string, text: string) {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));

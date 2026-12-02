@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useApp } from '../lib/app';
 import { ensureProgram, save, todayKey, uid, updateSettings } from '../lib/db';
 import { fromDisplayWeight } from '../lib/coach';
+import { requestPersistentStorage } from '../lib/device';
 import { DEFAULT_TARGETS, MEALS } from '../data/template';
 import type { Checkin, FoodPlan } from '../lib/types';
 import { Icon } from '../components/ui';
@@ -25,6 +26,7 @@ export default function Onboarding() {
       } as Checkin);
     }
     await updateSettings({ onboarded: true, readiness: ans, food });
+    void requestPersistentStorage();
   };
 
   return (

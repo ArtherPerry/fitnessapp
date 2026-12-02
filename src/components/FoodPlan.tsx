@@ -12,25 +12,33 @@ const TARGET_LABELS: Record<(typeof TARGET_KEYS)[number], Key> = {
 };
 
 /** The three-choice food plan setup, reused by Onboarding, the Food tab's empty state, and the
- * Settings/Food edit sheet (ROADMAP M1.8) — nothing food-related shows until one is picked. */
-export function FoodPlanEditor({ offLabel, onSave, onOff }: {
+ * Settings/Food edit sheet (ROADMAP M1.8) — nothing food-related shows until one is picked.
+ * `current` marks the already-chosen plan with a check, prefills a custom edit with its saved
+ * values instead of fresh defaults, and hides "Turn off" when already off; `showIntro` is false
+ * where the caller already has its own description, so it isn't shown twice (ROADMAP M1.9 #4). */
+export function FoodPlanEditor({ current, showIntro = true, offLabel, onSave, onOff }: {
+  current: FoodPlan;
+  showIntro?: boolean;
   offLabel: string;
   onSave: (plan: FoodPlan) => void;
   onOff: () => void;
 }) {
   const { t } = useApp();
   const [custom, setCustom] = useState(false);
-  const [targets, setTargets] = useState<FoodTargets>({ ...DEFAULT_TARGETS });
-  // Defaults to a generic 30/40/10/20 split of the targets, not the gym's own meal numbers —
-  // those only fit its specific plan (ROADMAP M1.9 #3). Freely editable from here.
-  const [meals, setMeals] = useState<Meal[]>(splitMeals(MEALS, DEFAULT_TARGETS.kcal, DEFAULT_TARGETS.protein));
+  const [targets, setTargets] = useState<FoodTargets>({ ...current.targets });
+  // Editing an already-custom plan starts from its saved values; otherwise a generic 30/40/10/20
+  // split of the targets, not the gym's own meal numbers — those only fit its specific plan
+  // (ROADMAP M1.9 #3). Freely editable from here either way.
+  const [meals, setMeals] = useState<Meal[]>(
+    current.mode === 'custom' ? current.meals.map((m) => ({ ...m })) : splitMeals(MEALS, current.targets.kcal, current.targets.protein),
+  );
   const updateMeal = (i: number, patch: Partial<Meal>) => setMeals(meals.map((m, j) => (j === i ? { ...m, ...patch } : m)));
   const num = (s: string) => Math.max(0, parseInt(s) || 0);
 
   if (!custom) {
     return (
       <div style={{ display: 'grid', gap: 2 }}>
-        <p className="small muted" style={{ margin: '0 0 8px' }}>{t('foodPlanIntro')}</p>
+        {showIntro && <p className="small muted" style={{ margin: '0 0 8px' }}>{t('foodPlanIntro')}</p>}
         <button className="li" onClick={() => onSave({ mode: 'gym', targets: { ...DEFAULT_TARGETS }, meals: MEALS.map((m) => ({ ...m })) })}>
           <span className="grow">
             <span className="name" style={{ display: 'block' }}>{t('useGymPlan')}</span>
@@ -38,14 +46,16 @@ export function FoodPlanEditor({ offLabel, onSave, onOff }: {
               {DEFAULT_TARGETS.kcal} {t('kcal')} · {DEFAULT_TARGETS.protein} g {t('protein')} · {DEFAULT_TARGETS.carbs} g {t('carbs')} · {DEFAULT_TARGETS.fat} g {t('fat')} · {DEFAULT_TARGETS.waterGlasses} {t('glassesShort')}
             </span>
           </span>
-          <Icon name="fwd" />
+          <Icon name={current.mode === 'gym' ? 'check' : 'fwd'} />
         </button>
         <button className="li" onClick={() => setCustom(true)}>
-          <span className="grow name">{t('setMyOwn')}</span><Icon name="fwd" />
+          <span className="grow name">{t('setMyOwn')}</span><Icon name={current.mode === 'custom' ? 'check' : 'fwd'} />
         </button>
-        <button className="li" onClick={onOff}>
-          <span className="grow name">{offLabel}</span><Icon name="fwd" />
-        </button>
+        {current.mode !== 'off' && (
+          <button className="li" onClick={onOff}>
+            <span className="grow name">{offLabel}</span><Icon name="fwd" />
+          </button>
+        )}
       </div>
     );
   }
@@ -78,12 +88,12 @@ export function FoodPlanEditor({ offLabel, onSave, onOff }: {
   );
 }
 
-export function FoodPlanSheet({ onClose, onSave, onOff }: { onClose: () => void; onSave: (plan: FoodPlan) => void; onOff: () => void }) {
+export function FoodPlanSheet({ current, onClose, onSave, onOff }: { current: FoodPlan; onClose: () => void; onSave: (plan: FoodPlan) => void; onOff: () => void }) {
   const { t } = useApp();
   return (
     <Sheet onClose={onClose} label={t('foodPlanTitle')}>
       <h2 className="h2" style={{ marginBottom: 12 }}>{t('foodPlanTitle')}</h2>
-      <FoodPlanEditor offLabel={t('turnOff')}
+      <FoodPlanEditor current={current} offLabel={t('turnOff')}
         onSave={(plan) => { onSave(plan); onClose(); }}
         onOff={() => { onOff(); onClose(); }} />
     </Sheet>

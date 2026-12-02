@@ -31,7 +31,7 @@ export default function Food() {
         <div className="pad" style={{ paddingTop: 20 }}>
           <h2 className="h2" style={{ marginBottom: 4 }}>{t('foodPlanOffTitle')}</h2>
           <p className="muted" style={{ margin: '0 0 16px' }}>{t('foodPlanOffText')}</p>
-          <FoodPlanEditor offLabel={t('turnOff')} onSave={savePlan} onOff={() => savePlan({ mode: 'off', targets: tg, meals })} />
+          <FoodPlanEditor current={settings.food} showIntro={false} offLabel={t('turnOff')} onSave={savePlan} onOff={() => savePlan({ mode: 'off', targets: tg, meals })} />
         </div>
       </div>
     );
@@ -99,7 +99,7 @@ export default function Food() {
         </>
       )}
 
-      {editing && <FoodPlanSheet onClose={() => setEditing(false)} onSave={savePlan} onOff={() => savePlan({ mode: 'off', targets: tg, meals })} />}
+      {editing && <FoodPlanSheet current={settings.food} onClose={() => setEditing(false)} onSave={savePlan} onOff={() => savePlan({ mode: 'off', targets: tg, meals })} />}
     </div>
   );
 }

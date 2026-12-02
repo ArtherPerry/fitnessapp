@@ -95,7 +95,7 @@ export default function Settings() {
       </div>
       {wipe && <Confirm text={t('resetAllQ')} yes={t('del')} no={t('cancel')} onNo={() => setWipe(false)}
         onYes={async () => { await db.delete(); location.hash = '#/'; location.reload(); }} />}
-      {foodOpen && <FoodPlanSheet onClose={() => setFoodOpen(false)} onSave={saveFoodPlan} onOff={() => saveFoodPlan({ mode: 'off', targets: settings.food.targets, meals: settings.food.meals })} />}
+      {foodOpen && <FoodPlanSheet current={settings.food} onClose={() => setFoodOpen(false)} onSave={saveFoodPlan} onOff={() => saveFoodPlan({ mode: 'off', targets: settings.food.targets, meals: settings.food.meals })} />}
       {measuring && <CheckinSheet onClose={() => setMeasuring(false)} last={lastCheckin} />}
     </div>
   );

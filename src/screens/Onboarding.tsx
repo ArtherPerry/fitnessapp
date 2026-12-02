@@ -95,7 +95,7 @@ export default function Onboarding() {
         <div className="pad" style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
           <h1 className="h1" style={{ fontSize: 32, marginTop: 8 }}>{t('foodPlanTitle')}</h1>
           <div style={{ marginTop: 16 }}>
-            <FoodPlanEditor offLabel={t('notNow')}
+            <FoodPlanEditor current={settings.food} offLabel={t('notNow')}
               onSave={(food) => void finish(food)}
               onOff={() => void finish({ mode: 'off', targets: { ...DEFAULT_TARGETS }, meals: MEALS.map((meal) => ({ ...meal })) })} />
           </div>

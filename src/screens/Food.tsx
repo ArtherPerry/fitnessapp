@@ -84,7 +84,7 @@ export default function Food() {
             <span className="small">{m.kcal} {t('kcal')}{m.protein ? ` · ${m.protein} g` : ''}</span>
           </div>
         ))}
-        <p className="small muted" style={{ margin: '8px 0 0' }}>{t('lateTip')}</p>
+        {showPortionChecklist(mode) && <p className="small muted" style={{ margin: '8px 0 0' }}>{t('lateTip')}</p>}
       </section>
 
       {showPortionChecklist(mode) && (

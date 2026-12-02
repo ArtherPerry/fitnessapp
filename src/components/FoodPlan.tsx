@@ -1,11 +1,15 @@
 import { useState } from 'react';
 import { useApp } from '../lib/app';
+import { splitMeals } from '../lib/coach';
 import { DEFAULT_TARGETS, MEALS } from '../data/template';
 import type { FoodPlan, FoodTargets, Meal } from '../lib/types';
 import type { Key } from '../lib/i18n';
 import { Icon, Sheet } from './ui';
 
 const TARGET_KEYS = ['kcal', 'protein', 'carbs', 'fat', 'waterGlasses'] as const;
+const TARGET_LABELS: Record<(typeof TARGET_KEYS)[number], Key> = {
+  kcal: 'kcalLabel', protein: 'proteinLabel', carbs: 'carbsLabel', fat: 'fatLabel', waterGlasses: 'glasses',
+};
 
 /** The three-choice food plan setup, reused by Onboarding, the Food tab's empty state, and the
  * Settings/Food edit sheet (ROADMAP M1.8) — nothing food-related shows until one is picked. */
@@ -17,7 +21,11 @@ export function FoodPlanEditor({ offLabel, onSave, onOff }: {
   const { t } = useApp();
   const [custom, setCustom] = useState(false);
   const [targets, setTargets] = useState<FoodTargets>({ ...DEFAULT_TARGETS });
-  const [meals, setMeals] = useState<Meal[]>(MEALS.map((m) => ({ ...m })));
+  // Defaults to a generic 30/40/10/20 split of the targets, not the gym's own meal numbers —
+  // those only fit its specific plan (ROADMAP M1.9 #3). Freely editable from here.
+  const [meals, setMeals] = useState<Meal[]>(splitMeals(MEALS, DEFAULT_TARGETS.kcal, DEFAULT_TARGETS.protein));
+  const updateMeal = (i: number, patch: Partial<Meal>) => setMeals(meals.map((m, j) => (j === i ? { ...m, ...patch } : m)));
+  const num = (s: string) => Math.max(0, parseInt(s) || 0);
 
   if (!custom) {
     return (
@@ -45,14 +53,25 @@ export function FoodPlanEditor({ offLabel, onSave, onOff }: {
   return (
     <div style={{ display: 'grid', gap: 0 }}>
       {TARGET_KEYS.map((k) => (
-        <label key={k} className="field">{k === 'waterGlasses' ? t('glasses') : t(k)}
-          <input inputMode="numeric" value={targets[k]} onChange={(e) => setTargets({ ...targets, [k]: Math.max(0, parseInt(e.target.value) || 0) })} />
+        <label key={k} className="field">{t(TARGET_LABELS[k])}
+          <input inputMode="numeric" value={targets[k]} onChange={(e) => setTargets({ ...targets, [k]: num(e.target.value) })} />
         </label>
       ))}
       {meals.map((meal, i) => (
-        <label key={meal.key} className="field">{t(meal.key as Key)}
-          <input type="time" value={meal.time} onChange={(e) => setMeals(meals.map((x, j) => (j === i ? { ...x, time: e.target.value } : x)))} />
-        </label>
+        <div key={meal.key} style={{ marginTop: i === 0 ? 8 : 16 }}>
+          <b style={{ fontSize: 15, display: 'block', marginBottom: 6 }}>{t(meal.key as Key)}</b>
+          <label className="field">{t('mealTime')}
+            <input type="time" value={meal.time} onChange={(e) => updateMeal(i, { time: e.target.value })} />
+          </label>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0 10px' }}>
+            <label className="field">{t('kcalLabel')}
+              <input inputMode="numeric" value={meal.kcal} onChange={(e) => updateMeal(i, { kcal: num(e.target.value) })} />
+            </label>
+            <label className="field">{t('proteinLabel')}
+              <input inputMode="numeric" value={meal.protein} onChange={(e) => updateMeal(i, { protein: num(e.target.value) })} />
+            </label>
+          </div>
+        </div>
       ))}
       <button className="btn" style={{ marginTop: 12 }} onClick={() => onSave({ mode: 'custom', targets, meals })}>{t('save')}</button>
     </div>

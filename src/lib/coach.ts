@@ -1,11 +1,24 @@
-import type { Checkin, FoodMode, Item, Rating, Session, SetLog } from './types';
+import type { Checkin, FoodMode, Item, Meal, Rating, Session, SetLog } from './types';
 
 /** Targets/water/meals only show once the user has actually chosen a plan (ROADMAP M1.8) — never
  * for `null` (not asked yet) or `off` (declined). */
 export const foodPlanActive = (mode: FoodMode): boolean => mode === 'gym' || mode === 'custom';
 
-/** The gym's specific portion checklist only makes sense for the gym's specific plan. */
+/** The gym's specific portion checklist (and its "Eat light after 7 pm"/Avoid notes) only make
+ * sense for the gym's specific plan — a custom plan has no such assumptions (ROADMAP M1.9 #3). */
 export const showPortionChecklist = (mode: FoodMode): boolean => mode === 'gym';
+
+/** Default per-meal kcal/protein for a brand-new custom plan: a generic 30/40/10/20 time-of-day
+ * split of the day's targets — not the gym's own meal numbers, which only fit its specific plan
+ * (ROADMAP M1.9 #3). Keeps each meal's key and time; the user can edit kcal/protein from here. */
+export const MEAL_SPLIT: Record<string, number> = { breakfast: 0.3, lunch: 0.4, snack: 0.1, dinner: 0.2 };
+export function splitMeals(baseMeals: readonly Meal[], kcal: number, protein: number): Meal[] {
+  return baseMeals.map((m) => ({
+    ...m,
+    kcal: Math.round(kcal * (MEAL_SPLIT[m.key] ?? 0)),
+    protein: Math.round(protein * (MEAL_SPLIT[m.key] ?? 0)),
+  }));
+}
 
 /** Which program day comes next: completed sessions cycle through the days; missed days shift, never double up. */
 export function nextDayIndex(doneSessions: number, dayCount: number) {

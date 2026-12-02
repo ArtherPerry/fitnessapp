@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { findLiveLog, firstWeightedSet, fmtItem, foodPlanActive, groupLogsByExercise, historyFor, manualWeightStep, measurementRows, nextDayIndex, programWeek, ratingButtonsReady, resolvedWeightKg, showPortionChecklist, suggestWeight, targetFor, toDisplayWeight, fromDisplayWeight } from './coach';
-import type { Checkin, Session, SetLog } from './types';
+import { findLiveLog, firstWeightedSet, fmtItem, foodPlanActive, groupLogsByExercise, historyFor, manualWeightStep, measurementRows, nextDayIndex, programWeek, ratingButtonsReady, resolvedWeightKg, showPortionChecklist, splitMeals, suggestWeight, targetFor, toDisplayWeight, fromDisplayWeight } from './coach';
+import type { Checkin, Meal, Session, SetLog } from './types';
 
 const log = (setNo: number, reps: number, weightKg: number, rating: SetLog['rating'], sessionId = 's1'): SetLog => ({
   id: `${sessionId}-${setNo}`, updatedAt: 1, sessionId, exerciseId: 'db-squat', setNo, reps, seconds: null, weightKg, rating,
@@ -121,6 +121,26 @@ describe('first weighted set (M1.8 #5)', () => {
     expect(resolvedWeightKg(5, true)).toBe(5);
     expect(resolvedWeightKg('', false)).toBeNull();
     expect(resolvedWeightKg(0, false)).toBe(0); // unweighted equipment (reps/time only) has no "0 kg" problem
+  });
+});
+
+describe('splitMeals (M1.9 #3)', () => {
+  const mealKeys = ['breakfast', 'lunch', 'snack', 'dinner'] as const;
+  const baseMeals: Meal[] = mealKeys.map((key, i) => ({ key, time: `0${i}:00`, kcal: 0, protein: 0 }));
+
+  it("defaults a custom plan's meals to the 30/40/10/20 split of the day's targets", () => {
+    const out = splitMeals(baseMeals, 2000, 100);
+    expect(out.map((m) => [m.key, m.kcal, m.protein])).toEqual([
+      ['breakfast', 600, 30],
+      ['lunch', 800, 40],
+      ['snack', 200, 10],
+      ['dinner', 400, 20],
+    ]);
+  });
+
+  it('keeps each meal key and time unchanged', () => {
+    const out = splitMeals(baseMeals, 1500, 124);
+    expect(out.map((m) => [m.key, m.time])).toEqual(baseMeals.map((m) => [m.key, m.time]));
   });
 });
 

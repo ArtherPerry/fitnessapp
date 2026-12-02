@@ -410,7 +410,8 @@ export default function Player() {
         </Sheet>
       )}
       {panel === 'busy' && (
-        <Sheet onClose={() => setPanel(null)} label={t('busy')}>
+        <Sheet onClose={() => setPanel(null)} label={t('busyTitle', { ex: exName(ex, lang) })}>
+          <h2 className="h2" style={{ marginBottom: 8 }}>{t('busyTitle', { ex: exName(ex, lang) })}</h2>
           {candidates.length > 0 ? (
             <>
               <button className="li" onClick={() => { workout.busy(); setPanel(null); }}>
@@ -427,6 +428,9 @@ export default function Player() {
           )}
           <button className="li" onClick={() => setPanel('swap')}>
             <span className="grow name">{t('useAnotherExercise')}</span><Icon name="fwd" />
+          </button>
+          <button className="li" onClick={() => setPanel(null)}>
+            <span className="grow name">{t('cancel')}</span>
           </button>
         </Sheet>
       )}

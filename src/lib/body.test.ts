@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { bmi, bmiCategory, bmr, bodyFatNavy, lossTarget, tdee, workoutKcal } from './body';
+import { bmi, bmiCategory, bmr, bodyFatNavy, lossTarget, suggestActivity, tdee, workoutKcal } from './body';
+import type { Session } from './types';
 
 describe('bmi', () => {
   it('computes kg / (m*m)', () => {
@@ -102,5 +103,50 @@ describe('bodyFatNavy', () => {
     expect(bodyFatNavy({ waistCm: 75, neckCm: 32, heightCm: 165, sex: 'female', hipsCm: null })).toBeNull();
     expect(bodyFatNavy({ waistCm: 75, neckCm: 32, heightCm: 165, sex: 'female', hipsCm: 98 })).not.toBeNull();
     expect(bodyFatNavy(male)).not.toBeNull();
+  });
+});
+
+describe('suggestActivity (ROADMAP M2.13 #2)', () => {
+  const DAY = 24 * 60 * 60 * 1000;
+  const now = Date.now();
+  const sessionsOnDistinctDays = (n: number, status: Session['status'] = 'done'): Session[] =>
+    Array.from({ length: n }, (_, i) => ({
+      id: `s${i}`, updatedAt: now, dayId: 'd1', startedAt: now - i * DAY, endedAt: now - i * DAY + 1000, status,
+    }));
+
+  it('is light with no sessions', () => {
+    expect(suggestActivity([], now)).toBe('light');
+  });
+
+  it('is light at ~2 days/week (8 over 28 days)', () => {
+    expect(suggestActivity(sessionsOnDistinctDays(8), now)).toBe('light');
+  });
+
+  it('is moderate at ~4 days/week (16 over 28 days)', () => {
+    expect(suggestActivity(sessionsOnDistinctDays(16), now)).toBe('moderate');
+  });
+
+  it('is active at ~6.5 days/week (26 over 28 days)', () => {
+    expect(suggestActivity(sessionsOnDistinctDays(26), now)).toBe('active');
+  });
+
+  it('ignores sessions older than 28 days', () => {
+    const old = Array.from({ length: 20 }, (_, i) => ({
+      id: `o${i}`, updatedAt: now, dayId: 'd1', startedAt: now - (29 + i) * DAY, endedAt: now - (29 + i) * DAY + 1000, status: 'done' as const,
+    }));
+    expect(suggestActivity(old, now)).toBe('light');
+  });
+
+  it('ignores non-done sessions', () => {
+    expect(suggestActivity(sessionsOnDistinctDays(16, 'partial'), now)).toBe('light');
+    expect(suggestActivity(sessionsOnDistinctDays(16, 'active'), now)).toBe('light');
+    expect(suggestActivity(sessionsOnDistinctDays(16, 'abandoned'), now)).toBe('light');
+  });
+
+  it('counts multiple sessions on the same day once', () => {
+    const sameDay = Array.from({ length: 10 }, (_, i) => ({
+      id: `d${i}`, updatedAt: now, dayId: 'd1', startedAt: now, endedAt: now + 1000, status: 'done' as const,
+    }));
+    expect(suggestActivity(sameDay, now)).toBe('light');
   });
 });

@@ -1,7 +1,9 @@
 import { useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
 import { useApp } from '../lib/app';
 import { cmToFtIn, ftInToCm } from '../lib/coach';
-import { updateSettings } from '../lib/db';
+import { alive, db, updateSettings } from '../lib/db';
+import { suggestActivity } from '../lib/body';
 import type { Settings } from '../lib/types';
 import { Sheet } from './ui';
 
@@ -21,6 +23,10 @@ export function ProfileSheet({ onClose }: { onClose: () => void }) {
   const [sex, setSex] = useState<Settings['sex']>(settings.sex);
   const [activity, setActivity] = useState<Settings['activity']>(settings.activity);
   const num = (s: string) => (s.trim() === '' || isNaN(Number(s)) ? null : Number(s));
+  // Suggests, never overrides — existing users keep whatever they already picked (ROADMAP M2.13
+  // #2); only shown when there's at least one done session in the last 28 days to go on.
+  const recentDone = useLiveQuery(async () => alive(await db.sessions.toArray()).filter((s) => s.status === 'done'), []);
+  const suggested = recentDone && recentDone.length > 0 ? suggestActivity(recentDone) : null;
 
   const submit = async () => {
     const heightFromFtIn = heightFt.trim() || heightIn.trim() ? ftInToCm(num(heightFt) ?? 0, num(heightIn) ?? 0) : null;
@@ -57,6 +63,11 @@ export function ProfileSheet({ onClose }: { onClose: () => void }) {
         <div className="seg" style={{ width: '100%' }}>
           {ACTIVITIES.map((v) => <button key={v} style={{ flex: 1 }} aria-pressed={activity === v} onClick={() => setActivity(v)}>{t(ACTIVITY_LABEL[v])}</button>)}
         </div>
+        {suggested && suggested !== activity && (
+          <p className="small muted" style={{ margin: '8px 0 0' }}>
+            {t('basedOnWorkouts', { a: t(ACTIVITY_LABEL[suggested]) })} · <button className="link" style={{ padding: 0 }} onClick={() => setActivity(suggested)}>{t('useThis')}</button>
+          </p>
+        )}
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
         <button className="btn outline" onClick={onClose}>{t('cancel')}</button>

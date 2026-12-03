@@ -2,6 +2,8 @@
  * missing. Nothing here guesses a default for a missing height/age/sex/activity; the screen is
  * responsible for showing "add your profile" instead of a number when that happens. */
 
+import type { Session } from './types';
+
 export type Sex = 'male' | 'female';
 export type Activity = 'light' | 'moderate' | 'active';
 export type BmiCategory = 'under' | 'normal' | 'overweight' | 'obese';
@@ -30,7 +32,25 @@ export function bmr(kg: number | null, cm: number | null, age: number | null, se
   return sex === 'male' ? base + 5 : base - 161;
 }
 
+/** Light = 1.375 (exercise 1–3 days/week), moderate = 1.55 (3–5 days/week), active = 1.725 (6–7
+ * days/week) (ROADMAP M2.13 #2). */
 const ACTIVITY_FACTOR: Record<Activity, number> = { light: 1.375, moderate: 1.55, active: 1.725 };
+
+/** Average days/week with a *done* session over the last 28 days (4 weeks), bucketed to an
+ * Activity. Multiple sessions on the same day count once. Never overrides an existing choice —
+ * callers only use this to suggest, not to silently change `settings.activity`. */
+export function suggestActivity(sessions: Pick<Session, 'status' | 'startedAt'>[], now = Date.now()): Activity {
+  const cutoff = now - 28 * 24 * 60 * 60 * 1000;
+  const days = new Set(
+    sessions
+      .filter((s) => s.status === 'done' && s.startedAt >= cutoff && s.startedAt <= now)
+      .map((s) => { const d = new Date(s.startedAt); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; }),
+  );
+  const perWeek = days.size / 4;
+  if (perWeek >= 6) return 'active';
+  if (perWeek >= 3) return 'moderate';
+  return 'light';
+}
 
 export function tdee(bmrValue: number | null, activity: Activity | null): number | null {
   if (bmrValue == null || activity == null) return null;

@@ -87,6 +87,10 @@ const en = {
   profile: 'Profile', height: 'Height', heightFt: 'ft', heightIn: 'in', birthYear: 'Birth year',
   sex: 'Sex', male: 'Male', female: 'Female', preferNotToSay: 'Prefer not to say',
   activityLabel: 'Activity level', activityLight: 'Light (little exercise)', activityModerate: 'Moderate (some exercise)', activityActive: 'Active (hard exercise)',
+  bodyCard: 'Body', bmiLabel: 'BMI', estimate: 'Estimate',
+  bmiUnder: 'Underweight', bmiNormal: 'Normal', bmiOverweight: 'Overweight', bmiObese: 'Obese',
+  dailyCalories: 'Your body uses about {n} kcal a day', bodyFatLabel: 'Body fat',
+  profileMissing: 'Add height, age and sex to see BMI and calories',
 };
 
 export type Key = keyof typeof en;
@@ -179,6 +183,10 @@ const my: Record<Key, string> = {
   profile: 'ကိုယ်ရေးအချက်အလက်', height: 'အရပ်', heightFt: 'ပေ', heightIn: 'လက်မ', birthYear: 'မွေးနှစ်',
   sex: 'ကျား/မ', male: 'ကျား', female: 'မ', preferNotToSay: 'မပြောလိုပါ',
   activityLabel: 'လှုပ်ရှားမှု အဆင့်', activityLight: 'အနည်းငယ် (လေ့ကျင့်ခန်း နည်းနည်း)', activityModerate: 'အသင့်အတင့် (လေ့ကျင့်ခန်း အတော်လေး)', activityActive: 'အများကြီး (လေ့ကျင့်ခန်း ပြင်းပြင်း)',
+  bodyCard: 'ကိုယ်ခန္ဓာ', bmiLabel: 'BMI', estimate: 'ခန့်မှန်းချက်',
+  bmiUnder: 'ပေါ့လွန်း', bmiNormal: 'ပုံမှန်', bmiOverweight: 'အလေးချိန်ကျော်', bmiObese: 'ဝလွန်း',
+  dailyCalories: 'သင့်ကိုယ်ခန္ဓာက တစ်နေ့ ကယ်လိုရီ {n} ခန့် သုံးပါသည်', bodyFatLabel: 'ခန္ဓာကိုယ် အဆီနှုန်း',
+  profileMissing: 'BMI နှင့် ကယ်လိုရီ ကြည့်ရန် အရပ်၊ အသက်နှင့် ကျား/မ ထည့်ပါ',
 };
 
 const DICT: Record<Lang, Partial<Record<Key, string>>> = { en, my };

@@ -5,16 +5,25 @@ import { useApp } from '../lib/app';
 import { alive, db, todayKey } from '../lib/db';
 import { useExercises, useProgram } from '../lib/hooks';
 import { exName } from '../lib/exercises';
-import { measurementRows, toDisplayWeight } from '../lib/coach';
+import { inToCm, measurementRows, toDisplayWeight } from '../lib/coach';
 import { bestSet, sessionsFor, trend, type Trend } from '../lib/history';
 import { BADGE_ICON, BADGE_IDS, BADGE_LABEL, earnedBadges, weeklyStreak } from '../lib/badges';
+import { bmi, bmiCategory, bmr, bodyFatNavy, tdee, type BmiCategory } from '../lib/body';
 import type { Checkin } from '../lib/types';
+import type { Key } from '../lib/i18n';
 import { CheckinSheet } from '../components/CheckinSheet';
+import { ProfileSheet } from '../components/ProfileSheet';
 import { Icon, Skeleton, Thumb } from '../components/ui';
 
 const STRENGTH_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
 const TREND_ICON: Record<NonNullable<Trend>, string> = { up: 'up', same: 'flat', down: 'down' };
 const TREND_COLOR: Record<NonNullable<Trend>, string> = { up: 'var(--good)', same: 'var(--ink3)', down: 'var(--ink2)' };
+const BMI_LABEL: Record<BmiCategory, Key> = { under: 'bmiUnder', normal: 'bmiNormal', overweight: 'bmiOverweight', obese: 'bmiObese' };
+const BMI_COLOR: Record<BmiCategory, string> = { under: 'var(--ink3)', normal: 'var(--good)', overweight: 'var(--accent)', obese: 'var(--accent-ink)' };
+// BMI scale bar domain (ROADMAP M2.11) — 15 to 32 covers the cut-offs plus a little headroom on
+// each side; segment widths are proportional to the real cut-offs, not drawn equal.
+const BMI_MIN = 15, BMI_MAX = 32;
+const BMI_STOPS: { cat: BmiCategory; upTo: number }[] = [{ cat: 'under', upTo: 18.5 }, { cat: 'normal', upTo: 23 }, { cat: 'overweight', upTo: 25 }, { cat: 'obese', upTo: BMI_MAX }];
 
 export default function Progress() {
   const { t, settings } = useApp();
@@ -44,6 +53,7 @@ export default function Progress() {
     return { streak: weeklyStreak(sessions), earned: new Set(earnedBadges({ sessions, logs, checkins: allCheckins })) };
   }, []);
   const [editing, setEditing] = useState<Checkin | 'new' | null>(null);
+  const [editingProfile, setEditingProfile] = useState(false);
   if (!checkins || !p) return <Skeleton hero rows={3} />;
   const weights = checkins.filter((c) => c.weightKg != null);
   const first = weights[0], last = weights.at(-1);
@@ -51,6 +61,19 @@ export default function Progress() {
   const diff = first && last && first !== last ? toDisplayWeight(last.weightKg!, unit)! - toDisplayWeight(first.weightKg!, unit)! : null;
   const firstM = checkins[0], lastM = checkins.at(-1);
   const rows = measurementRows(firstM, lastM);
+
+  // Body estimates (ROADMAP M2.11) — every one of these is null the moment an input is missing;
+  // never guessed, so the card falls back to a single "add your profile" prompt instead.
+  const age = settings.birthYear != null ? new Date().getFullYear() - settings.birthYear : null;
+  const bmiValue = bmi(last?.weightKg ?? null, settings.heightCm);
+  const bmiCat = bmiCategory(bmiValue);
+  const tdeeValue = tdee(bmr(last?.weightKg ?? null, settings.heightCm, age, settings.sex), settings.activity);
+  const bodyFat = bodyFatNavy({
+    waistCm: lastM?.waist != null ? inToCm(lastM.waist) : null,
+    neckCm: lastM?.neck != null ? inToCm(lastM.neck) : null,
+    heightCm: settings.heightCm, sex: settings.sex,
+    hipsCm: lastM?.hips != null ? inToCm(lastM.hips) : null,
+  });
 
   const now = new Date();
   const y = now.getFullYear(), m = now.getMonth();
@@ -74,6 +97,40 @@ export default function Progress() {
             <button className="btn" onClick={() => setEditing('new')}>{t('addMeasurements')}</button>
           </div>
         </div>
+      )}
+
+      {bmiValue == null && tdeeValue == null ? (
+        <div className="pad" style={{ paddingTop: 8 }}>
+          <button className="note-box" style={{ width: '100%', textAlign: 'left', border: 0 }} onClick={() => setEditingProfile(true)}>
+            <span className="small" style={{ fontWeight: 600 }}>{t('profileMissing')}</span>
+          </button>
+        </div>
+      ) : (
+        <section className="section">
+          <h2 className="h2">{t('bodyCard')}</h2>
+          <div style={{ display: 'grid', gap: 14, marginTop: 8 }}>
+            {bmiValue != null && bmiCat != null && (
+              <div>
+                <div className="row" style={{ alignItems: 'baseline', gap: 8 }}>
+                  <b className="num" style={{ fontSize: 28 }}>{bmiValue.toFixed(1)}</b>
+                  <span className="small" style={{ fontWeight: 600, color: BMI_COLOR[bmiCat] }}>{t(BMI_LABEL[bmiCat])}</span>
+                  <span className="tiny muted" style={{ marginLeft: 'auto', textTransform: 'uppercase', letterSpacing: '.03em' }}>{t('bmiLabel')} · {t('estimate')}</span>
+                </div>
+                <BmiScale value={bmiValue} />
+              </div>
+            )}
+            {tdeeValue != null && (
+              <p style={{ margin: 0, fontSize: 15 }}>
+                {t('dailyCalories', { n: Math.round(tdeeValue) })} <span className="tiny muted" style={{ textTransform: 'uppercase', letterSpacing: '.03em' }}>· {t('estimate')}</span>
+              </p>
+            )}
+            {bodyFat != null && (
+              <p style={{ margin: 0, fontSize: 15 }}>
+                {t('bodyFatLabel')}: <b>{bodyFat.toFixed(1)}%</b> <span className="tiny muted" style={{ textTransform: 'uppercase', letterSpacing: '.03em' }}>· {t('estimate')}</span>
+              </p>
+            )}
+          </div>
+        </section>
       )}
 
       <section className="section">
@@ -183,6 +240,29 @@ export default function Progress() {
       </section>
 
       {editing && <CheckinSheet onClose={() => setEditing(null)} editing={editing === 'new' ? undefined : editing} last={lastM} />}
+      {editingProfile && <ProfileSheet onClose={() => setEditingProfile(false)} />}
+    </div>
+  );
+}
+
+/** A small horizontal scale showing the 4 BMI ranges (proportional to their real cut-offs) with a
+ * marker at the current value (ROADMAP M2.11). */
+function BmiScale({ value }: { value: number }) {
+  const pct = (v: number) => (Math.max(BMI_MIN, Math.min(BMI_MAX, v)) - BMI_MIN) / (BMI_MAX - BMI_MIN) * 100;
+  let from = BMI_MIN;
+  return (
+    <div style={{ position: 'relative', marginTop: 8 }}>
+      <div style={{ display: 'flex', height: 8, borderRadius: 4, overflow: 'hidden' }}>
+        {BMI_STOPS.map(({ cat, upTo }) => {
+          const width = pct(upTo) - pct(from);
+          from = upTo;
+          return <span key={cat} style={{ width: `${width}%`, background: BMI_COLOR[cat] }} />;
+        })}
+      </div>
+      <span aria-hidden="true" style={{
+        position: 'absolute', top: -3, left: `calc(${pct(value)}% - 2px)`, width: 4, height: 14,
+        borderRadius: 2, background: 'var(--ink)',
+      }} />
     </div>
   );
 }

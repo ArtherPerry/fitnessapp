@@ -18,6 +18,7 @@ Read before changing anything:
 npm install
 npm run dev          # Vite dev server, http://localhost:5173 (add -- --host to test on a phone on the same Wi-Fi)
 npm test             # Vitest unit tests (jsdom + fake-indexeddb)
+npm run test:e2e     # Playwright E2E (e2e/*.spec.ts) against npm run dev — slow, minutes per run
 npm run typecheck    # tsc, no emit
 npm run build        # tsc + vite build -> dist/ (also generates sw.js)
 npm run preview      # serve dist/ on :4173

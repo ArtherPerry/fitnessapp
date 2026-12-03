@@ -4,3 +4,7 @@ dist
 .env.local
 tsconfig.tsbuildinfo
 .claude/settings.local.json
+test-results
+playwright-report
+blob-report
+playwright/.cache

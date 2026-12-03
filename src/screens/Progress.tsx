@@ -147,7 +147,7 @@ export default function Progress() {
       </section>
 
       <section className="section">
-        <div className="between"><h2 className="h2" style={{ textTransform: 'capitalize' }}>{monthName}</h2><span className="small muted">{[...doneDays].filter((d) => d.startsWith(todayKey().slice(0, 7))).length} {t('workouts')}</span></div>
+        <div className="between"><h2 className="h2" style={{ textTransform: 'capitalize' }}>{monthName}</h2><span className="small muted">{(() => { const n = [...doneDays].filter((d) => d.startsWith(todayKey().slice(0, 7))).length; return `${n} ${t(n === 1 ? 'workout' : 'workouts')}`; })()}</span></div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0,1fr))', gap: 6, marginTop: 8, textAlign: 'center', fontSize: 11, color: 'var(--ink3)' }}>
           {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, k) => <span key={k}>{d}</span>)}
           {Array.from({ length: lead }, (_, k) => <span key={'b' + k} />)}

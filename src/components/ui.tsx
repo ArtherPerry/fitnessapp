@@ -1,9 +1,10 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { NavLink } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useApp } from '../lib/app';
 import { db } from '../lib/db';
 import { exName, thumbOf } from '../lib/exercises';
+import { easeOutCubic } from '../lib/motion';
 import type { Exercise } from '../lib/types';
 
 const P: Record<string, string> = {
@@ -189,6 +190,26 @@ export function Skeleton({ container = 'page', hero = false, rows = 3 }: { conta
       </div>
     </div>
   );
+}
+
+/** Counts up from 0 to `to` over `ms` (UI_DESIGN §6: "Record on summary: count-up of the number,
+ * 400 ms, no confetti"). Renders the final value immediately under reduced motion. */
+export function CountUp({ to, ms = 400 }: { to: number; ms?: number }) {
+  const [display, setDisplay] = useState(0);
+  const reduced = useRef(typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  useEffect(() => {
+    if (reduced.current) { setDisplay(to); return; }
+    let raf = 0;
+    const start = performance.now();
+    const step = (now: number) => {
+      const t = Math.min(1, (now - start) / ms);
+      setDisplay(Math.round(to * easeOutCubic(t)));
+      if (t < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [to, ms]);
+  return <>{display}</>;
 }
 
 export function Confirm({ text, yes, no, onYes, onNo }: { text: string; yes: string; no: string; onYes: () => void; onNo: () => void }) {

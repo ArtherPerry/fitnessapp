@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useApp } from '../lib/app';
@@ -7,7 +7,7 @@ import { exName } from '../lib/exercises';
 import { firstWeightedSet, fmtTime, groupLogsByExercise, hasWeightedLog, historyFor, manualWeightStep, ratingButtonsReady, resolvedWeightKg, suggestWeight, targetFor, type Suggestion } from '../lib/coach';
 import { bestSet, sessionsFor } from '../lib/history';
 import { BADGE_ICON, BADGE_IDS, BADGE_LABEL, earnedBadges } from '../lib/badges';
-import { unlockAudio } from '../lib/device';
+import { unlockAudio, vibrateSet } from '../lib/device';
 import { alive, db, markGuideSeen, seenGuideIds } from '../lib/db';
 import { TRANSITION_REST_S } from '../lib/workout/constants';
 import { blockKindOf, blockPosition, busyCandidates, reviewRows, shouldAutoOpenGuide, workoutProgress } from '../lib/workout/selectors';
@@ -16,7 +16,7 @@ import type { History } from '../lib/workout/useWorkout';
 import { useWorkout } from '../lib/workout/useWorkout';
 import type { Exercise, Item, Lang, Rating, Session, SetLog } from '../lib/types';
 import type { TaskRef, WorkoutState } from '../lib/workout/types';
-import { Confirm, Demo, Icon, Sheet, Skeleton, Thumb, dismissToast, toast, toastAction, toastClearance } from '../components/ui';
+import { Confirm, CountUp, Demo, Icon, Sheet, Skeleton, Thumb, dismissToast, toast, toastAction, toastClearance } from '../components/ui';
 
 export default function Player() {
   const { dayId } = useParams();
@@ -117,6 +117,18 @@ export default function Player() {
     setWeight(sameEx?.weightKg ?? suggestion?.weightKg ?? '');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item?.id, current?.task.round]);
+
+  // "The number pulses once" when rest ends and the next task appears (UI_DESIGN §6).
+  const prevPhase = useRef(state?.phase);
+  const [justRested, setJustRested] = useState(false);
+  useEffect(() => {
+    const was = prevPhase.current;
+    prevPhase.current = state?.phase;
+    if (was !== 'rest' || state?.phase !== 'task') return;
+    setJustRested(true);
+    const h = setTimeout(() => setJustRested(false), 400);
+    return () => clearTimeout(h);
+  }, [state?.phase]);
 
   if (!day || !exs) return <Skeleton container="shell" hero rows={2} />;
 
@@ -322,18 +334,18 @@ export default function Player() {
         {state.swaps[item.id] && <span className="tiny accent" style={{ fontWeight: 700 }}>{t('swapped')}</span>}
         {block.rounds > 1 && (
           <div className="row" style={{ gap: 4, marginTop: 10 }} aria-hidden="true">
-            {Array.from({ length: block.rounds }, (_, k) => <span key={k} style={{ flex: 1, height: 4, borderRadius: 2, background: k < current.task.round ? 'var(--ink)' : k === current.task.round ? 'var(--accent)' : 'var(--line)' }} />)}
+            {Array.from({ length: block.rounds }, (_, k) => <span key={k} style={{ flex: 1, height: 4, borderRadius: 2, transition: 'background-color .2s ease', background: k < current.task.round ? 'var(--ink)' : k === current.task.round ? 'var(--accent)' : 'var(--line)' }} />)}
           </div>
         )}
       </div>
 
       {timed ? (
         <div className="pad" style={{ paddingTop: 12 }}>
-          <span role="timer" className="num" style={{ fontSize: 96, lineHeight: 1 }}>{fmtTime(Math.ceil(workout.left / 1000))}</span>
+          <span role="timer" className={justRested ? 'num num-pulse' : 'num'} style={{ fontSize: 96, lineHeight: 1 }}>{fmtTime(Math.ceil(workout.left / 1000))}</span>
         </div>
       ) : (
         <div className="stats pad" style={{ margin: '14px 20px 0', padding: 0 }}>
-          <div><b style={{ fontSize: 60 }}>{targetFor(item, current.task.round)}</b><span style={{ fontSize: 15 }}>{t('reps')}</span></div>
+          <div><b className={justRested ? 'num-pulse' : undefined} style={{ fontSize: 60 }}>{targetFor(item, current.task.round)}</b><span style={{ fontSize: 15 }}>{t('reps')}</span></div>
           {usesWeight && <div><b style={{ fontSize: 60 }}>{weight === '' ? '–' : weight}</b><span style={{ fontSize: 15 }}>kg</span></div>}
         </div>
       )}
@@ -354,7 +366,7 @@ export default function Player() {
               {running ? t('pause') : workout.left < item.seconds! * 1000 ? t('resume') : t('startTimer')}
             </button>
             {!running && (
-              <button className="btn quiet" onClick={() => void workout.log({ reps: null, seconds: Math.round((item.seconds! * 1000 - workout.left) / 1000), weightKg: null, rating: null })}>{t('done')}</button>
+              <button className="btn quiet" onClick={() => { vibrateSet(); void workout.log({ reps: null, seconds: Math.round((item.seconds! * 1000 - workout.left) / 1000), weightKg: null, rating: null }); }}>{t('done')}</button>
             )}
           </div>
         ) : (
@@ -384,7 +396,7 @@ export default function Player() {
           <p style={{ fontWeight: 700, margin: '16px 0 10px' }}>{t('howManyMore')}</p>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0,1fr))', gap: 8 }}>
             {([['easy', '4+', t('easy')], ['right', '2–3', t('aboutRight')], ['hard', '0–1', t('hard')]] as const).map(([r, n, l]) => (
-              <button key={r} disabled={!rateReady} onClick={() => void workout.log({ reps, seconds: null, weightKg: resolvedWeightKg(weight, usesWeight), rating: r as Rating })}
+              <button key={r} disabled={!rateReady} onClick={() => { vibrateSet(); void workout.log({ reps, seconds: null, weightKg: resolvedWeightKg(weight, usesWeight), rating: r as Rating }); }}
                 style={{ minHeight: 64, borderRadius: 10, border: r === 'right' ? '2px solid var(--ink)' : '1px solid var(--line)', background: '#fff', opacity: rateReady ? 1 : 0.4 }}>
                 <b className="num" style={{ fontSize: 22, display: 'block' }}>{n}</b><span className="tiny muted">{l}</span>
               </button>
@@ -610,7 +622,7 @@ function Summary({ day, logs, history, exs, session, items, swaps }: {
         <section className="section">
           <h2 className="h2">{t('firstRecords')}</h2>
           {records.map((r) => (
-            <div key={r.id} className="li"><Thumb ex={exs.get(r.exerciseId)} size={44} /><span className="grow">{exName(exs.get(r.exerciseId), lang)}</span><b className="num" style={{ fontSize: 18 }}>{r.weightKg} kg × {r.reps}</b></div>
+            <div key={r.id} className="li"><Thumb ex={exs.get(r.exerciseId)} size={44} /><span className="grow">{exName(exs.get(r.exerciseId), lang)}</span><b className="num" style={{ fontSize: 18 }}><CountUp to={r.weightKg ?? 0} /> kg × {r.reps}</b></div>
           ))}
         </section>
       )}

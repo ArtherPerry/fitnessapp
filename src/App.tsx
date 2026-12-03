@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { HashRouter, Outlet, Route, Routes, useLocation } from 'react-router-dom';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { HashRouter, Outlet, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
 import { AppProvider, useApp } from './lib/app';
 import { ensureProgram } from './lib/db';
 import { sweepExpiredActiveWorkout } from './lib/workout/resume';
@@ -17,8 +17,17 @@ import Progress from './screens/Progress';
 import Settings from './screens/Settings';
 import Onboarding from './screens/Onboarding';
 
+/** Screen changes (UI_DESIGN §6): 160 ms fade + 8 px slide, forward from the right (PUSH/REPLACE)
+ * or back from the left (POP, e.g. the browser/hardware back button). Keyed by `location.key` so
+ * each navigation re-triggers the animation; `prefers-reduced-motion` turns it off globally. */
+function PageTransition({ children }: { children: ReactNode }) {
+  const location = useLocation();
+  const navType = useNavigationType();
+  return <div key={location.key} className={navType === 'POP' ? 'nav-back' : 'nav-fwd'}>{children}</div>;
+}
+
 function Tabs() {
-  return <div className="shell"><Outlet /><TabBar /></div>;
+  return <div className="shell"><PageTransition><Outlet /></PageTransition><TabBar /></div>;
 }
 
 function Routed() {
@@ -35,10 +44,10 @@ function Routed() {
         <Route path="food" element={<Food />} />
         <Route path="progress" element={<Progress />} />
       </Route>
-      <Route path="workout/:dayId/preview" element={<Preview />} />
-      <Route path="workout/:dayId" element={<Player />} />
-      <Route path="guide/:id" element={<Guide />} />
-      <Route path="settings" element={<Settings />} />
+      <Route path="workout/:dayId/preview" element={<PageTransition><Preview /></PageTransition>} />
+      <Route path="workout/:dayId" element={<PageTransition><Player /></PageTransition>} />
+      <Route path="guide/:id" element={<PageTransition><Guide /></PageTransition>} />
+      <Route path="settings" element={<PageTransition><Settings /></PageTransition>} />
       <Route path="*" element={<Today />} />
     </Routes>
   );

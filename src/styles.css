@@ -34,12 +34,21 @@ html[lang='my'] .h1 { font-weight: 600; font-size: 28px; line-height: 1.55; lett
 .progressline > i { display: block; height: 3px; background: var(--accent); transition: width .3s; }
 
 .btn { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 54px; padding: 0 20px; border-radius: 10px;
-  border: 0; background: var(--ink); color: #fff; font-weight: 700; font-size: 17px; text-decoration: none; width: 100%; }
+  border: 0; background: var(--ink); color: #fff; font-weight: 700; font-size: 17px; text-decoration: none; width: 100%;
+  transition: transform .08s ease, filter .08s ease, background-color .08s ease; }
 .btn.outline { background: #fff; color: var(--ink); border: 1px solid var(--ink); }
 .btn.quiet { background: #fff; color: var(--ink); border: 1px solid var(--line); font-weight: 600; min-height: 48px; font-size: 15px; width: auto; }
 .btn:disabled { opacity: .4; }
-.icon-btn { width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: none; padding: 0; border-radius: 22px; }
+/* Pressed state on every button (UI_DESIGN §6): scale 0.98 + darker fill, 80 ms. */
+.btn:not(:disabled):active { transform: scale(.98); }
+.btn:not(.outline):not(.quiet):not(:disabled):active { filter: brightness(.85); }
+.btn.outline:not(:disabled):active, .btn.quiet:not(:disabled):active { background: var(--soft); }
+.icon-btn { width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: none; padding: 0; border-radius: 22px;
+  transition: transform .08s ease, background-color .08s ease; }
+.icon-btn:active { transform: scale(.96); background: var(--soft); }
 .link { background: none; border: 0; padding: 8px 0; font-weight: 600; text-decoration: underline; font-size: 14px; }
+.li { transition: background-color .08s ease; }
+.li:active { background: var(--soft); }
 
 .list { list-style: none; margin: 0; padding: 0; }
 .list.pad { padding-left: 20px; padding-right: 20px; }
@@ -98,4 +107,12 @@ html[lang='my'] .h1 { font-weight: 600; font-size: 28px; line-height: 1.55; lett
 @keyframes pulse-highlight { 0% { box-shadow: inset 0 0 0 3px var(--accent); } 100% { box-shadow: inset 0 0 0 3px transparent; } }
 /* Loading skeleton (UI_DESIGN §5 States) — flat blocks, no shimmer; never a blank screen. */
 .skel { background: var(--soft); border-radius: 10px; }
+/* Screen changes (UI_DESIGN §6): 160 ms fade + 8 px slide, forward from the right, back from the left. */
+.nav-fwd { animation: nav-fwd .16s ease-out; }
+.nav-back { animation: nav-back .16s ease-out; }
+@keyframes nav-fwd { from { opacity: 0; transform: translateX(8px); } }
+@keyframes nav-back { from { opacity: 0; transform: translateX(-8px); } }
+/* The big number on the first task after a rest (UI_DESIGN §6: "the number pulses once"). */
+.num-pulse { animation: num-pulse .4s ease-out; }
+@keyframes num-pulse { 30% { transform: scale(1.12); } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

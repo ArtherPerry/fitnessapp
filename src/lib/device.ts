@@ -38,6 +38,12 @@ export function tick(enabled: boolean) {
   try { navigator.vibrate?.(30); } catch { /* ignore */ }
 }
 
+/** A rep-based set just got logged (UI_DESIGN §6) — shorter and silent (no tone), distinct from
+ * `signal()`'s end-of-rest/end-of-timer cue. Fails silently on iOS, which doesn't support vibrate. */
+export function vibrateSet() {
+  try { navigator.vibrate?.(30); } catch { /* ignore */ }
+}
+
 type Sentinel = { release: () => Promise<void>; addEventListener: (t: 'release', cb: () => void) => void };
 let lock: Sentinel | null = null;
 let wanted = false;

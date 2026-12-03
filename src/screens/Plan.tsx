@@ -8,7 +8,7 @@ import { remove, resetToTemplate, save } from '../lib/db';
 import { groupedRows, regroupAfterReorder, withGroupSets } from '../lib/plan';
 import type { Exercise, Item, Lang } from '../lib/types';
 import type { TFn } from '../lib/i18n';
-import { Confirm, Icon, Sheet, Thumb } from '../components/ui';
+import { Confirm, Icon, Sheet, Skeleton, Thumb } from '../components/ui';
 
 export default function Plan() {
   const { t, settings } = useApp();
@@ -19,7 +19,7 @@ export default function Plan() {
   const [edit, setEdit] = useState<Item | null>(null);
   const [resetQ, setResetQ] = useState(false);
   useEffect(() => { if (p && sel == null) setSel(p.next); }, [p, sel]);
-  if (!p || !exs || sel == null) return null;
+  if (!p || !exs || sel == null) return <Skeleton rows={5} />;
   const day = p.days[sel];
   if (!day) return null;
 

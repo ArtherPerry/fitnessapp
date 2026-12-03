@@ -5,7 +5,7 @@ import { useExercises, useProgram } from '../lib/hooks';
 import { exName, GROUPS, thumbOf } from '../lib/exercises';
 import { save, uid } from '../lib/db';
 import type { CustomExercise, Item } from '../lib/types';
-import { Icon, Sheet, toast } from '../components/ui';
+import { Icon, Sheet, Skeleton, toast } from '../components/ui';
 
 export default function Learn() {
   const { t, settings } = useApp();
@@ -25,8 +25,9 @@ export default function Learn() {
       .filter((e) => (g === 'all' || e.group === g) && (!s || e.name.en.toLowerCase().includes(s) || e.name.my.includes(q.trim())))
       .sort((a, b) => Number(!thumbOf(a)) - Number(!thumbOf(b)) || a.name.en.localeCompare(b.name.en));
   }, [exs, q, g]);
-  if (!exs) return null;
+  if (!exs) return <Skeleton />;
   const targetDay = addTo ? p?.days.find((d) => d.id === addTo) : undefined;
+  const filtered = q.trim() !== '' || g !== 'all';
 
   const pick = async (id: string) => {
     if (!targetDay) return nav(`/guide/${id}`);
@@ -70,7 +71,12 @@ export default function Learn() {
           </button>
         ))}
       </div>
-      {!list.length && <p className="pad muted">—</p>}
+      {!list.length && (
+        <div className="pad" style={{ paddingTop: 16 }}>
+          <p className="muted" style={{ margin: '0 0 10px' }}>{filtered ? t('noExercisesMatch') : t('noExercises')}</p>
+          {filtered && <button className="link" onClick={() => { setQ(''); setG('all'); }}>{t('clearFilters')}</button>}
+        </div>
+      )}
       {creating && <NewExercise onClose={() => setCreating(false)} />}
       {!targetDay && <p className="pad tiny muted" style={{ marginTop: 20 }}><Link to="/settings">{t('credit')}</Link></p>}
     </div>

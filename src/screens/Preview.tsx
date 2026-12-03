@@ -8,7 +8,7 @@ import { db } from '../lib/db';
 import { groupedRows } from '../lib/plan';
 import type { Exercise, Item, Lang } from '../lib/types';
 import type { TFn } from '../lib/i18n';
-import { Icon, Thumb } from '../components/ui';
+import { Icon, Skeleton, Thumb } from '../components/ui';
 
 const EQ: Record<string, string> = { dumbbell: 'dumbbells', barbell: 'a barbell', kettlebell: 'a kettlebell', mat: 'a mat', box: 'a bench or step', cable: 'the cable machine', machine: 'machines' };
 
@@ -19,7 +19,7 @@ export default function Preview() {
   const exs = useExercises();
   const seen = useLiveQuery(async () => new Set((await db.setLogs.toArray()).map((l) => l.exerciseId)), []);
   const day = p?.days.find((d) => d.id === dayId);
-  if (!day || !exs) return null;
+  if (!day || !exs) return <Skeleton container="shell" rows={5} />;
   const sets = day.items.reduce((a, i) => a + i.sets, 0);
   const minutes = Math.round(day.items.reduce((a, it) => a + (it.seconds ? it.sets * it.seconds + (it.sets - 1) * day.rest : it.sets * (40 + day.rest)), 0) / 60);
   const equip = [...new Set(day.items.map((i) => exs.get(i.exerciseId)?.equipment).filter((e): e is string => !!e && e !== 'none'))].map((e) => EQ[e] ?? e);

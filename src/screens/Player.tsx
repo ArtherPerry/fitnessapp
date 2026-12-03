@@ -16,7 +16,7 @@ import type { History } from '../lib/workout/useWorkout';
 import { useWorkout } from '../lib/workout/useWorkout';
 import type { Exercise, Item, Lang, Rating, Session, SetLog } from '../lib/types';
 import type { TaskRef, WorkoutState } from '../lib/workout/types';
-import { Confirm, Demo, Icon, Sheet, Thumb, dismissToast, toast, toastAction, toastClearance } from '../components/ui';
+import { Confirm, Demo, Icon, Sheet, Skeleton, Thumb, dismissToast, toast, toastAction, toastClearance } from '../components/ui';
 
 export default function Player() {
   const { dayId } = useParams();
@@ -118,7 +118,7 @@ export default function Player() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item?.id, current?.task.round]);
 
-  if (!day || !exs) return null;
+  if (!day || !exs) return <Skeleton container="shell" hero rows={2} />;
 
   if (workout.conflict) {
     const otherDay = p?.days.find((d) => d.id === workout.conflict!.dayId);
@@ -133,7 +133,7 @@ export default function Player() {
       </div>
     );
   }
-  if (!state) return null;
+  if (!state) return <Skeleton container="shell" hero rows={2} />;
 
   const leave = async () => { await workout.leave(); nav('/'); };
 

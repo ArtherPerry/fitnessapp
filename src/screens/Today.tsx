@@ -10,7 +10,7 @@ import { alive, save, todayKey } from '../lib/db';
 import { closeActiveWorkout, closeOutcome, getActiveWorkout, isFinishedRow, resumeAge } from '../lib/workout/resume';
 import { taskCounts } from '../lib/workout/selectors';
 import { fmtSessionSets, sessionSummary } from '../lib/history';
-import { Icon, Sheet, Thumb } from '../components/ui';
+import { Icon, Sheet, Skeleton, Thumb } from '../components/ui';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../lib/db';
 import type { Key, TFn } from '../lib/i18n';
@@ -38,7 +38,7 @@ export default function Today() {
     [doneTodaySession?.id],
   );
   const [showSummary, setShowSummary] = useState(false);
-  if (!p || !exs || !daily) return null;
+  if (!p || !exs || !daily) return <Skeleton hero rows={3} />;
   const lang = settings.lang;
   const doneDay = doneTodaySession ? p.days.find((d) => d.id === doneTodaySession.dayId) : undefined;
   const day = p.days[p.next];

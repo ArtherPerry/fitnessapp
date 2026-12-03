@@ -10,7 +10,7 @@ import { bestSet, sessionsFor, trend, type Trend } from '../lib/history';
 import { BADGE_ICON, BADGE_IDS, BADGE_LABEL, earnedBadges, weeklyStreak } from '../lib/badges';
 import type { Checkin } from '../lib/types';
 import { CheckinSheet } from '../components/CheckinSheet';
-import { Icon, Thumb } from '../components/ui';
+import { Icon, Skeleton, Thumb } from '../components/ui';
 
 const STRENGTH_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
 const TREND_ICON: Record<NonNullable<Trend>, string> = { up: 'up', same: 'flat', down: 'down' };
@@ -44,7 +44,7 @@ export default function Progress() {
     return { streak: weeklyStreak(sessions), earned: new Set(earnedBadges({ sessions, logs, checkins: allCheckins })) };
   }, []);
   const [editing, setEditing] = useState<Checkin | 'new' | null>(null);
-  if (!checkins || !p) return null;
+  if (!checkins || !p) return <Skeleton hero rows={3} />;
   const weights = checkins.filter((c) => c.weightKg != null);
   const first = weights[0], last = weights.at(-1);
   const disp = (kg: number | null) => (kg == null ? '–' : toDisplayWeight(kg, unit)!.toFixed(1));

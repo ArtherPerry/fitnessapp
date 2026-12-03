@@ -7,7 +7,7 @@ import { exName, muscle } from '../lib/exercises';
 import { alive, db, save, uid } from '../lib/db';
 import { bestSet, fmtSessionSets, sessionsFor } from '../lib/history';
 import type { Item } from '../lib/types';
-import { Icon, Sheet, Thumb, toast, useOwnPhoto } from '../components/ui';
+import { Icon, Sheet, Skeleton, Thumb, toast, useOwnPhoto } from '../components/ui';
 
 export default function Guide() {
   const { id } = useParams();
@@ -23,7 +23,7 @@ export default function Guide() {
     async () => (id ? sessionsFor(id, alive(await db.setLogs.toArray()), alive(await db.sessions.toArray()), Infinity) : []),
     [id],
   );
-  if (!exs) return null;
+  if (!exs) return <Skeleton container="shell" hero rows={3} />;
   if (!ex) return <div className="shell pad"><p>Not found.</p><Link to="/learn">← {t('learn')}</Link></div>;
   const easier = ex.easier ? exs.get(ex.easier) : undefined;
   const harder = ex.harder ? exs.get(ex.harder) : undefined;

@@ -5,6 +5,7 @@ import { save, updateSettings } from '../lib/db';
 import { foodPlanActive, showPortionChecklist } from '../lib/coach';
 import { PORTIONS } from '../data/template';
 import { FoodPlanEditor, FoodPlanSheet } from '../components/FoodPlan';
+import { Skeleton } from '../components/ui';
 import type { FoodPlan } from '../lib/types';
 import type { Key } from '../lib/i18n';
 
@@ -13,7 +14,7 @@ export default function Food() {
   const lang = settings.lang;
   const daily = useDaily();
   const [editing, setEditing] = useState(false);
-  if (!daily) return null;
+  if (!daily) return <Skeleton rows={4} />;
   const { mode, targets: tg, meals } = settings.food;
   const now = new Date();
   const hour = now.getHours() + now.getMinutes() / 60;

@@ -173,6 +173,24 @@ export function Toaster() {
   );
 }
 
+/** Shown in place of a screen's `return null` while its first `useLiveQuery` is still loading
+ * (UI_DESIGN §5 States: "never a blank screen"). `hero` adds a 190-high block below the title,
+ * matching Today/Guide/Progress's picture; `rows` is the number of list-row placeholders. */
+export function Skeleton({ container = 'page', hero = false, rows = 3 }: { container?: 'page' | 'shell'; hero?: boolean; rows?: number }) {
+  return (
+    <div className={container} aria-hidden="true">
+      <div className="pad" style={{ paddingTop: 20, display: 'grid', gap: 10 }}>
+        <div className="skel" style={{ width: 100, height: 13 }} />
+        <div className="skel" style={{ width: 160, height: 30 }} />
+      </div>
+      {hero && <div className="skel" style={{ height: 190, margin: '14px 0 0', borderRadius: 0 }} />}
+      <div className="pad" style={{ paddingTop: 16, display: 'grid', gap: 10 }}>
+        {Array.from({ length: rows }, (_, i) => <div key={i} className="skel" style={{ height: 56 }} />)}
+      </div>
+    </div>
+  );
+}
+
 export function Confirm({ text, yes, no, onYes, onNo }: { text: string; yes: string; no: string; onYes: () => void; onNo: () => void }) {
   return (
     <Sheet onClose={onNo} label={text}>

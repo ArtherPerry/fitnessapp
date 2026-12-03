@@ -84,7 +84,10 @@ export default function Guide() {
         {lang === 'my' && !hasMy && <p className="note-box small" style={{ margin: '0 0 16px' }}>{t('guideMyNote')}</p>}
         <section style={{ paddingBottom: 18, borderBottom: '1px solid var(--line)' }}>
           <h2 className="small muted" style={{ margin: '0 0 6px', fontWeight: 600 }}>{t('works')}</h2>
-          <p style={{ margin: 0, fontSize: 17 }}><b>{ex.muscles.map(muscle).join(', ')}</b>{ex.muscles2.length ? `. Also ${ex.muscles2.map(muscle).join(', ')}.` : ''}</p>
+          <p style={{ margin: 0, fontSize: 17 }}>
+            <b>{ex.muscles.map((m) => muscle(m, lang)).join(', ')}</b>
+            {ex.muscles2.length ? ` ${t('alsoWorks', { m: ex.muscles2.map((m) => muscle(m, lang)).join(', ') })}` : ''}
+          </p>
           {summary && <p className="muted" style={{ margin: '8px 0 0', fontSize: 15 }}>{summary}</p>}
         </section>
 

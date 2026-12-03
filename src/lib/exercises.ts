@@ -30,6 +30,16 @@ export const MUSCLE_LABEL: Record<string, string> = {
   latissimus_dorsi: 'upper back (lats)', rhomboids: 'mid back', trapezius: 'upper back', erector_spinae: 'lower back',
   rectus_abdominis: 'stomach', obliques: 'side of stomach', core: 'core', transverse_abdominis: 'deep core', shoulders: 'shoulders',
 };
-export const muscle = (m: string) => MUSCLE_LABEL[m] ?? m.replace(/_/g, ' ');
+const MUSCLE_LABEL_MY: Record<string, string> = {
+  gluteus_maximus: 'တင်ပါးကြီး', gluteus_medium: 'တင်ပါး (အပြင်)', gluteus_medius: 'တင်ပါး (အပြင်)', quadriceps: 'ပေါင်ရှေ့',
+  hamstrings: 'ပေါင်နောက်', adductors: 'ပေါင်အတွင်းဘက်', abductors: 'ခွေးလျှာရိုး (အပြင်ဘက်)', calves: 'ခြေသလုံး',
+  hip_flexors: 'ခြင်္သေ့ကိုက်ကြွက်သား', pectorals: 'ရင်ဘတ်', pectoralis_major: 'ရင်ဘတ်', deltoids: 'ပခုံး',
+  anterior_deltoid: 'ပခုံးရှေ့', lateral_deltoid: 'ပခုံးဘေး', posterior_deltoid: 'ပခုံးနောက်', triceps: 'လက်မောင်းနောက်',
+  biceps: 'လက်မောင်းရှေ့', forearms: 'လက်မောင်းအောက်ပိုင်း', latissimus_dorsi: 'ကျောကျယ် (lats)', rhomboids: 'ကျောအလယ်',
+  trapezius: 'ကျောပေါ်ပိုင်း', erector_spinae: 'ကျောအောက်ပိုင်း', rectus_abdominis: 'ဗိုက်သားကြွက်', obliques: 'ဗိုက်ဘေးကြွက်',
+  core: 'ကိုယ်ပုံအလယ်ကြွက်သား', transverse_abdominis: 'ဗိုက်အတွင်းကြွက်', shoulders: 'ပခုံး',
+};
+export const muscle = (m: string, lang: Lang = 'en') =>
+  (lang === 'my' ? MUSCLE_LABEL_MY[m] : undefined) ?? MUSCLE_LABEL[m] ?? m.replace(/_/g, ' ');
 
 export const GROUPS = ['legs', 'chest', 'back', 'shoulders', 'arms', 'core', 'cardio', 'full'] as const;

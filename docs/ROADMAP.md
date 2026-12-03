@@ -124,6 +124,14 @@ Execution order below; items are numbered for stable reference, not top-to-botto
   3. ~~Plural: "1 workout" / "{n} workouts".~~ — done. Only one call site (`Progress.tsx`'s month count). Added a `workout` i18n key alongside the existing `workouts` (Burmese uses the same word for both, since it doesn't inflect) and switched the call site to `t(n === 1 ? 'workout' : 'workouts')`.
   - Live-verified in a browser: 0 done days showed "0 workouts"; seeded one `done` session showed "1 workout"; seeded a second on a different day showed "2 workouts" (two sessions on the *same* day still correctly count as 1, since the count is unique days, not sessions); confirmed "2 ကြိမ်" in `my`.
 
+- [ ] **M2.13 Evidence fixes**
+  1. Install prompt: detect standalone (`matchMedia('(display-mode: standalone)')` || `navigator.standalone`). If not installed: Android/Chrome → use `beforeinstallprompt` for an "Install app" button; iOS Safari → a short sheet "Share → Add to Home Screen" with why: "Your data is only kept safely when the app is on your Home Screen." Show once after onboarding, then a quiet row in Settings until installed.
+  2. Activity levels with concrete labels: Light = exercise 1–3 days/week (1.375), Moderate = 3–5 days/week (1.55), Active = 6–7 days/week (1.725). Pure function `suggestActivity(sessions in last 28 days)` → Settings shows "Based on your workouts: Moderate · Use this". Existing users keep their choice.
+  3. kcal burned: change copy to "≈ {n} kcal used in this workout · already part of your daily estimate" (en + my). Never add it to the food target.
+  4. Weight trend: Progress body-weight card shows the 7-day average of check-ins (or weekly values) and change per week over the last 4 weeks. No weight-loss predictions anywhere. If custom plan and the 3-week trend is ≥ −0.1 kg/week, show one line: "Weight is steady — consider 100–200 kcal less". Pure functions + tests.
+  5. Protein suggestion: `proteinTarget(kg) = round(1.6 × kg / 5) × 5`, capped at 180; shown next to the kcal suggestion in the food sheet with "Use this". Test.
+  6. Waist-to-height ratio on the Body card (waist and height in cm): value, "under 0.5 is a healthy target", and the Asian waist line (men 90 cm, women 80 cm) as text. Pure function + tests.
+
 ## M3 · More of what you need
 
 - [ ] **M3.1 Profile and schedule** — name, training weekdays, usual time, program start date (settings v2). Today shows rest days; program week from the start date, not session count.

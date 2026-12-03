@@ -1,0 +1,106 @@
+import { describe, expect, it } from 'vitest';
+import { bmi, bmiCategory, bmr, bodyFatNavy, lossTarget, tdee, workoutKcal } from './body';
+
+describe('bmi', () => {
+  it('computes kg / (m*m)', () => {
+    expect(bmi(80, 180)).toBeCloseTo(24.69, 1);
+  });
+  it('is null when either input is missing', () => {
+    expect(bmi(null, 180)).toBeNull();
+    expect(bmi(80, null)).toBeNull();
+  });
+});
+
+describe('bmiCategory (Asian cut-offs)', () => {
+  it('buckets the four ranges', () => {
+    expect(bmiCategory(18.4)).toBe('under');
+    expect(bmiCategory(18.5)).toBe('normal');
+    expect(bmiCategory(22.9)).toBe('normal');
+    expect(bmiCategory(23)).toBe('overweight');
+    expect(bmiCategory(24.9)).toBe('overweight');
+    expect(bmiCategory(25)).toBe('obese');
+  });
+  it('is null when bmi is missing', () => {
+    expect(bmiCategory(null)).toBeNull();
+  });
+});
+
+describe('bmr (Mifflin-St Jeor)', () => {
+  it('male 80 kg 180 cm 30 y = 1780', () => {
+    expect(bmr(80, 180, 30, 'male')).toBe(1780);
+  });
+  it('female subtracts 161 instead of adding 5', () => {
+    // Same base (10*60 + 6.25*165 - 5*25 = 600 + 1031.25 - 125 = 1506.25)
+    expect(bmr(60, 165, 25, 'female')).toBeCloseTo(1506.25 - 161, 5);
+  });
+  it('is null when any input is missing', () => {
+    expect(bmr(null, 180, 30, 'male')).toBeNull();
+    expect(bmr(80, null, 30, 'male')).toBeNull();
+    expect(bmr(80, 180, null, 'male')).toBeNull();
+    expect(bmr(80, 180, 30, null)).toBeNull();
+  });
+});
+
+describe('tdee', () => {
+  it('multiplies bmr by the activity factor', () => {
+    expect(tdee(1780, 'light')).toBeCloseTo(1780 * 1.375, 5);
+    expect(tdee(1780, 'moderate')).toBeCloseTo(1780 * 1.55, 5);
+    expect(tdee(1780, 'active')).toBeCloseTo(1780 * 1.725, 5);
+  });
+  it('is null when bmr or activity is missing', () => {
+    expect(tdee(null, 'light')).toBeNull();
+    expect(tdee(1780, null)).toBeNull();
+  });
+});
+
+describe('lossTarget', () => {
+  it('rounds tdee - 500 to the nearest 50', () => {
+    expect(lossTarget(2447.5, 'male')).toBe(1950);
+  });
+  it('never goes below the sex floor (1500 male / 1200 female)', () => {
+    expect(lossTarget(1400, 'male')).toBe(1500);
+    expect(lossTarget(1400, 'female')).toBe(1200);
+  });
+  it('is null when tdee or sex is missing', () => {
+    expect(lossTarget(null, 'male')).toBeNull();
+    expect(lossTarget(2000, null)).toBeNull();
+  });
+});
+
+describe('workoutKcal', () => {
+  it('uses MET 5.0 for circuit days, rounded to the nearest 10', () => {
+    expect(workoutKcal(80, 1, 'circuit')).toBe(400);
+  });
+  it('uses MET 3.5 for straight-set days', () => {
+    expect(workoutKcal(80, 1, 'straight')).toBe(280);
+  });
+  it('rounds to the nearest 10 for fractional hours', () => {
+    expect(workoutKcal(70, 0.75, 'circuit')).toBe(260); // 5*70*0.75 = 262.5
+  });
+  it('is null when kg or hours is missing', () => {
+    expect(workoutKcal(null, 1, 'circuit')).toBeNull();
+    expect(workoutKcal(80, null, 'circuit')).toBeNull();
+  });
+});
+
+describe('bodyFatNavy', () => {
+  const male = { waistCm: 85, neckCm: 38, heightCm: 180, sex: 'male' as const };
+  it('computes a plausible percentage for a male', () => {
+    expect(bodyFatNavy(male)).toBeCloseTo(16.1, 0);
+  });
+  it('increases as the waist increases, all else equal', () => {
+    const slim = bodyFatNavy(male)!;
+    const wider = bodyFatNavy({ ...male, waistCm: 100 })!;
+    expect(wider).toBeGreaterThan(slim);
+  });
+  it('is null when waist, neck or height is missing', () => {
+    expect(bodyFatNavy({ waistCm: null, neckCm: 38, heightCm: 180, sex: 'male' })).toBeNull();
+    expect(bodyFatNavy({ waistCm: 85, neckCm: null, heightCm: 180, sex: 'male' })).toBeNull();
+    expect(bodyFatNavy({ waistCm: 85, neckCm: 38, heightCm: null, sex: 'male' })).toBeNull();
+  });
+  it('requires hips for a female, but not a male', () => {
+    expect(bodyFatNavy({ waistCm: 75, neckCm: 32, heightCm: 165, sex: 'female', hipsCm: null })).toBeNull();
+    expect(bodyFatNavy({ waistCm: 75, neckCm: 32, heightCm: 165, sex: 'female', hipsCm: 98 })).not.toBeNull();
+    expect(bodyFatNavy(male)).not.toBeNull();
+  });
+});

@@ -91,6 +91,7 @@ const en = {
   bmiUnder: 'Underweight', bmiNormal: 'Normal', bmiOverweight: 'Overweight', bmiObese: 'Obese',
   dailyCalories: 'Your body uses about {n} kcal a day', bodyFatLabel: 'Body fat',
   profileMissing: 'Add height, age and sex to see BMI and calories',
+  suggestedLoss: 'Suggested for weight loss: {n} kcal', useThis: 'Use this',
 };
 
 export type Key = keyof typeof en;
@@ -187,6 +188,7 @@ const my: Record<Key, string> = {
   bmiUnder: 'ပေါ့လွန်း', bmiNormal: 'ပုံမှန်', bmiOverweight: 'အလေးချိန်ကျော်', bmiObese: 'ဝလွန်း',
   dailyCalories: 'သင့်ကိုယ်ခန္ဓာက တစ်နေ့ ကယ်လိုရီ {n} ခန့် သုံးပါသည်', bodyFatLabel: 'ခန္ဓာကိုယ် အဆီနှုန်း',
   profileMissing: 'BMI နှင့် ကယ်လိုရီ ကြည့်ရန် အရပ်၊ အသက်နှင့် ကျား/မ ထည့်ပါ',
+  suggestedLoss: 'အလေးချိန်လျှော့ရန် အကြံပြု: {n} ကယ်လိုရီ', useThis: 'ဒါကို သုံးမယ်',
 };
 
 const DICT: Record<Lang, Partial<Record<Key, string>>> = { en, my };

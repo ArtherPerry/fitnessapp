@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useApp } from '../lib/app';
 import { alive, db, updateSettings } from '../lib/db';
-import { lastSync, supabase, syncConfigured, syncNow } from '../lib/sync';
+import { getSupabase, lastSync, syncConfigured, syncNow } from '../lib/sync';
 import { download, isStoragePersisted } from '../lib/device';
 import {
   applyBackup, backupRowCount, buildBackup, daysSinceBackup, getLastBackupAt, isSupportedBackup, markBackedUp, shouldNudgeBackup, type BackupFile,
@@ -34,10 +34,15 @@ export default function Settings() {
     void lastSync().then(setLast);
     void isStoragePersisted().then(setPersisted);
     void getLastBackupAt().then(setLastBackup);
-    if (!supabase) return;
-    void supabase.auth.getUser().then(({ data }) => setUser(data.user?.email ?? null));
-    const { data } = supabase.auth.onAuthStateChange((_e, s) => setUser(s?.user?.email ?? null));
-    return () => data.subscription.unsubscribe();
+    if (!syncConfigured) return;
+    let unsubscribe: (() => void) | undefined;
+    void getSupabase().then((supabase) => {
+      if (!supabase) return;
+      void supabase.auth.getUser().then(({ data }) => setUser(data.user?.email ?? null));
+      const { data } = supabase.auth.onAuthStateChange((_e, s) => setUser(s?.user?.email ?? null));
+      unsubscribe = () => data.subscription.unsubscribe();
+    });
+    return () => unsubscribe?.();
   }, []);
 
   const runSync = async () => {
@@ -92,12 +97,13 @@ export default function Settings() {
             {last && <p className="small muted" style={{ margin: 0 }}>{t('lastSync', { t: new Date(last).toLocaleString() })}</p>}
             <div className="row">
               <button className="btn" style={{ width: 'auto' }} disabled={busy} onClick={() => void runSync()}>{t('syncNow')}</button>
-              <button className="link" onClick={() => void supabase!.auth.signOut()}>{t('signOut')}</button>
+              <button className="link" onClick={() => void getSupabase().then((supabase) => supabase?.auth.signOut())}>{t('signOut')}</button>
             </div>
           </div>
         ) : (
           <form onSubmit={async (e) => {
             e.preventDefault();
+            const supabase = await getSupabase();
             const { error } = await supabase!.auth.signInWithOtp({ email, options: { emailRedirectTo: window.location.origin } });
             toast(error ? error.message : t('linkSent'));
           }}>

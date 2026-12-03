@@ -1,12 +1,21 @@
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { db } from './db';
 import { SYNC_TABLES, type SyncTable } from './types';
+import type { SupabaseClient } from '@supabase/supabase-js';
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
 
+/** Checked from env vars alone, without importing the SDK — sync is optional (CLAUDE.md), so an
+ * unconfigured app never pays for `@supabase/supabase-js` in its bundle (ROADMAP M2.8). */
 export const syncConfigured = Boolean(url && key);
-export const supabase: SupabaseClient | null = syncConfigured ? createClient(url!, key!) : null;
+
+let clientPromise: Promise<SupabaseClient> | null = null;
+/** Lazily imports and creates the Supabase client on first use; null if sync isn't configured. */
+export function getSupabase(): Promise<SupabaseClient | null> {
+  if (!syncConfigured) return Promise.resolve(null);
+  clientPromise ??= import('@supabase/supabase-js').then(({ createClient }) => createClient(url!, key!));
+  return clientPromise;
+}
 
 type Remote = { tbl: SyncTable; id: string; data: Record<string, unknown>; updated_at: number; deleted: boolean; server_ts: string };
 
@@ -15,6 +24,7 @@ const LAST = 'lastSync';
 
 /** Push queued local changes, then pull anything newer from the server. Last write (by updatedAt) wins. */
 export async function syncNow(): Promise<{ pushed: number; pulled: number }> {
+  const supabase = await getSupabase();
   if (!supabase) return { pushed: 0, pulled: 0 };
   const { data: auth } = await supabase.auth.getUser();
   const user = auth.user;
@@ -68,12 +78,12 @@ export async function lastSync(): Promise<number | null> {
 let timer: number | undefined;
 /** Sync on app open, when the phone comes back online, and every 5 minutes while open. */
 export function startAutoSync() {
-  if (!supabase) return;
+  if (!syncConfigured) return;
   const run = () => { if (navigator.onLine) syncNow().catch((e) => console.warn('sync failed', e)); };
   run();
   window.addEventListener('online', run);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') run(); });
-  supabase.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_IN') run(); });
+  void getSupabase().then((supabase) => supabase?.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_IN') run(); }));
   clearInterval(timer);
   timer = window.setInterval(run, 5 * 60 * 1000);
 }

@@ -1,21 +1,23 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState, type ReactNode } from 'react';
 import { HashRouter, Outlet, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
 import { AppProvider, useApp } from './lib/app';
 import { ensureProgram } from './lib/db';
 import { sweepExpiredActiveWorkout } from './lib/workout/resume';
 import { isPlayerRoute } from './lib/routes';
 import { startAutoSync } from './lib/sync';
-import { TabBar, Toaster, toast, toastAction } from './components/ui';
+import { Skeleton, TabBar, Toaster, toast, toastAction } from './components/ui';
 import Today from './screens/Today';
-import Preview from './screens/Preview';
-import Player from './screens/Player';
-import Guide from './screens/Guide';
-import Plan from './screens/Plan';
-import Learn from './screens/Learn';
-import Food from './screens/Food';
-import Progress from './screens/Progress';
-import Settings from './screens/Settings';
-import Onboarding from './screens/Onboarding';
+// Only Today loads eagerly — it's the default route. Every other screen is a separate chunk,
+// fetched on first navigation there, to keep first-load JS small (ROADMAP M2.8).
+const Preview = lazy(() => import('./screens/Preview'));
+const Player = lazy(() => import('./screens/Player'));
+const Guide = lazy(() => import('./screens/Guide'));
+const Plan = lazy(() => import('./screens/Plan'));
+const Learn = lazy(() => import('./screens/Learn'));
+const Food = lazy(() => import('./screens/Food'));
+const Progress = lazy(() => import('./screens/Progress'));
+const Settings = lazy(() => import('./screens/Settings'));
+const Onboarding = lazy(() => import('./screens/Onboarding'));
 
 /** Screen changes (UI_DESIGN §6): 160 ms fade + 8 px slide, forward from the right (PUSH/REPLACE)
  * or back from the left (POP, e.g. the browser/hardware back button). Keyed by `location.key` so
@@ -34,22 +36,24 @@ function Routed() {
   const { settings, ready } = useApp();
   useEffect(() => { document.documentElement.lang = settings.lang; }, [settings.lang]);
   if (!ready) return null;
-  if (!settings.onboarded) return <Onboarding />;
+  if (!settings.onboarded) return <Suspense fallback={<Skeleton hero rows={2} />}><Onboarding /></Suspense>;
   return (
-    <Routes>
-      <Route element={<Tabs />}>
-        <Route index element={<Today />} />
-        <Route path="plan" element={<Plan />} />
-        <Route path="learn" element={<Learn />} />
-        <Route path="food" element={<Food />} />
-        <Route path="progress" element={<Progress />} />
-      </Route>
-      <Route path="workout/:dayId/preview" element={<PageTransition><Preview /></PageTransition>} />
-      <Route path="workout/:dayId" element={<PageTransition><Player /></PageTransition>} />
-      <Route path="guide/:id" element={<PageTransition><Guide /></PageTransition>} />
-      <Route path="settings" element={<PageTransition><Settings /></PageTransition>} />
-      <Route path="*" element={<Today />} />
-    </Routes>
+    <Suspense fallback={<Skeleton hero rows={3} />}>
+      <Routes>
+        <Route element={<Tabs />}>
+          <Route index element={<Today />} />
+          <Route path="plan" element={<Plan />} />
+          <Route path="learn" element={<Learn />} />
+          <Route path="food" element={<Food />} />
+          <Route path="progress" element={<Progress />} />
+        </Route>
+        <Route path="workout/:dayId/preview" element={<PageTransition><Preview /></PageTransition>} />
+        <Route path="workout/:dayId" element={<PageTransition><Player /></PageTransition>} />
+        <Route path="guide/:id" element={<PageTransition><Guide /></PageTransition>} />
+        <Route path="settings" element={<PageTransition><Settings /></PageTransition>} />
+        <Route path="*" element={<Today />} />
+      </Routes>
+    </Suspense>
   );
 }
 

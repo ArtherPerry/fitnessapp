@@ -98,6 +98,25 @@ Execution order below; items are numbered for stable reference, not top-to-botto
   - The driver logic (`tryClick`) is a short-timeout click that reports `false` instead of hanging when an element isn't yet actionable — needed because an element can resolve correctly but still be transiently covered by a sheet that's animating in (a real race once M2.3's sheet/guide transitions were in place), and because the rating buttons' accessible name is the symbol *and* the label together (`"2–3About right"`), not just the label, so that match can't be `exact`.
   - Verified by actually running it: `npx playwright test` — both `en` and `my` pass end to end (~3 minutes each, run in parallel).
 
+- [ ] **M2.11 Body numbers**
+  1. Profile: settings gets `heightCm` (exists, unused), `birthYear`, `sex` (`'male'|'female'|null`), `activity` (`'light'|'moderate'|'active'`, default `'light'`). Onboarding measurement step adds height (cm, or ft+in when unit is lb), birth year and sex (all skippable). Settings gets a "Profile" section to edit them. Checkins get optional `neck`.
+  2. `lib/body.ts` pure functions + tests:
+     - `bmi(kg, cm)`; `bmiCategory` with Asian cut-offs: <18.5 under, 18.5–22.9 normal, 23–24.9 overweight, ≥25 obese.
+     - `bmr` Mifflin–St Jeor: 10·kg + 6.25·cm − 5·age + 5 (male) / −161 (female). Test: male 80 kg 180 cm 30 y = 1780.
+     - `tdee` = bmr × 1.375 / 1.55 / 1.725 for light / moderate / active.
+     - `lossTarget` = round to 50 of tdee − 500, floor 1500 male / 1200 female.
+     - `workoutKcal` = MET 5.0 × kg × hours (circuit), 3.5 for straight-set days; round to 10.
+     - `bodyFatNavy` (needs waist+neck+height, plus hips for female); return null if missing.
+     Return null whenever an input is missing — never guess.
+  3. Progress: "Body" card at the top: BMI number + category word + small scale bar showing the 4 ranges; daily calories "Your body uses about {tdee} kcal a day"; body fat % if available; each with an "Estimate" label. If profile is missing: one line "Add height, age and sex to see BMI and calories" → opens Profile.
+  4. Food: in the plan sheet show "Suggested for weight loss: {lossTarget} kcal" with a "Use this" button that fills Calories (custom mode). In gym mode, just show it next to the gym's 1500 for comparison.
+  5. Summary and Today's done panel: "≈ {kcal} kcal burned (estimate)".
+
+- [ ] **M2.12 Fixes**
+  1. A workout left early (sets done < planned, not via the review "Finish") is status `'partial'`: Today shows "Stopped early · {n} of {m} sets" with "Finish the rest" (resumes remaining items) and the program does NOT advance; no badges from partial sessions. Tests in plan/badges.
+  2. Muscle names translated in `my` (Guide "Works", Learn filters).
+  3. Plural: "1 workout" / "{n} workouts".
+
 ## M3 · More of what you need
 
 - [ ] **M3.1 Profile and schedule** — name, training weekdays, usual time, program start date (settings v2). Today shows rest days; program week from the start date, not session count.

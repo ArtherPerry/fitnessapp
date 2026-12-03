@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bestSet, fmtSessionSets, sessionsFor, trend } from './history';
+import { bestSet, fmtSessionSets, sessionSummary, sessionsFor, trend } from './history';
 import type { Session, SetLog } from './types';
 
 const log = (exerciseId: string, sessionId: string, setNo: number, reps: number | null, weightKg: number | null, extra: Partial<SetLog> = {}): SetLog =>
@@ -82,6 +82,43 @@ describe('trend', () => {
   });
   it('is same when they match', () => {
     expect(trend([s(40), s(38), s(36), s(40)])).toBe('same');
+  });
+});
+
+describe('sessionSummary', () => {
+  it('counts exercises, real sets, minutes, and total volume (weight × reps)', () => {
+    const s = session('s1', 0);
+    const logs = [
+      log('squat', 's1', 1, 10, 40), log('squat', 's1', 2, 10, 40),
+      log('bench', 's1', 1, 8, 20),
+    ];
+    const result = sessionSummary({ ...s, endedAt: 60000 }, logs);
+    expect(result).toEqual({ exercisesDone: 2, sets: 3, minutes: 1, volumeKg: 10 * 40 + 10 * 40 + 8 * 20 });
+  });
+
+  it('ignores setNo 0 (warm-up markers), skipped sets, pain sets, soft-deleted sets, and a bodyweight set\'s null weight', () => {
+    const s = session('s1', 0);
+    const logs = [
+      log('squat', 's1', 0, null, null),
+      log('squat', 's1', 1, 10, 40),
+      log('squat', 's1', 2, 10, 40, { skipped: true }),
+      log('squat', 's1', 3, 10, 40, { pain: 'knee' }),
+      log('squat', 's1', 4, 10, 40, { deletedAt: 5 }),
+      log('push-up', 's1', 1, 12, null),
+    ];
+    const result = sessionSummary({ ...s, endedAt: 60000 }, logs);
+    expect(result).toEqual({ exercisesDone: 2, sets: 2, minutes: 1, volumeKg: 400 });
+  });
+
+  it('ignores logs from a different session', () => {
+    const s = session('s1', 0);
+    const logs = [log('squat', 's1', 1, 10, 40), log('squat', 's2', 1, 10, 100)];
+    expect(sessionSummary({ ...s, endedAt: 60000 }, logs).volumeKg).toBe(400);
+  });
+
+  it('rounds up to at least 1 minute', () => {
+    const s = session('s1', 0);
+    expect(sessionSummary({ ...s, endedAt: 500 }, []).minutes).toBe(1);
   });
 });
 

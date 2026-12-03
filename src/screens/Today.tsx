@@ -1,14 +1,16 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import type { Exercise, Lang, SetLog } from '../lib/types';
 import type { ActiveWorkout } from '../lib/db';
 import { useApp } from '../lib/app';
 import { useDaily, useExercises, useProgram } from '../lib/hooks';
 import { exName, thumbOf } from '../lib/exercises';
-import { fmtItem, foodPlanActive } from '../lib/coach';
-import { alive, save } from '../lib/db';
+import { fmtItem, foodPlanActive, groupLogsByExercise } from '../lib/coach';
+import { alive, save, todayKey } from '../lib/db';
 import { closeActiveWorkout, closeOutcome, getActiveWorkout, isFinishedRow, resumeAge } from '../lib/workout/resume';
 import { taskCounts } from '../lib/workout/selectors';
-import { Icon, Thumb } from '../components/ui';
+import { fmtSessionSets, sessionSummary } from '../lib/history';
+import { Icon, Sheet, Thumb } from '../components/ui';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../lib/db';
 import type { Key, TFn } from '../lib/i18n';
@@ -29,8 +31,16 @@ export default function Today() {
     if (activeRaw && isFinishedRow(activeRaw)) void db.activeWorkout.delete('current');
   }, [activeRaw]);
   const active = activeRaw && !isFinishedRow(activeRaw) ? activeRaw : undefined;
+  const lastDone = p?.done.at(-1);
+  const doneTodaySession = lastDone && todayKey(new Date(lastDone.startedAt)) === todayKey() ? lastDone : undefined;
+  const todayLogs = useLiveQuery(
+    async () => (doneTodaySession ? alive(await db.setLogs.where('sessionId').equals(doneTodaySession.id).toArray()) : []),
+    [doneTodaySession?.id],
+  );
+  const [showSummary, setShowSummary] = useState(false);
   if (!p || !exs || !daily) return null;
   const lang = settings.lang;
+  const doneDay = doneTodaySession ? p.days.find((d) => d.id === doneTodaySession.dayId) : undefined;
   const day = p.days[p.next];
   if (!day) return null;
   const activeAge = active ? resumeAge(active.updatedAt, Date.now()) : null;
@@ -47,6 +57,9 @@ export default function Today() {
   const dateLabel = now.toLocaleDateString(lang === 'my' ? 'my-MM' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
   const goal = settings.food.targets.waterGlasses;
   const addWater = () => save('daily', { ...daily, water: Math.min(goal + 8, daily.water + 1) });
+  const doneToday = !active && doneDay && todayLogs;
+  const headerDay = doneToday ? doneDay! : day;
+  const stats = doneToday ? sessionSummary(doneTodaySession!, todayLogs!) : undefined;
 
   return (
     <div className="page">
@@ -56,11 +69,13 @@ export default function Today() {
       </header>
 
       <h1 className="h1 pad" style={{ marginBottom: 14 }}>
-        {t('day')} {day.dayNo}<br /><span style={{ color: 'var(--ink2)', fontWeight: 600 }}>{day.name[lang]}</span>
+        {t('day')} {headerDay.dayNo}<br /><span style={{ color: 'var(--ink2)', fontWeight: 600 }}>{headerDay.name[lang]}</span>
       </h1>
 
       {active && activeAge !== 'expired' ? (
         <ActiveBanner row={active} dayNo={activeDay?.dayNo} t={t} />
+      ) : doneToday && stats ? (
+        <DonePanel stats={stats} nextDay={day} lang={lang} t={t} onSeeSummary={() => setShowSummary(true)} />
       ) : (
         <>
           {first && thumbOf(first) && (
@@ -120,7 +135,55 @@ export default function Today() {
           </div>
         </div>
       )}
+
+      {showSummary && doneDay && todayLogs && (
+        <SummarySheet day={doneDay} logs={todayLogs} exs={exs} lang={lang} t={t} onClose={() => setShowSummary(false)} />
+      )}
     </div>
+  );
+}
+
+function DonePanel({ stats, nextDay, lang, t, onSeeSummary }: {
+  stats: { exercisesDone: number; sets: number; minutes: number; volumeKg: number };
+  nextDay: { id: string; dayNo: number; name: { en: string; my: string } }; lang: Lang; t: TFn; onSeeSummary: () => void;
+}) {
+  return (
+    <div className="pad" style={{ paddingTop: 14, display: 'grid', gap: 10 }}>
+      <div style={{ border: '1px solid var(--line)', borderRadius: 10, padding: 16, display: 'grid', gap: 8 }}>
+        <div className="row" style={{ gap: 8 }}>
+          <span style={{ color: 'var(--good)', display: 'flex' }}><Icon name="check" size={20} /></span>
+          <b style={{ fontSize: 16 }}>{t('doneToday')}</b>
+        </div>
+        <span className="small muted">
+          {t('aboutMin', { n: stats.minutes })} · {stats.sets} {t('sets')}
+          {stats.volumeKg > 0 && <> · {t('volumeLifted', { n: stats.volumeKg })}</>}
+        </span>
+        <span className="small muted">{t('next')}: {t('day')} {nextDay.dayNo} · {nextDay.name[lang]}</span>
+      </div>
+      <button className="btn" onClick={onSeeSummary}>{t('seeSummary')}</button>
+      <Link to={`/workout/${nextDay.id}/preview`} className="link" style={{ textAlign: 'center', fontSize: 14, fontWeight: 600 }}>{t('doAnotherWorkout')}</Link>
+    </div>
+  );
+}
+
+function SummarySheet({ day, logs, exs, lang, t, onClose }: {
+  day: { dayNo: number; name: { en: string; my: string } }; logs: SetLog[]; exs: Map<string, Exercise>; lang: Lang; t: TFn; onClose: () => void;
+}) {
+  const real = logs.filter((l) => l.setNo > 0 && !l.skipped && l.pain == null).sort((a, b) => a.at - b.at || a.setNo - b.setNo);
+  const groups = groupLogsByExercise(real);
+  return (
+    <Sheet onClose={onClose} label={t('seeSummary')}>
+      <span className="small muted">{t('day')} {day.dayNo} · {day.name[lang]}</span>
+      <h2 className="h2" style={{ margin: '4px 0 14px' }}>{t('workoutDone')}</h2>
+      {groups.map(({ exerciseId, logs: exLogs }) => (
+        <div key={exerciseId} className="li" style={{ borderBottom: '1px solid var(--line2)' }}>
+          <Thumb ex={exs.get(exerciseId)} />
+          <span className="grow name">{exName(exs.get(exerciseId), lang, exerciseId)}</span>
+          <span className="small num">{fmtSessionSets(exLogs.map((l) => ({ reps: l.reps, weightKg: l.weightKg, rating: l.rating })))}</span>
+        </div>
+      ))}
+      <button className="btn" style={{ marginTop: 16 }} onClick={onClose}>{t('backToToday')}</button>
+    </Sheet>
   );
 }
 

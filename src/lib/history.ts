@@ -48,6 +48,21 @@ export function trend(sessions: HistorySession[]): Trend {
   return 'same';
 }
 
+export type SessionSummary = { exercisesDone: number; sets: number; minutes: number; volumeKg: number };
+
+/** Stats for one finished session: distinct exercises, real sets, elapsed minutes, and total
+ * volume (weight × reps summed across every real set) — same skipped/pain/soft-delete/warm-up
+ * (setNo 0) exclusions as elsewhere (ROADMAP M2.2). */
+export function sessionSummary(session: Session, logs: SetLog[]): SessionSummary {
+  const real = logs.filter((l) => l.sessionId === session.id && l.setNo > 0 && !l.deletedAt && !l.skipped && l.pain == null);
+  return {
+    exercisesDone: new Set(real.map((l) => l.exerciseId)).size,
+    sets: real.length,
+    minutes: Math.max(1, Math.round(((session.endedAt ?? Date.now()) - session.startedAt) / 60000)),
+    volumeKg: real.reduce((sum, l) => sum + (l.weightKg ?? 0) * (l.reps ?? 0), 0),
+  };
+}
+
 /** "3 × 16 @ 6 kg" — equal reps collapse to one number (else joined with `/`, like `fmtItem`);
  * no weight suffix for a bodyweight exercise. */
 export function fmtSessionSets(sets: HistorySet[]): string {

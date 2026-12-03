@@ -1,9 +1,11 @@
 import { useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useApp } from '../lib/app';
 import { useExercises, useProgram } from '../lib/hooks';
 import { exName, muscle } from '../lib/exercises';
-import { db, save, uid } from '../lib/db';
+import { alive, db, save, uid } from '../lib/db';
+import { bestSet, fmtSessionSets, sessionsFor } from '../lib/history';
 import type { Item } from '../lib/types';
 import { Icon, Sheet, Thumb, toast, useOwnPhoto } from '../components/ui';
 
@@ -17,12 +19,18 @@ export default function Guide() {
   const own = useOwnPhoto(id);
   const [adding, setAdding] = useState(false);
   const ex = id ? exs?.get(id) : undefined;
+  const allSessions = useLiveQuery(
+    async () => (id ? sessionsFor(id, alive(await db.setLogs.toArray()), alive(await db.sessions.toArray()), Infinity) : []),
+    [id],
+  );
   if (!exs) return null;
   if (!ex) return <div className="shell pad"><p>Not found.</p><Link to="/learn">← {t('learn')}</Link></div>;
   const easier = ex.easier ? exs.get(ex.easier) : undefined;
   const harder = ex.harder ? exs.get(ex.harder) : undefined;
   const start = ex.images.find((i) => i.pose === 'start') ?? ex.images[0];
   const end = ex.images.find((i) => i.pose === 'peak');
+  const recentSessions = allSessions?.slice(0, 5) ?? [];
+  const best = allSessions ? bestSet(allSessions.flatMap((s) => s.sets)) : null;
 
   const onPhoto = async (f?: File) => {
     if (!f) return;
@@ -74,6 +82,24 @@ export default function Guide() {
           <p style={{ margin: 0, fontSize: 17 }}><b>{ex.muscles.map(muscle).join(', ')}</b>{ex.muscles2.length ? `. Also ${ex.muscles2.map(muscle).join(', ')}.` : ''}</p>
           {ex.summary && <p className="muted" style={{ margin: '8px 0 0', fontSize: 15 }}>{ex.summary}</p>}
         </section>
+
+        {recentSessions.length > 0 && (
+          <section style={{ padding: '18px 0', borderBottom: '1px solid var(--line)' }}>
+            <div className="between" style={{ alignItems: 'center', marginBottom: 4 }}>
+              <h2 className="small muted" style={{ margin: 0, fontWeight: 600 }}>{t('yourSets')}</h2>
+              <Sparkline values={[...recentSessions].reverse().map((s) => bestSet(s.sets)?.weightKg ?? 0)} />
+            </div>
+            {recentSessions.map((s) => (
+              <div key={s.sessionId} className="row" style={{ justifyContent: 'space-between', padding: '4px 0' }}>
+                <span className="small muted">{s.date}</span>
+                <span className="small num">{fmtSessionSets(s.sets)}</span>
+              </div>
+            ))}
+            {best?.weightKg != null && (
+              <p className="small" style={{ margin: '8px 0 0', fontWeight: 600 }}>{t('bestSetLabel')}: {best.reps} × {best.weightKg} kg</p>
+            )}
+          </section>
+        )}
 
         <section style={{ padding: '18px 0', borderBottom: '1px solid var(--line)' }}>
           <h2 className="h2" style={{ fontSize: 20, marginBottom: 10 }}>{t('doIt')}</h2>
@@ -146,5 +172,19 @@ export default function Guide() {
         </Sheet>
       )}
     </div>
+  );
+}
+
+/** Top weight per session, oldest to newest — a small inline line, no chart library (ROADMAP M2.5). */
+function Sparkline({ values }: { values: number[] }) {
+  if (values.length < 2) return null;
+  const W = 110, H = 30, lo = Math.min(...values), hi = Math.max(...values);
+  const x = (i: number) => 3 + (i * (W - 6)) / (values.length - 1);
+  const y = (v: number) => (hi === lo ? H / 2 : H - 4 - ((v - lo) / (hi - lo)) * (H - 8));
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} role="img" aria-hidden="true">
+      <polyline points={values.map((v, i) => `${x(i)},${y(v)}`).join(' ')} fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+      {values.map((v, i) => <circle key={i} cx={x(i)} cy={y(v)} r={i === values.length - 1 ? 3 : 2} fill="var(--accent)" />)}
+    </svg>
   );
 }

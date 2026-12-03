@@ -18,6 +18,7 @@ const P: Record<string, string> = {
   down: 'M12 5v14M6 13l6 6 6-6', swap: 'M4 7h13l-3-3M20 17H7l3 3', search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4',
   plus: 'M12 5v14M5 12h14', camera: 'M4 8h3l2-3h6l2 3h3v11H4zM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z',
   play: 'M7 5l12 7-12 7z', pause: 'M7 5h3v14H7zM14 5h3v14h-3z', up: 'M12 19V5M6 11l6-6 6 6', trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
+  flat: 'M5 12h14',
 };
 
 export function Icon({ name, size = 22, stroke = 1.9, fill = 'none' }: { name: keyof typeof P | string; size?: number; stroke?: number; fill?: string }) {

@@ -1,17 +1,41 @@
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { Link } from 'react-router-dom';
 import { useApp } from '../lib/app';
 import { alive, db, todayKey } from '../lib/db';
-import { useProgram } from '../lib/hooks';
+import { useExercises, useProgram } from '../lib/hooks';
+import { exName } from '../lib/exercises';
 import { measurementRows, toDisplayWeight } from '../lib/coach';
+import { bestSet, sessionsFor, trend, type Trend } from '../lib/history';
 import type { Checkin } from '../lib/types';
 import { CheckinSheet } from '../components/CheckinSheet';
+import { Icon, Thumb } from '../components/ui';
+
+const STRENGTH_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
+const TREND_ICON: Record<NonNullable<Trend>, string> = { up: 'up', same: 'flat', down: 'down' };
+const TREND_COLOR: Record<NonNullable<Trend>, string> = { up: 'var(--good)', same: 'var(--ink3)', down: 'var(--ink2)' };
 
 export default function Progress() {
   const { t, settings } = useApp();
   const unit = settings.unit;
   const p = useProgram();
+  const exs = useExercises();
   const checkins = useLiveQuery(async () => alive(await db.checkins.toArray()).sort((a, b) => a.date.localeCompare(b.date)), []);
+  // Exercises with a real (not skipped/pain) set in the last 30 days, each with its best weight
+  // ever and a trend vs. 3 sessions ago — tap opens the Guide (ROADMAP M2.5).
+  const strengthRows = useLiveQuery(async () => {
+    const logs = alive(await db.setLogs.toArray());
+    const sessions = alive(await db.sessions.toArray());
+    const cutoff = Date.now() - STRENGTH_WINDOW_MS;
+    const recentIds = [...new Set(logs.filter((l) => l.at >= cutoff && !l.skipped && l.pain == null).map((l) => l.exerciseId))];
+    return recentIds
+      .map((exerciseId) => {
+        const exSessions = sessionsFor(exerciseId, logs, sessions, 10);
+        return { exerciseId, best: bestSet(exSessions.flatMap((s) => s.sets)), trend: trend(exSessions) };
+      })
+      .filter((r): r is typeof r & { best: NonNullable<typeof r.best> } => r.best?.weightKg != null)
+      .sort((a, b) => b.best.weightKg! - a.best.weightKg!);
+  }, []);
   const [editing, setEditing] = useState<Checkin | 'new' | null>(null);
   if (!checkins || !p) return null;
   const weights = checkins.filter((c) => c.weightKg != null);
@@ -87,6 +111,23 @@ export default function Progress() {
           </tbody>
         </table>
       </section>
+
+      {exs && strengthRows && strengthRows.length > 0 && (
+        <section className="section">
+          <h2 className="h2">{t('strength')}</h2>
+          {strengthRows.map((r) => {
+            const ex = exs.get(r.exerciseId);
+            return (
+              <Link key={r.exerciseId} to={`/guide/${r.exerciseId}`} className="li">
+                <Thumb ex={ex} size={44} />
+                <span className="grow name">{exName(ex, settings.lang, r.exerciseId)}</span>
+                <span className="rx" style={{ fontSize: 17 }}>{r.best.weightKg} kg</span>
+                {r.trend && <span style={{ color: TREND_COLOR[r.trend], display: 'flex' }}><Icon name={TREND_ICON[r.trend]} size={18} stroke={2.2} /></span>}
+              </Link>
+            );
+          })}
+        </section>
+      )}
 
       {checkins.length > 0 && (
         <section className="section">

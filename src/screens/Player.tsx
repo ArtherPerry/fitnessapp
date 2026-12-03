@@ -5,6 +5,7 @@ import { useApp } from '../lib/app';
 import { useExercises, useProgram } from '../lib/hooks';
 import { exName } from '../lib/exercises';
 import { firstWeightedSet, fmtTime, groupLogsByExercise, hasWeightedLog, historyFor, manualWeightStep, ratingButtonsReady, resolvedWeightKg, suggestWeight, targetFor, type Suggestion } from '../lib/coach';
+import { bestSet, sessionsFor } from '../lib/history';
 import { unlockAudio } from '../lib/device';
 import { markGuideSeen, seenGuideIds } from '../lib/db';
 import { TRANSITION_REST_S } from '../lib/workout/constants';
@@ -99,6 +100,13 @@ export default function Player() {
     if (!item || !ex || item.seconds || !workout.history) return null;
     return suggestWeight(item, ex.group, historyFor(ex.id, workout.history.logs, workout.history.sessions), ex.equipment);
   }, [item, ex, workout.history]);
+  // "Last time: 16 × 6 kg" in the log sheet — the heaviest set from the most recent past session
+  // for this exercise, independent of the up/down/same suggestion text (ROADMAP M2.5).
+  const lastTimeSet = useMemo(() => {
+    if (!ex || !workout.history) return null;
+    const [last] = sessionsFor(ex.id, workout.history.logs, workout.history.sessions, 1);
+    return last ? bestSet(last.sets) : null;
+  }, [ex, workout.history]);
 
   // Prepare each set: target reps, and the weight just used for this exercise (or the suggestion).
   useEffect(() => {
@@ -354,6 +362,9 @@ export default function Player() {
       {state.phase === 'logging' && (
         <Sheet onClose={() => workout.closeLog()} label={t('logSet', { n: current.task.round + 1 })}>
           <div className="between" style={{ marginBottom: 12 }}><b style={{ fontSize: 19 }}>{t('setNofM', { n: current.task.round + 1, m: block.rounds })} · {exName(ex, lang)}</b></div>
+          {lastTimeSet?.weightKg != null && (
+            <p className="small muted" style={{ margin: '0 0 10px' }}>{t('lastTime', { reps: lastTimeSet.reps ?? '–', w: lastTimeSet.weightKg })}</p>
+          )}
           <div className="between" style={{ alignItems: 'center', borderBottom: '1px solid var(--line)', paddingBottom: 12 }}>
             <span>{t('repsDone')}</span>
             <Stepper value={reps} onChange={setReps} step={1} label={t('reps')} />

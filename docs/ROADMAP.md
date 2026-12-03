@@ -65,11 +65,12 @@ Status: v0.1 live (Cloudflare Workers). 55 unit tests.
 
 Execution order below; items are numbered for stable reference, not top-to-bottom.
 
-- [ ] **M2.5 Strength history**
-  - Pure functions in `lib/history.ts`: `sessionsFor(exerciseId, n)` (last n sessions: date, sets with reps/weight/RIR; ignores skipped and pain rows), `bestSet` (highest weight, tie → most reps), `trend` (up/same/down vs. 3 sessions ago). Tests.
-  - Guide: "Your sets" section — last 5 sessions as rows (date · 3 × 16 @ 6 kg), best set, a small inline SVG line of top weight per session (no chart library). Hidden if never done.
-  - Player log sheet: one muted line "Last time: 16 × 6 kg".
-  - Progress: "Strength" section — exercises done in the last 30 days, each with best weight and an up/same/down arrow; tap opens Guide.
+- [x] **M2.5 Strength history**
+  - Done: new `lib/history.ts` (14 tests) — `sessionsFor(exerciseId, logs, sessions, n)` returns the last n *done* sessions (date, sets with reps/weight/rating), newest first, same skipped/pain/soft-delete exclusions as `historyFor`; `bestSet` (highest weight, tie → most reps); `trend` (`'up'|'same'|'down'|null`, comparing the latest session's best weight to the one 3 sessions back — null under 4 sessions); `fmtSessionSets` ("3 × 16 @ 6 kg", collapsing equal reps, "/"-joining varying ones like `fmtItem`, no weight suffix for bodyweight sets).
+  - Guide: a new "Your sets" section (hidden entirely if never done) between "Works" and "Do it" — last 5 sessions as rows, a `Sparkline` (new, local to Guide.tsx — plain SVG polyline, no library) of top weight per session, and "Best set" computed across *all* sessions, not just the 5 shown.
+  - Player log sheet: a muted "Last time: {reps} × {w} kg" line (the previous *done* session's best set) above the reps/weight steppers.
+  - Progress: a new "Strength" section — every exercise with a real (non-skipped, non-pain) log in the last 30 days, sorted by best weight, each row linking to its Guide with a trend icon (new `flat` icon for "same", reusing the existing `up`/`down`) colored `--good` (up) or `--ink2`/`--ink3` (down/same — not alarming, just informational).
+  - Verified live in a browser: seeded 5 days of ascending-weight sessions for an exercise (via direct DB writes, since playing through 5 real workouts to revisit the same exercise would take days in-app) — Guide's "Your sets" lists them with a rising sparkline and the correct best set, Progress's Strength row shows the weight with a green up arrow, and the Player log sheet shows "Last time: 16 × 28 kg" the next time that exercise comes up.
 - [ ] **M2.10 Burmese guides** *(moved from M3.4 — ships alongside M2.5 since both touch Guide/Player)*
   - `scripts/guides_my.json`: Burmese summary, steps, tips, breathing for the 45 template exercises (CONTENT §5). Plain spoken Burmese for a beginner, short sentences, kg/reps stay as numbers. Lines the writer is unsure of are marked `"review": true`.
   - `build-exercises.py` merges them as `summaryMy`/`stepsMy`/`tipsMy`; Guide and Player's "How to" use them when `lang === 'my'`, else English. Test that every template exercise has `stepsMy`.

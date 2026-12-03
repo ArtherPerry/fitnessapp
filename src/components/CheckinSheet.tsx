@@ -20,7 +20,7 @@ export function CheckinSheet({ onClose, editing, last }: { onClose: () => void; 
     const kg = num(w);
     await save('checkins', {
       id: editing?.id ?? uid(), date, weightKg: kg == null ? null : +fromDisplayWeight(kg, unit).toFixed(2),
-      waist: num(m.waist), hips: num(m.hips), chest: num(m.chest), arm: num(m.arm), thigh: num(m.thigh),
+      ...Object.fromEntries(MEASURE_KEYS.map((k) => [k, num(m[k])])),
     } as Checkin);
     onClose();
   };

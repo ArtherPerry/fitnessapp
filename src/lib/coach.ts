@@ -124,7 +124,7 @@ export const fmtDur = (sec: number) => (sec >= 60 && sec % 60 === 0 ? `${sec / 6
 export const fmtItem = (it: Pick<Item, 'sets' | 'reps' | 'seconds'>) =>
   it.seconds ? (it.sets > 1 ? `${it.sets} × ${fmtDur(it.seconds)}` : fmtDur(it.seconds)) : `${it.sets} × ${(it.reps ?? []).join('/')}`;
 
-export const MEASURE_KEYS = ['waist', 'hips', 'chest', 'arm', 'thigh'] as const;
+export const MEASURE_KEYS = ['waist', 'hips', 'chest', 'arm', 'thigh', 'neck'] as const;
 /** First-vs-last values for the Measurements table (ROADMAP M1.8) — always all five keys, even
  * with no check-ins yet, so the section never disappears; rows just read "–". */
 export function measurementRows(first: Checkin | undefined, last: Checkin | undefined) {
@@ -139,3 +139,14 @@ export function measurementRows(first: Checkin | undefined, last: Checkin | unde
 export const LB = 0.45359237;
 export const toDisplayWeight = (kg: number | null, unit: 'lb' | 'kg') => (kg == null ? null : unit === 'kg' ? kg : kg / LB);
 export const fromDisplayWeight = (v: number, unit: 'lb' | 'kg') => (unit === 'kg' ? v : v * LB);
+
+export const CM_PER_IN = 2.54;
+/** cm -> whole feet + remaining inches, for the imperial height input (ROADMAP M2.11). */
+export const cmToFtIn = (cm: number): { ft: number; in: number } => {
+  const totalIn = Math.round(cm / CM_PER_IN);
+  return { ft: Math.floor(totalIn / 12), in: totalIn % 12 };
+};
+export const ftInToCm = (ft: number, inch: number): number => (ft * 12 + inch) * CM_PER_IN;
+/** Inches -> cm, for check-in measurements (always stored in inches) used by body-fat math,
+ * which is metric (ROADMAP M2.11). */
+export const inToCm = (inches: number) => inches * CM_PER_IN;

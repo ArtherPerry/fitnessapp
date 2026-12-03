@@ -137,6 +137,25 @@ describe('schema v2 upgrade', () => {
   });
 });
 
+describe('schema v4 upgrade (profile + neck)', () => {
+  it('defaults birthYear/sex/activity on existing settings, and neck on existing checkins', async () => {
+    const name = 'test-' + Math.random();
+    const old = openV2(name);
+    await old.open();
+    await old.table('settings').put({ id: 'me', lang: 'en', unit: 'lb', sound: true, onboarded: true, readiness: [], heightCm: null, targets: { kcal: 1500, protein: 124, carbs: 107, fat: 64, waterGlasses: 16 }, updatedAt: 1 });
+    await old.table('checkins').put({ id: 'c1', date: '2026-01-01', weightKg: 70, waist: 30, hips: null, chest: null, arm: null, thigh: null, updatedAt: 1 });
+    old.close();
+
+    const v4 = new FirstRepDB(name);
+    await v4.open();
+    const settings = await v4.settings.get('me');
+    expect(settings).toMatchObject({ birthYear: null, sex: null, activity: 'light' });
+    const checkin = await v4.checkins.get('c1');
+    expect(checkin).toMatchObject({ neck: null });
+    v4.close();
+  });
+});
+
 describe('schema v3 upgrade (food plan)', () => {
   it('moves the old flat targets into settings.food, defaulted to mode null so nothing shows uninvited', async () => {
     const name = 'test-' + Math.random();

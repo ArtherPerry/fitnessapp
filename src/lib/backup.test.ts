@@ -9,7 +9,7 @@ import type { Checkin } from './types';
 beforeEach(async () => { useDatabase(new FirstRepDB('backup-test-' + Math.random())); });
 
 const checkin = (id: string, date: string, updatedAt: number): Checkin =>
-  ({ id, updatedAt, date, weightKg: 80, waist: null, hips: null, chest: null, arm: null, thigh: null });
+  ({ id, updatedAt, date, weightKg: 80, waist: null, hips: null, chest: null, arm: null, thigh: null, neck: null });
 // Writes with an exact updatedAt, unlike save() (which always stamps Date.now()) — needed to test
 // the merge order deterministically.
 const putCheckin = (c: Checkin) => db.checkins.put(c);

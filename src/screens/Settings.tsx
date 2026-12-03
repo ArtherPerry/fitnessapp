@@ -11,6 +11,7 @@ import {
 import type { FoodPlan } from '../lib/types';
 import { FoodPlanSheet } from '../components/FoodPlan';
 import { CheckinSheet } from '../components/CheckinSheet';
+import { ProfileSheet } from '../components/ProfileSheet';
 import { Confirm, Icon, toast } from '../components/ui';
 
 export default function Settings() {
@@ -23,6 +24,7 @@ export default function Settings() {
   const [wipe, setWipe] = useState(false);
   const [foodOpen, setFoodOpen] = useState(false);
   const [measuring, setMeasuring] = useState(false);
+  const [editingProfile, setEditingProfile] = useState(false);
   const [persisted, setPersisted] = useState<boolean | null>(null);
   const [lastBackup, setLastBackup] = useState<number | null>(null);
   const [importFile, setImportFile] = useState<BackupFile | null>(null);
@@ -89,6 +91,9 @@ export default function Settings() {
         <button className="between" style={{ width: '100%', alignItems: 'center', padding: '10px 0', border: 0, borderBottom: '1px solid var(--line2)', background: 'none' }} onClick={() => setMeasuring(true)}>
           <span>{t('bodyMeasurementsRow')}</span><Icon name="fwd" />
         </button>
+        <button className="between" style={{ width: '100%', alignItems: 'center', padding: '10px 0', border: 0, borderBottom: '1px solid var(--line2)', background: 'none' }} onClick={() => setEditingProfile(true)}>
+          <span>{t('profile')}</span><Icon name="fwd" />
+        </button>
 
         <h2 className="h2" style={{ margin: '24px 0 8px' }}>{t('sync')}</h2>
         {!syncConfigured ? <p className="muted" style={{ margin: 0 }}>{t('syncOff')}</p> : user ? (
@@ -143,6 +148,7 @@ export default function Settings() {
       )}
       {foodOpen && <FoodPlanSheet current={settings.food} onClose={() => setFoodOpen(false)} onSave={saveFoodPlan} onOff={() => saveFoodPlan({ mode: 'off', targets: settings.food.targets, meals: settings.food.meals })} />}
       {measuring && <CheckinSheet onClose={() => setMeasuring(false)} last={lastCheckin} />}
+      {editingProfile && <ProfileSheet onClose={() => setEditingProfile(false)} />}
     </div>
   );
 }

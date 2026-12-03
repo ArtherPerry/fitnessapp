@@ -10,7 +10,7 @@ const log = (exerciseId: string, sessionId: string, setNo: number, reps: number 
     swappedFrom: null, pain: null, at: 1, itemId: null, round: setNo - 1, blockId: null, skipped: false, ...extra });
 
 const checkin = (id: string, date: string): Checkin =>
-  ({ id, updatedAt: 1, date, weightKg: 70, waist: null, hips: null, chest: null, arm: null, thigh: null });
+  ({ id, updatedAt: 1, date, weightKg: 70, waist: null, hips: null, chest: null, arm: null, thigh: null, neck: null });
 
 describe('weeklyStreak', () => {
   // Mon 5, Mon 12, Mon 19 Jan 2026 are real Mondays; "now" falls on Thu 15 Jan (week of the 12th).

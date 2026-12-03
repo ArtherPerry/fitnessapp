@@ -74,6 +74,8 @@ export type Checkin = Synced & {
   chest: number | null;
   arm: number | null;
   thigh: number | null;
+  /** Neck circumference, inches — only used for the Navy body-fat estimate (ROADMAP M2.11). */
+  neck: number | null;
 };
 export type Daily = Synced & { water: number; portions: number[] };
 export type CustomExercise = Synced & Omit<Exercise, 'id'>;
@@ -91,6 +93,10 @@ export type Settings = Synced & {
   onboarded: boolean;
   readiness: boolean[];
   heightCm: number | null;
+  /** Profile for body estimates (ROADMAP M2.11) — all optional, never guessed. */
+  birthYear: number | null;
+  sex: 'male' | 'female' | null;
+  activity: 'light' | 'moderate' | 'active';
   food: FoodPlan;
 };
 

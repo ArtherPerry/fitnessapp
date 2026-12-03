@@ -45,7 +45,7 @@ const en = {
   addStartingMeasurements: 'Add your starting measurements', pastCheckins: 'Past check-ins', bodyMeasurementsRow: 'Body measurements',
   noHistory: 'No workouts yet. Your first one is on the Today tab.', noCheckins: 'Add your measurements to see your trend.',
   editMeasurements: 'Edit measurements',
-  date: 'Date', waist: 'Waist', hips: 'Hips', chest: 'Chest', arm: 'Arm', thigh: 'Thigh', inches: 'inches', workouts: 'workouts',
+  date: 'Date', waist: 'Waist', hips: 'Hips', chest: 'Chest', arm: 'Arm', thigh: 'Thigh', neck: 'Neck', inches: 'inches', workouts: 'workouts',
   settings: 'Settings', language: 'Language', units: 'Body weight unit', sound: 'Sound and vibration', on: 'On', off: 'Off',
   sync: 'Sync', syncOff: 'Sync is not set up. Everything is saved on this phone.', signIn: 'Send sign-in link', email: 'Email',
   linkSent: 'Check your email for the sign-in link.', signedInAs: 'Signed in as {e}', syncNow: 'Sync now', signOut: 'Sign out',
@@ -84,6 +84,9 @@ const en = {
   useGymPlan: "Use my gym's plan", setMyOwn: 'Set my own', notNow: 'Not now', turnOff: 'Turn off', glasses: 'Glasses of water', glassesShort: 'glasses',
   foodPlanOffTitle: 'No food plan yet', foodPlanOffText: 'Pick a plan to track calories, protein, carbs, fat and water.',
   foodPlanRow: 'Food plan', foodPlanGym: "Your gym's plan", foodPlanCustom: 'Custom plan', foodPlanOffStatus: 'Off',
+  profile: 'Profile', height: 'Height', heightFt: 'ft', heightIn: 'in', birthYear: 'Birth year',
+  sex: 'Sex', male: 'Male', female: 'Female', preferNotToSay: 'Prefer not to say',
+  activityLabel: 'Activity level', activityLight: 'Light (little exercise)', activityModerate: 'Moderate (some exercise)', activityActive: 'Active (hard exercise)',
 };
 
 export type Key = keyof typeof en;
@@ -129,7 +132,7 @@ const my: Record<Key, string> = {
   addStartingMeasurements: 'စတင် တိုင်းတာချက်များ ထည့်ပါ', pastCheckins: 'ယခင် တိုင်းတာချက်များ', bodyMeasurementsRow: 'ကိုယ်ခန္ဓာ တိုင်းတာချက်',
   noHistory: 'လေ့ကျင့်မှု မရှိသေးပါ။', noCheckins: 'သင့် တိုင်းတာချက်များ ထည့်ပြီး လမ်းကြောင်းကို ကြည့်ပါ။',
   editMeasurements: 'တိုင်းတာချက် ပြင်မယ်',
-  date: 'ရက်စွဲ', waist: 'ခါး', hips: 'တင်', chest: 'ရင်', arm: 'လက်မောင်း', thigh: 'ပေါင်', inches: 'လက်မ', workouts: 'ကြိမ်',
+  date: 'ရက်စွဲ', waist: 'ခါး', hips: 'တင်', chest: 'ရင်', arm: 'လက်မောင်း', thigh: 'ပေါင်', neck: 'လည်ပင်း', inches: 'လက်မ', workouts: 'ကြိမ်',
   settings: 'ဆက်တင်', language: 'ဘာသာစကား', units: 'ကိုယ်အလေးချိန် ယူနစ်', sound: 'အသံနှင့် တုန်ခါမှု', on: 'ဖွင့်', off: 'ပိတ်',
   sync: 'စင့်ခ်', syncOff: 'စင့်ခ် မသတ်မှတ်ရသေးပါ။ အားလုံးကို ဒီဖုန်းထဲမှာ သိမ်းထားသည်။', signIn: 'လော့ဂ်အင် လင့်ခ် ပို့ပါ', email: 'အီးမေးလ်',
   linkSent: 'လော့ဂ်အင် လင့်ခ်အတွက် သင့်အီးမေးလ်ကို စစ်ပါ။', signedInAs: '{e} အဖြစ် လော့ဂ်အင်ဝင်ထားသည်', syncNow: 'အခု စင့်ခ်လုပ်မယ်', signOut: 'ထွက်မယ်',
@@ -173,6 +176,9 @@ const my: Record<Key, string> = {
   useGymPlan: 'ဂျင်မ်၏ အစီအစဉ် သုံးမယ်', setMyOwn: 'ကိုယ်ပိုင် သတ်မှတ်မယ်', notNow: 'ခုမလုပ်သေးဘူး', turnOff: 'ပိတ်မယ်', glasses: 'ရေ ဖန်ခွက်', glassesShort: 'ဖန်ခွက်',
   foodPlanOffTitle: 'အစားအသောက် အစီအစဉ် မရှိသေးပါ', foodPlanOffText: 'ကယ်လိုရီ၊ ပရိုတင်း၊ ကစီဓာတ်၊ အဆီနှင့် ရေ မှတ်ရန် အစီအစဉ်တစ်ခု ရွေးပါ။',
   foodPlanRow: 'အစားအသောက် အစီအစဉ်', foodPlanGym: 'ဂျင်မ်၏ အစီအစဉ်', foodPlanCustom: 'ကိုယ်ပိုင် အစီအစဉ်', foodPlanOffStatus: 'ပိတ်ထား',
+  profile: 'ကိုယ်ရေးအချက်အလက်', height: 'အရပ်', heightFt: 'ပေ', heightIn: 'လက်မ', birthYear: 'မွေးနှစ်',
+  sex: 'ကျား/မ', male: 'ကျား', female: 'မ', preferNotToSay: 'မပြောလိုပါ',
+  activityLabel: 'လှုပ်ရှားမှု အဆင့်', activityLight: 'အနည်းငယ် (လေ့ကျင့်ခန်း နည်းနည်း)', activityModerate: 'အသင့်အတင့် (လေ့ကျင့်ခန်း အတော်လေး)', activityActive: 'အများကြီး (လေ့ကျင့်ခန်း ပြင်းပြင်း)',
 };
 
 const DICT: Record<Lang, Partial<Record<Key, string>>> = { en, my };

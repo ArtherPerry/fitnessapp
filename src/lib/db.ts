@@ -67,6 +67,16 @@ export class FirstRepDB extends Dexie {
         delete s.targets;
       });
     });
+    this.version(4).stores({}).upgrade(async (tx) => {
+      // Profile fields for body estimates (ROADMAP M2.11) — nothing guessed, so birthYear/sex
+      // default to "not given" and only activity gets a real default (every tdee needs one).
+      await tx.table('settings').toCollection().modify((s: Settings) => {
+        s.birthYear = null;
+        s.sex = null;
+        s.activity = 'light';
+      });
+      await tx.table('checkins').toCollection().modify((c: Checkin) => { c.neck = null; });
+    });
   }
 }
 
@@ -102,6 +112,7 @@ export const SETTINGS_ID = 'me';
 export const defaultSettings = (): Settings => ({
   id: SETTINGS_ID, updatedAt: 0, lang: 'en', unit: 'lb', sound: true, onboarded: false,
   readiness: [false, false, false, false, false], heightCm: null,
+  birthYear: null, sex: null, activity: 'light',
   food: { mode: null, targets: { ...DEFAULT_TARGETS }, meals: MEALS.map((m) => ({ ...m })) },
 });
 

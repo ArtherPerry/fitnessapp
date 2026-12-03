@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findLiveLog, firstWeightedSet, fmtItem, foodPlanActive, groupLogsByExercise, hasWeightedLog, historyFor, manualWeightStep, measurementRows, nextDayIndex, programWeek, ratingButtonsReady, resolvedWeightKg, showPortionChecklist, splitMeals, suggestWeight, targetFor, toDisplayWeight, fromDisplayWeight } from './coach';
+import { cmToFtIn, findLiveLog, firstWeightedSet, fmtItem, foodPlanActive, fromDisplayWeight, ftInToCm, groupLogsByExercise, hasWeightedLog, historyFor, inToCm, manualWeightStep, measurementRows, nextDayIndex, programWeek, ratingButtonsReady, resolvedWeightKg, showPortionChecklist, splitMeals, suggestWeight, targetFor, toDisplayWeight } from './coach';
 import type { Checkin, Meal, Session, SetLog } from './types';
 
 const log = (setNo: number, reps: number, weightKg: number, rating: SetLog['rating'], sessionId = 's1'): SetLog => ({
@@ -216,9 +216,9 @@ describe('findLiveLog', () => {
 });
 
 describe('measurementRows', () => {
-  it('always returns all five keys, with nulls when there is no data yet', () => {
+  it('always returns all six keys, with nulls when there is no data yet', () => {
     const rows = measurementRows(undefined, undefined);
-    expect(rows.map((r) => r.key)).toEqual(['waist', 'hips', 'chest', 'arm', 'thigh']);
+    expect(rows.map((r) => r.key)).toEqual(['waist', 'hips', 'chest', 'arm', 'thigh', 'neck']);
     expect(rows.every((r) => r.a === null && r.b === null && r.delta === null)).toBe(true);
   });
   it('computes the delta between first and last when both exist and differ', () => {
@@ -232,5 +232,11 @@ describe('measurementRows', () => {
 describe('units', () => {
   it('round-trips pounds', () => {
     expect(toDisplayWeight(fromDisplayWeight(213.1, 'lb'), 'lb')).toBeCloseTo(213.1, 6);
+  });
+  it('round-trips feet+inches through cm', () => {
+    expect(cmToFtIn(ftInToCm(5, 10))).toEqual({ ft: 5, in: 10 });
+  });
+  it('converts inches to cm', () => {
+    expect(inToCm(10)).toBeCloseTo(25.4, 5);
   });
 });

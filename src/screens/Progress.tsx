@@ -7,6 +7,7 @@ import { useExercises, useProgram } from '../lib/hooks';
 import { exName } from '../lib/exercises';
 import { measurementRows, toDisplayWeight } from '../lib/coach';
 import { bestSet, sessionsFor, trend, type Trend } from '../lib/history';
+import { BADGE_ICON, BADGE_IDS, BADGE_LABEL, earnedBadges, weeklyStreak } from '../lib/badges';
 import type { Checkin } from '../lib/types';
 import { CheckinSheet } from '../components/CheckinSheet';
 import { Icon, Thumb } from '../components/ui';
@@ -35,6 +36,12 @@ export default function Progress() {
       })
       .filter((r): r is typeof r & { best: NonNullable<typeof r.best> } => r.best?.weightKg != null)
       .sort((a, b) => b.best.weightKg! - a.best.weightKg!);
+  }, []);
+  const badgeData = useLiveQuery(async () => {
+    const sessions = alive(await db.sessions.toArray());
+    const logs = alive(await db.setLogs.toArray());
+    const allCheckins = alive(await db.checkins.toArray());
+    return { streak: weeklyStreak(sessions), earned: new Set(earnedBadges({ sessions, logs, checkins: allCheckins })) };
   }, []);
   const [editing, setEditing] = useState<Checkin | 'new' | null>(null);
   if (!checkins || !p) return null;
@@ -124,6 +131,24 @@ export default function Progress() {
                 <span className="rx" style={{ fontSize: 17 }}>{r.best.weightKg} kg</span>
                 {r.trend && <span style={{ color: TREND_COLOR[r.trend], display: 'flex' }}><Icon name={TREND_ICON[r.trend]} size={18} stroke={2.2} /></span>}
               </Link>
+            );
+          })}
+        </section>
+      )}
+
+      {badgeData && (
+        <section className="section">
+          <div className="between"><h2 className="h2">{t('badges')}</h2>{badgeData.streak > 0 && <span className="small" style={{ fontWeight: 600 }}>{t('weekStreak', { n: badgeData.streak })}</span>}</div>
+          {BADGE_IDS.map((id) => {
+            const earned = badgeData.earned.has(id);
+            return (
+              <div key={id} className="row" style={{ gap: 12, padding: '8px 0', opacity: earned ? 1 : 0.4 }}>
+                <span style={{ width: 36, height: 36, borderRadius: 18, display: 'grid', placeItems: 'center', flex: 'none', background: earned ? 'var(--ink)' : 'var(--soft)', color: earned ? '#fff' : 'var(--ink2)' }}>
+                  <Icon name={BADGE_ICON[id]} size={18} stroke={2} />
+                </span>
+                <span className="grow">{t(BADGE_LABEL[id])}</span>
+                {!earned && <span className="small muted">{t('badgeLocked')}</span>}
+              </div>
             );
           })}
         </section>

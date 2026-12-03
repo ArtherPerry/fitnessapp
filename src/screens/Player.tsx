@@ -6,8 +6,9 @@ import { useExercises, useProgram } from '../lib/hooks';
 import { exName } from '../lib/exercises';
 import { firstWeightedSet, fmtTime, groupLogsByExercise, hasWeightedLog, historyFor, manualWeightStep, ratingButtonsReady, resolvedWeightKg, suggestWeight, targetFor, type Suggestion } from '../lib/coach';
 import { bestSet, sessionsFor } from '../lib/history';
+import { BADGE_ICON, BADGE_IDS, BADGE_LABEL, earnedBadges } from '../lib/badges';
 import { unlockAudio } from '../lib/device';
-import { markGuideSeen, seenGuideIds } from '../lib/db';
+import { alive, db, markGuideSeen, seenGuideIds } from '../lib/db';
 import { TRANSITION_REST_S } from '../lib/workout/constants';
 import { blockKindOf, blockPosition, busyCandidates, reviewRows, shouldAutoOpenGuide, workoutProgress } from '../lib/workout/selectors';
 import { anyLogged } from '../lib/workout/resume';
@@ -567,6 +568,19 @@ function Summary({ day, logs, history, exs, session, items, swaps }: {
     return sug.kind === 'up' ? { ex, w: sug.weightKg } : null;
   }).filter((x): x is { ex: Exercise; w: number | null } => !!x).slice(0, 2);
 
+  // Newly-earned badges: earnedBadges with vs. without this session's own contribution
+  // (ROADMAP M2.4) — isolates exactly what this workout unlocked, not the lifetime total.
+  const allSessions = useLiveQuery(async () => alive(await db.sessions.toArray()), []) ?? [];
+  const allLogs = useLiveQuery(async () => alive(await db.setLogs.toArray()), []) ?? [];
+  const allCheckins = useLiveQuery(async () => alive(await db.checkins.toArray()), []) ?? [];
+  const after = earnedBadges({ sessions: allSessions, logs: allLogs, checkins: allCheckins });
+  const before = earnedBadges({
+    sessions: allSessions.filter((s) => s.id !== session?.id),
+    logs: allLogs.filter((l) => l.sessionId !== session?.id),
+    checkins: allCheckins,
+  });
+  const newBadges = BADGE_IDS.filter((id) => after.includes(id) && !before.includes(id));
+
   return (
     <div className="shell">
       <div className="progressline"><i style={{ width: '100%' }} /></div>
@@ -579,6 +593,19 @@ function Summary({ day, logs, history, exs, session, items, swaps }: {
         <div><b>{real.length}</b><span>{t('sets')}</span></div>
         <div><b>{mins}</b><span>{t('minutes')}</span></div>
       </div>
+      {newBadges.length > 0 && (
+        <section className="section">
+          <h2 className="h2">{t('newBadge')}</h2>
+          {newBadges.map((id) => (
+            <div key={id} className="row" style={{ gap: 12, padding: '6px 0' }}>
+              <span style={{ width: 36, height: 36, borderRadius: 18, display: 'grid', placeItems: 'center', flex: 'none', background: 'var(--ink)', color: '#fff' }}>
+                <Icon name={BADGE_ICON[id]} size={18} stroke={2} />
+              </span>
+              <span className="grow">{t(BADGE_LABEL[id])}</span>
+            </div>
+          ))}
+        </section>
+      )}
       {records.length > 0 && (
         <section className="section">
           <h2 className="h2">{t('firstRecords')}</h2>

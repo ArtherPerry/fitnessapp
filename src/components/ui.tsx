@@ -19,6 +19,9 @@ const P: Record<string, string> = {
   plus: 'M12 5v14M5 12h14', camera: 'M4 8h3l2-3h6l2 3h3v11H4zM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z',
   play: 'M7 5l12 7-12 7z', pause: 'M7 5h3v14H7zM14 5h3v14h-3z', up: 'M12 19V5M6 11l6-6 6 6', trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
   flat: 'M5 12h14',
+  calendar: 'M4 7a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM4 10h16M8 3v4M16 3v4M8 14h.01M12 14h.01M16 14h.01',
+  flag: 'M6 21V4M6 4h12l-3 4 3 4H6',
+  ruler: 'M4 16l8-8M13 3l8 8-13 13-8-8zM10 10l1.5 1.5M13 7l1.5 1.5M16 4l1.5 1.5',
 };
 
 export function Icon({ name, size = 22, stroke = 1.9, fill = 'none' }: { name: keyof typeof P | string; size?: number; stroke?: number; fill?: string }) {

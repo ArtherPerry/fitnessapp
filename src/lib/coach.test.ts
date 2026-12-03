@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cmToFtIn, findLiveLog, firstWeightedSet, fmtItem, foodPlanActive, fromDisplayWeight, ftInToCm, groupLogsByExercise, hasWeightedLog, historyFor, inToCm, manualWeightStep, measurementRows, nextDayIndex, programWeek, ratingButtonsReady, resolvedWeightKg, showPortionChecklist, splitMeals, suggestWeight, targetFor, toDisplayWeight } from './coach';
+import { cmToFtIn, findLiveLog, firstWeightedSet, fmtItem, foodPlanActive, fromDisplayWeight, ftInToCm, groupLogsByExercise, hasWeightedLog, historyFor, inToCm, isCircuitDay, manualWeightStep, measurementRows, nextDayIndex, programWeek, ratingButtonsReady, resolvedWeightKg, showPortionChecklist, splitMeals, suggestWeight, targetFor, toDisplayWeight } from './coach';
 import type { Checkin, Meal, Session, SetLog } from './types';
 
 const log = (setNo: number, reps: number, weightKg: number, rating: SetLog['rating'], sessionId = 's1'): SetLog => ({
@@ -238,5 +238,13 @@ describe('units', () => {
   });
   it('converts inches to cm', () => {
     expect(inToCm(10)).toBeCloseTo(25.4, 5);
+  });
+});
+
+describe('isCircuitDay', () => {
+  it('is true once any item has a group, false otherwise', () => {
+    expect(isCircuitDay([{ group: 'c1' }, { group: null }])).toBe(true);
+    expect(isCircuitDay([{ group: null }, { group: null }])).toBe(false);
+    expect(isCircuitDay([])).toBe(false);
   });
 });

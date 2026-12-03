@@ -4,9 +4,10 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useApp } from '../lib/app';
 import { useExercises, useProgram } from '../lib/hooks';
 import { exName } from '../lib/exercises';
-import { firstWeightedSet, fmtTime, groupLogsByExercise, hasWeightedLog, historyFor, manualWeightStep, ratingButtonsReady, resolvedWeightKg, suggestWeight, targetFor, type Suggestion } from '../lib/coach';
+import { firstWeightedSet, fmtTime, groupLogsByExercise, hasWeightedLog, historyFor, isCircuitDay, manualWeightStep, ratingButtonsReady, resolvedWeightKg, suggestWeight, targetFor, type Suggestion } from '../lib/coach';
 import { bestSet, sessionsFor } from '../lib/history';
 import { BADGE_ICON, BADGE_IDS, BADGE_LABEL, earnedBadges } from '../lib/badges';
+import { workoutKcal } from '../lib/body';
 import { unlockAudio, vibrateSet } from '../lib/device';
 import { alive, db, markGuideSeen, seenGuideIds } from '../lib/db';
 import { TRANSITION_REST_S } from '../lib/workout/constants';
@@ -593,6 +594,9 @@ function Summary({ day, logs, history, exs, session, items, swaps }: {
   });
   const newBadges = BADGE_IDS.filter((id) => after.includes(id) && !before.includes(id));
 
+  const lastWeightKg = [...allCheckins].filter((c) => c.weightKg != null).sort((a, b) => a.date.localeCompare(b.date)).at(-1)?.weightKg ?? null;
+  const kcalBurned = workoutKcal(lastWeightKg, mins / 60, isCircuitDay(items) ? 'circuit' : 'straight');
+
   return (
     <div className="shell">
       <div className="progressline"><i style={{ width: '100%' }} /></div>
@@ -605,6 +609,7 @@ function Summary({ day, logs, history, exs, session, items, swaps }: {
         <div><b>{real.length}</b><span>{t('sets')}</span></div>
         <div><b>{mins}</b><span>{t('minutes')}</span></div>
       </div>
+      {kcalBurned != null && <p className="pad small muted" style={{ margin: '10px 0 0' }}>{t('kcalBurned', { n: kcalBurned })}</p>}
       {newBadges.length > 0 && (
         <section className="section">
           <h2 className="h2">{t('newBadge')}</h2>

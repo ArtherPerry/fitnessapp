@@ -119,6 +119,10 @@ export function groupLogsByExercise(logs: SetLog[]): { exerciseId: string; logs:
   return order.map((exerciseId) => ({ exerciseId, logs: by.get(exerciseId)! }));
 }
 
+/** A day is a "circuit" day if any of its items carry a circuit group (only Day 1 does today) —
+ * used to pick the MET for `workoutKcal` (ROADMAP M2.11). */
+export const isCircuitDay = (items: Pick<Item, 'group'>[]): boolean => items.some((i) => i.group != null);
+
 export const fmtTime = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.max(0, Math.floor(sec % 60))).padStart(2, '0')}`;
 export const fmtDur = (sec: number) => (sec >= 60 && sec % 60 === 0 ? `${sec / 60} min` : `${sec} s`);
 export const fmtItem = (it: Pick<Item, 'sets' | 'reps' | 'seconds'>) =>

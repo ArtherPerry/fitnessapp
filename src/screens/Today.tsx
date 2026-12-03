@@ -5,11 +5,12 @@ import type { ActiveWorkout } from '../lib/db';
 import { useApp } from '../lib/app';
 import { useDaily, useExercises, useProgram } from '../lib/hooks';
 import { exName, thumbOf } from '../lib/exercises';
-import { fmtItem, foodPlanActive, groupLogsByExercise } from '../lib/coach';
+import { fmtItem, foodPlanActive, groupLogsByExercise, isCircuitDay } from '../lib/coach';
 import { alive, save, todayKey } from '../lib/db';
 import { closeActiveWorkout, closeOutcome, getActiveWorkout, isFinishedRow, resumeAge } from '../lib/workout/resume';
 import { taskCounts } from '../lib/workout/selectors';
 import { fmtSessionSets, sessionSummary } from '../lib/history';
+import { workoutKcal } from '../lib/body';
 import { Icon, Sheet, Skeleton, Thumb } from '../components/ui';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../lib/db';
@@ -24,6 +25,10 @@ export default function Today() {
   const daily = useDaily();
   const doneIds = useLiveQuery(async () => new Set((await db.setLogs.toArray()).map((l) => l.exerciseId)), []);
   const hasCheckin = useLiveQuery(async () => alive(await db.checkins.toArray()).length > 0, []);
+  const lastWeightKg = useLiveQuery(
+    async () => alive(await db.checkins.toArray()).filter((c) => c.weightKg != null).sort((a, b) => a.date.localeCompare(b.date)).at(-1)?.weightKg ?? null,
+    [],
+  );
   const activeRaw = useLiveQuery(() => getActiveWorkout(), []);
   // A finished workout's row should already be gone (useWorkout deletes it); if one ever slips
   // through — e.g. a debounced write that landed just before the fix — never show it, and sweep it.
@@ -60,6 +65,7 @@ export default function Today() {
   const doneToday = !active && doneDay && todayLogs;
   const headerDay = doneToday ? doneDay! : day;
   const stats = doneToday ? sessionSummary(doneTodaySession!, todayLogs!) : undefined;
+  const kcalBurned = stats ? workoutKcal(lastWeightKg ?? null, stats.minutes / 60, isCircuitDay(doneDay!.items) ? 'circuit' : 'straight') : null;
 
   return (
     <div className="page">
@@ -75,7 +81,7 @@ export default function Today() {
       {active && activeAge !== 'expired' ? (
         <ActiveBanner row={active} dayNo={activeDay?.dayNo} t={t} />
       ) : doneToday && stats ? (
-        <DonePanel stats={stats} nextDay={day} lang={lang} t={t} onSeeSummary={() => setShowSummary(true)} />
+        <DonePanel stats={stats} kcalBurned={kcalBurned} nextDay={day} lang={lang} t={t} onSeeSummary={() => setShowSummary(true)} />
       ) : (
         <>
           {first && thumbOf(first) && (
@@ -143,8 +149,9 @@ export default function Today() {
   );
 }
 
-function DonePanel({ stats, nextDay, lang, t, onSeeSummary }: {
+function DonePanel({ stats, kcalBurned, nextDay, lang, t, onSeeSummary }: {
   stats: { exercisesDone: number; sets: number; minutes: number; volumeKg: number };
+  kcalBurned: number | null;
   nextDay: { id: string; dayNo: number; name: { en: string; my: string } }; lang: Lang; t: TFn; onSeeSummary: () => void;
 }) {
   return (
@@ -158,6 +165,7 @@ function DonePanel({ stats, nextDay, lang, t, onSeeSummary }: {
           {t('aboutMin', { n: stats.minutes })} · {stats.sets} {t('sets')}
           {stats.volumeKg > 0 && <> · {t('volumeLifted', { n: stats.volumeKg })}</>}
         </span>
+        {kcalBurned != null && <span className="small muted">{t('kcalBurned', { n: kcalBurned })}</span>}
         <span className="small muted">{t('next')}: {t('day')} {nextDay.dayNo} · {nextDay.name[lang]}</span>
       </div>
       <button className="btn" onClick={onSeeSummary}>{t('seeSummary')}</button>

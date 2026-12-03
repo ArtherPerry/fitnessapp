@@ -60,8 +60,11 @@ export function useWorkout(day: (Day & { items: Item[] }) | undefined, sound: bo
 
       if (existing && existing.dayId === day.id) {
         const sess = await db.sessions.get(existing.sessionId);
-        if (sess && sess.status === 'active') {
-          setSession(sess);
+        // 'partial' (left early, not via a real finish) is just as resumable as 'active' — picking
+        // it back up here makes it active again (ROADMAP M2.12 #1's "Finish the rest").
+        if (sess && (sess.status === 'active' || sess.status === 'partial')) {
+          const resumedSess = sess.status === 'partial' ? await save('sessions', { ...sess, status: 'active' as const }) : sess;
+          setSession(resumedSess);
           setHistory(historyRows);
           setLogs(historyRows.logs.filter((l) => l.sessionId === sess.id));
           const restored: WorkoutState = existing;
@@ -261,8 +264,9 @@ export function useWorkout(day: (Day & { items: Item[] }) | undefined, sound: bo
     finishRequest: () => dispatch({ type: 'FINISH_REQUEST', now: Date.now() }),
     finishConfirm: () => dispatch({ type: 'FINISH_CONFIRM', now: Date.now() }),
     leave: async () => {
-      if (session && session.status === 'active') await save('sessions', { ...session, status: state ? closeOutcome(state) : 'abandoned', endedAt: Date.now() });
-      await db.activeWorkout.delete('current');
+      const row = state ? activeWorkoutRow(state) : null;
+      if (row) await closeActiveWorkout(row, closeOutcome(state!));
+      else await db.activeWorkout.delete('current');
     },
   };
 }

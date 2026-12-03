@@ -35,7 +35,11 @@ export default function Today() {
   useEffect(() => {
     if (activeRaw && isFinishedRow(activeRaw)) void db.activeWorkout.delete('current');
   }, [activeRaw]);
-  const active = activeRaw && !isFinishedRow(activeRaw) ? activeRaw : undefined;
+  // A kept-for-resume row's session is 'partial' (left early) rather than 'active' — Today shows
+  // a different panel for each (ROADMAP M2.12 #1).
+  const activeSession = useLiveQuery(async () => (activeRaw ? db.sessions.get(activeRaw.sessionId) : undefined), [activeRaw?.sessionId]);
+  const partialRow = activeRaw && !isFinishedRow(activeRaw) && activeSession?.status === 'partial' ? activeRaw : undefined;
+  const active = activeRaw && !isFinishedRow(activeRaw) && activeSession?.status === 'active' ? activeRaw : undefined;
   const lastDone = p?.done.at(-1);
   const doneTodaySession = lastDone && todayKey(new Date(lastDone.startedAt)) === todayKey() ? lastDone : undefined;
   const todayLogs = useLiveQuery(
@@ -50,6 +54,7 @@ export default function Today() {
   if (!day) return null;
   const activeAge = active ? resumeAge(active.updatedAt, Date.now()) : null;
   const activeDay = active ? p.days.find((d) => d.id === active.dayId) : undefined;
+  const partialDay = partialRow ? p.days.find((d) => d.id === partialRow.dayId) : undefined;
   const main = day.items.filter((i) => !WARMUPS.has(i.exerciseId));
   const first = exs.get(main[0]?.exerciseId);
   const newCount = new Set(main.filter((i) => !doneIds?.has(i.exerciseId)).map((i) => i.exerciseId)).size;
@@ -80,6 +85,8 @@ export default function Today() {
 
       {active && activeAge !== 'expired' ? (
         <ActiveBanner row={active} dayNo={activeDay?.dayNo} t={t} />
+      ) : partialRow ? (
+        <StoppedEarlyPanel row={partialRow} dayNo={partialDay?.dayNo} t={t} />
       ) : doneToday && stats ? (
         <DonePanel stats={stats} kcalBurned={kcalBurned} nextDay={day} lang={lang} t={t} onSeeSummary={() => setShowSummary(true)} />
       ) : (
@@ -195,10 +202,24 @@ function SummarySheet({ day, logs, exs, lang, t, onClose }: {
   );
 }
 
+/** A workout left early (not via the review "Finish") — kept resumable as-is; "Finish the rest"
+ * just reopens the same day, which picks the exact paused state back up (ROADMAP M2.12 #1). */
+function StoppedEarlyPanel({ row, dayNo, t }: { row: ActiveWorkout; dayNo: number | undefined; t: TFn }) {
+  const { done, total } = taskCounts(row);
+  return (
+    <div className="pad" style={{ paddingTop: 14, display: 'grid', gap: 10 }}>
+      <div style={{ border: '1px solid var(--line)', borderRadius: 10, padding: 16 }}>
+        <b style={{ fontSize: 16 }}>{t('stoppedEarly')} · {t('day')} {dayNo ?? ''} · {t('nOfMSets', { a: done, b: total })}</b>
+      </div>
+      <Link to={`/workout/${row.dayId}`} className="btn">{t('finishTheRest')}</Link>
+    </div>
+  );
+}
+
 function ActiveBanner({ row, dayNo, t }: { row: ActiveWorkout; dayNo: number | undefined; t: TFn }) {
   const age = resumeAge(row.updatedAt, Date.now());
   const { done, total } = taskCounts(row);
-  const close = (outcome: 'done' | 'abandoned') => void closeActiveWorkout(row, outcome);
+  const close = (outcome: 'partial' | 'abandoned') => void closeActiveWorkout(row, outcome);
 
   return (
     <div className="pad" style={{ paddingTop: 14, display: 'grid', gap: 10 }}>

@@ -47,7 +47,9 @@ export type Session = Synced & {
   dayId: string;
   startedAt: number;
   endedAt: number | null;
-  status: 'active' | 'done' | 'abandoned';
+  /** 'partial' = left early with something logged (not via the review "Finish") — kept, but
+   * doesn't advance the program and earns no badges, unlike a real 'done' (ROADMAP M2.12 #1). */
+  status: 'active' | 'done' | 'partial' | 'abandoned';
 };
 export type Rating = 'easy' | 'right' | 'hard';
 export type SetLog = Synced & {

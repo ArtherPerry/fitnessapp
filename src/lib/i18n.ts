@@ -93,6 +93,7 @@ const en = {
   profileMissing: 'Add height, age and sex to see BMI and calories',
   suggestedLoss: 'Suggested for weight loss: {n} kcal', useThis: 'Use this',
   kcalBurned: '≈ {n} kcal burned (estimate)',
+  stoppedEarly: 'Stopped early', nOfMSets: '{a} of {b} sets', finishTheRest: 'Finish the rest',
 };
 
 export type Key = keyof typeof en;
@@ -191,6 +192,7 @@ const my: Record<Key, string> = {
   profileMissing: 'BMI နှင့် ကယ်လိုရီ ကြည့်ရန် အရပ်၊ အသက်နှင့် ကျား/မ ထည့်ပါ',
   suggestedLoss: 'အလေးချိန်လျှော့ရန် အကြံပြု: {n} ကယ်လိုရီ', useThis: 'ဒါကို သုံးမယ်',
   kcalBurned: '≈ ကယ်လိုရီ {n} ကုန်ခဲ့သည် (ခန့်မှန်းချက်)',
+  stoppedEarly: 'စောစီးစွာ ရပ်ခဲ့သည်', nOfMSets: '{b} တွင် {a} အကျော့', finishTheRest: 'ကျန်တာ ပြီးအောင်လုပ်မယ်',
 };
 
 const DICT: Record<Lang, Partial<Record<Key, string>>> = { en, my };

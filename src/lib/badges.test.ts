@@ -45,8 +45,8 @@ describe('weeklyStreak', () => {
     expect(weeklyStreak(sessions, now)).toBe(1);
   });
 
-  it('ignores abandoned/active sessions', () => {
-    const sessions = [session('a', d(12), 'active'), session('b', d(13), 'abandoned'), session('c', d(14))];
+  it('ignores abandoned/active/partial sessions', () => {
+    const sessions = [session('a', d(12), 'active'), session('b', d(13), 'abandoned'), session('c', d(14), 'partial')];
     expect(weeklyStreak(sessions, now)).toBe(0);
   });
 });
@@ -55,6 +55,15 @@ describe('earnedBadges', () => {
   it('awards firstWorkout after one done session', () => {
     const badges = earnedBadges({ sessions: [session('a', 1)], logs: [], checkins: [] });
     expect(badges).toContain('firstWorkout');
+  });
+
+  // A workout left early (ROADMAP M2.12 #1) is 'partial', not 'done' — it must earn nothing on
+  // its own, even with 10 of them and a weight increase logged across them.
+  it('awards nothing for partial sessions, no matter how many or what was logged', () => {
+    const partials = Array.from({ length: 10 }, (_, i) => session(`p${i}`, i, 'partial'));
+    const logs = [log('squat', 'p0', 1, 10, 40), log('squat', 'p1', 1, 10, 42)];
+    const badges = earnedBadges({ sessions: partials, logs, checkins: [] });
+    expect(badges).toEqual([]);
   });
 
   it('does not award firstWorkout with zero done sessions', () => {

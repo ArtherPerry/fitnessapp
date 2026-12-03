@@ -1,6 +1,9 @@
-import { describe, expect, it } from 'vitest';
-import { activeWorkoutRow, anyLogged, closeOutcome, isFinishedRow, resumeAge } from './resume';
+import 'fake-indexeddb/auto';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { activeWorkoutRow, anyLogged, closeActiveWorkout, closeOutcome, getActiveWorkout, isFinishedRow, resumeAge } from './resume';
+import { FirstRepDB, save, useDatabase, db } from '../db';
 import type { WorkoutState } from './types';
+import type { Session } from '../types';
 
 const H = 60 * 60 * 1000;
 
@@ -48,11 +51,43 @@ describe('isFinishedRow', () => {
   });
 });
 
-// Bug: leave() always closed the session as 'abandoned', even when sets had already been logged —
-// losing the distinction between "left with nothing done" and "left partway through".
+// Bug: leaving early always closed the session as 'done' once anything was logged — identical to
+// a real finish, so it silently advanced the program and counted toward badges/streaks even
+// though most of the day was never done (ROADMAP M2.12 #1). 'partial' is a distinct status: the
+// program doesn't advance past it and it earns nothing, but what was logged is kept.
 describe('closeOutcome', () => {
-  it('is done once anything was logged, abandoned otherwise', () => {
+  it('is partial once anything was logged, abandoned otherwise — never done (only a real finish sets that)', () => {
     expect(closeOutcome(baseState)).toBe('abandoned');
-    expect(closeOutcome({ ...baseState, blocks: [{ ...block, done: [{ itemId: 'a', round: 0 }] }] })).toBe('done');
+    expect(closeOutcome({ ...baseState, blocks: [{ ...block, done: [{ itemId: 'a', round: 0 }] }] })).toBe('partial');
+  });
+});
+
+describe('closeActiveWorkout', () => {
+  beforeEach(() => { useDatabase(new FirstRepDB('test-' + Math.random())); });
+
+  it('keeps the row for a partial close, so "Finish the rest" can resume the exact state later', async () => {
+    const session = await save('sessions', { id: 's1', dayId: 'd1', startedAt: 0, endedAt: null, status: 'active' } as Session);
+    const row = { ...baseState, sessionId: session.id, id: 'current' };
+    await db.activeWorkout.put(row);
+    await closeActiveWorkout(row, 'partial');
+    expect(await getActiveWorkout()).toEqual(row);
+    expect((await db.sessions.get('s1'))?.status).toBe('partial');
+  });
+
+  it('deletes the row for a partial close when keepForResume is false (the >24h sweep)', async () => {
+    const session = await save('sessions', { id: 's2', dayId: 'd1', startedAt: 0, endedAt: null, status: 'active' } as Session);
+    const row = { ...baseState, sessionId: session.id, id: 'current' };
+    await db.activeWorkout.put(row);
+    await closeActiveWorkout(row, 'partial', { keepForResume: false });
+    expect(await getActiveWorkout()).toBeUndefined();
+  });
+
+  it('deletes the row for an abandoned close', async () => {
+    const session = await save('sessions', { id: 's3', dayId: 'd1', startedAt: 0, endedAt: null, status: 'active' } as Session);
+    const row = { ...baseState, sessionId: session.id, id: 'current' };
+    await db.activeWorkout.put(row);
+    await closeActiveWorkout(row, 'abandoned');
+    expect(await getActiveWorkout()).toBeUndefined();
+    expect((await db.sessions.get('s3'))?.status).toBe('abandoned');
   });
 });

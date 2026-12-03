@@ -17,9 +17,12 @@ export function resumeAge(updatedAt: number, now: number): ResumeAge {
 
 export const anyLogged = (state: WorkoutState): boolean => state.blocks.some((b) => b.done.length > 0);
 
-/** 'done' (partial) if anything was logged, 'abandoned' otherwise — the outcome for any workout
- * that closes before finishing normally: leaving early, ending from Today, or the >24h sweep. */
-export const closeOutcome = (state: WorkoutState): 'done' | 'abandoned' => (anyLogged(state) ? 'done' : 'abandoned');
+/** 'partial' if anything was logged, 'abandoned' otherwise — the outcome for any workout that
+ * closes before finishing normally: leaving early, ending from Today, or the >24h sweep. Never
+ * 'done' — that status is reserved for actually finishing (the review "Finish" or the last task
+ * completing on its own), so a partial session doesn't silently advance the program or count
+ * toward badges/streaks (ROADMAP M2.12 #1). */
+export const closeOutcome = (state: WorkoutState): 'partial' | 'abandoned' => (anyLogged(state) ? 'partial' : 'abandoned');
 
 /** The row to persist for this state, or null once the workout is done — there's nothing left to
  * resume, so persistence must stop here rather than writing it and racing the done-effect's delete. */
@@ -30,17 +33,21 @@ export const isFinishedRow = (row: ActiveWorkout): boolean => row.phase === 'don
 
 export const getActiveWorkout = (): Promise<ActiveWorkout | undefined> => db.activeWorkout.get('current');
 
-/** Close the row's session (done/abandoned, as the caller decides) and remove the local row. */
-export async function closeActiveWorkout(row: ActiveWorkout, outcome: 'done' | 'abandoned') {
+/** Close the row's session and, for any outcome except 'partial', remove the local row — a
+ * 'partial' close keeps it so "Finish the rest" (Today) can resume the exact paused state later,
+ * unless `keepForResume: false` (the >24h sweep: too stale to offer resuming). */
+export async function closeActiveWorkout(row: ActiveWorkout, outcome: 'done' | 'partial' | 'abandoned', opts: { keepForResume?: boolean } = {}) {
   const session = await db.sessions.get(row.sessionId);
   if (session && session.status === 'active') await save('sessions', { ...session, status: outcome, endedAt: Date.now() });
+  if (outcome === 'partial' && opts.keepForResume !== false) return;
   await db.activeWorkout.delete('current');
 }
 
-/** Run once at app start: a workout left active over 24h closes itself (WORKOUT_ENGINE §6). */
+/** Run once at app start: a workout left active over 24h closes itself (WORKOUT_ENGINE §6) — too
+ * stale to keep offering as resumable, even if something was logged. */
 export async function sweepExpiredActiveWorkout(now = Date.now()) {
   const row = await getActiveWorkout();
   if (row && resumeAge(row.updatedAt, now) === 'expired') {
-    await closeActiveWorkout(row, closeOutcome(row));
+    await closeActiveWorkout(row, closeOutcome(row), { keepForResume: false });
   }
 }

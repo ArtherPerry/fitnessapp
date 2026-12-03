@@ -3,7 +3,7 @@
 ## 1. Exercise library
 - Source of truth: the `E` list (and `OWN` steps) in `scripts/build-exercises.py`.
 - Generated output: `src/data/exercises.json` (73 exercises) and `public/ex/*.webp` (133 pictures). **Never edit these by hand.**
-- Each exercise: `id` (kebab-case, stable forever: logs refer to it), `name {en,my}`, `equipment` (none, dumbbell, barbell, kettlebell, machine, cable, box, mat), `kind` (reps|time), `easier`/`harder` ids, `images` [{pose: start|peak|main, src}], `imageNote?` (caveat for a stand-in picture, e.g. "Picture shows the cable version" — §2), `summary`, `steps[]`, `tips[]`, `muscles[]`, `muscles2[]`, `group` (legs, chest, back, shoulders, arms, core, cardio, full), `level`, `source` (repdb|firstrep).
+- Each exercise: `id` (kebab-case, stable forever: logs refer to it), `name {en,my}`, `equipment` (none, dumbbell, barbell, kettlebell, machine, cable, box, mat), `kind` (reps|time), `easier`/`harder` ids, `images` [{pose: start|peak|main, src}], `imageNote?` (caveat for a stand-in picture, e.g. "Picture shows the cable version" — §2), `summary`, `steps[]`, `tips[]`, `summaryMy?`/`stepsMy?`/`tipsMy?`/`breathingMy?` (Burmese guide text for the 45 template exercises — §5), `muscles[]`, `muscles2[]`, `group` (legs, chest, back, shoulders, arms, core, cardio, full), `level`, `source` (repdb|firstrep).
 
 ### Regenerate
 ```bash
@@ -49,7 +49,8 @@ Handwritten notes on the sheet (translated): train 5 days a week; learn movement
 Targets from the gym's diet sheet: 1500 kcal, protein 124 g, carbs 107 g, fat 64 g, water 4.08 L (16 × 250 ml). Meals: breakfast 450 kcal / 37 g protein, lunch 600 / 43, snack 150, dinner 300 / 43. Eat less after 7 pm; carbs earlier in the day. Avoid: fried food, extra salt, ready-made food, sweet drinks; be careful eating out. Portions listed in `PORTIONS` (kyattha = Burmese weight unit, ~16.3 g).
 
 ## 5. Translations
-- UI: `src/lib/i18n.ts`, `en` is complete, `my` is partial (falls back to English). Add Burmese for every new key you can; mark unsure ones with a `// review` comment.
-- Exercise names: Burmese in the script (`E`). Guide steps/tips: English only today.
-- **Burmese guide text (M3):** add `steps_my`, `tips_my`, `summary_my` to the script (separate file `scripts/guides_my.json` keyed by appId). Translate the 45 template exercises first. Every translation is reviewed by a native speaker before shipping; keep sentences short and imperative.
-- Style: friendly, simple Burmese a gym trainer would say; avoid literal word-by-word English.
+- UI: `src/lib/i18n.ts`, `en` is complete, `my` is complete (checked by a completeness test in `i18n.test.ts`).
+- Exercise names: Burmese in the script (`E`).
+- **Burmese guide text (M2.10) — done for the 45 template exercises.** `scripts/guides_my.json`, keyed by appId: `summary`, `steps[]`, `tips[]`, `breathing` (a per-exercise breathing cue — there was no English equivalent to translate, so this is new). A line can be a plain string or `{"text": ..., "review": true}` when the writer is unsure of the exact gym phrasing. `build-exercises.py` merges these into `exercises.json` as `summaryMy`/`stepsMy`/`tipsMy`/`breathingMy`, and writes every `review` line to `docs/GUIDES_MY_REVIEW.md` (grouped by exercise) so they can be checked against the English original. Guide and the Player "How to"/"Form check"/first-time-guide sheets use the `*My` fields when `lang = my` and `stepsMy` exists, else fall back to English (and Guide shows a small note that Burmese text is coming, same as before). `exercises.test.ts` checks every template exercise has `stepsMy` and `summaryMy`.
+- To add Burmese guide text for an exercise outside the 45: add an entry to `guides_my.json` with the same shape, then regenerate.
+- Style: friendly, simple Burmese a gym trainer would say, short imperative sentences; avoid literal word-by-word English; numbers (kg, reps, degrees) stay as digits.

@@ -149,6 +149,11 @@ export default function Player() {
   }
   if (!current || !item || !ex || !block) return null;
 
+  const hasMy = lang === 'my' && !!ex.stepsMy?.length;
+  const guideSteps = hasMy ? ex.stepsMy! : ex.steps;
+  const guideTips = hasMy && ex.tipsMy?.length ? ex.tipsMy : ex.tips;
+  const breathingText = lang === 'my' && ex.breathingMy ? ex.breathingMy : t('breathingText');
+
   const pos = blockPosition(state);
   const progress = workoutProgress(state);
   const topLabel = state.phase === 'rest'
@@ -391,7 +396,7 @@ export default function Player() {
         <Sheet onClose={() => setPanel(null)} label={t('howTo')}>
           <h2 className="h2" style={{ marginBottom: ex.imageNote ? 2 : 8 }}>{t('doIt')}</h2>
           {ex.imageNote && <p className="small muted" style={{ margin: '0 0 10px' }}>{ex.imageNote}</p>}
-          <ol style={{ margin: 0, paddingLeft: 20, display: 'grid', gap: 6 }}>{ex.steps.map((x, k) => <li key={k}>{x}</li>)}</ol>
+          <ol style={{ margin: 0, paddingLeft: 20, display: 'grid', gap: 6 }}>{guideSteps.map((x, k) => <li key={k}>{x}</li>)}</ol>
           <Link to={`/guide/${ex.id}`} className="btn outline" style={{ marginTop: 16 }}>{t('howTo')} →</Link>
         </Sheet>
       )}
@@ -399,14 +404,14 @@ export default function Player() {
         <Sheet onClose={() => setPanel(null)} label={exName(ex, lang)}>
           <h2 className="h2" style={{ marginBottom: ex.imageNote ? 2 : 8 }}>{exName(ex, lang)}</h2>
           {ex.imageNote && <p className="small muted" style={{ margin: '0 0 10px' }}>{ex.imageNote}</p>}
-          <ol style={{ margin: 0, paddingLeft: 20, display: 'grid', gap: 6 }}>{ex.steps.map((x, k) => <li key={k}>{x}</li>)}</ol>
+          <ol style={{ margin: 0, paddingLeft: 20, display: 'grid', gap: 6 }}>{guideSteps.map((x, k) => <li key={k}>{x}</li>)}</ol>
           <button className="btn" style={{ marginTop: 16 }} onClick={() => setPanel(null)}>{t('gotItStart')}</button>
         </Sheet>
       )}
       {panel === 'form' && (
         <Sheet onClose={() => setPanel(null)} label={t('formCheck')}>
           <h2 className="h2" style={{ marginBottom: 8 }}>{t('formCheck')}</h2>
-          <ul style={{ margin: 0, paddingLeft: 20, display: 'grid', gap: 6 }}>{(ex.tips.length ? ex.tips : [t('breathingText')]).map((x, k) => <li key={k}>{x}</li>)}</ul>
+          <ul style={{ margin: 0, paddingLeft: 20, display: 'grid', gap: 6 }}>{(guideTips.length ? guideTips : [breathingText]).map((x, k) => <li key={k}>{x}</li>)}</ul>
         </Sheet>
       )}
       {panel === 'easier' && (

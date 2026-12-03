@@ -15,6 +15,12 @@ export type Exercise = {
   summary: string;
   steps: string[];
   tips: string[];
+  /** Burmese guide text for the 45 template exercises (ROADMAP M2.10) — Guide/Player use these
+   * when lang = my, falling back to the English fields above when absent. */
+  summaryMy?: string;
+  stepsMy?: string[];
+  tipsMy?: string[];
+  breathingMy?: string;
   muscles: string[];
   muscles2: string[];
   group: string;

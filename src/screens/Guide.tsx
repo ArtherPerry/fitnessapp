@@ -31,6 +31,11 @@ export default function Guide() {
   const end = ex.images.find((i) => i.pose === 'peak');
   const recentSessions = allSessions?.slice(0, 5) ?? [];
   const best = allSessions ? bestSet(allSessions.flatMap((s) => s.sets)) : null;
+  const hasMy = lang === 'my' && !!ex.stepsMy?.length;
+  const summary = hasMy ? ex.summaryMy : ex.summary;
+  const steps = hasMy ? ex.stepsMy! : ex.steps;
+  const tips = hasMy && ex.tipsMy?.length ? ex.tipsMy : ex.tips;
+  const breathingText = lang === 'my' && ex.breathingMy ? ex.breathingMy : t('breathingText');
 
   const onPhoto = async (f?: File) => {
     if (!f) return;
@@ -76,11 +81,11 @@ export default function Guide() {
       {ex.imageNote && <p className="pad small muted" style={{ margin: 0, paddingTop: 8, paddingBottom: 0 }}>{ex.imageNote}</p>}
 
       <div className="pad" style={{ paddingTop: 20, paddingBottom: 120 }}>
-        {lang === 'my' && <p className="note-box small" style={{ margin: '0 0 16px' }}>{t('guideMyNote')}</p>}
+        {lang === 'my' && !hasMy && <p className="note-box small" style={{ margin: '0 0 16px' }}>{t('guideMyNote')}</p>}
         <section style={{ paddingBottom: 18, borderBottom: '1px solid var(--line)' }}>
           <h2 className="small muted" style={{ margin: '0 0 6px', fontWeight: 600 }}>{t('works')}</h2>
           <p style={{ margin: 0, fontSize: 17 }}><b>{ex.muscles.map(muscle).join(', ')}</b>{ex.muscles2.length ? `. Also ${ex.muscles2.map(muscle).join(', ')}.` : ''}</p>
-          {ex.summary && <p className="muted" style={{ margin: '8px 0 0', fontSize: 15 }}>{ex.summary}</p>}
+          {summary && <p className="muted" style={{ margin: '8px 0 0', fontSize: 15 }}>{summary}</p>}
         </section>
 
         {recentSessions.length > 0 && (
@@ -103,19 +108,19 @@ export default function Guide() {
 
         <section style={{ padding: '18px 0', borderBottom: '1px solid var(--line)' }}>
           <h2 className="h2" style={{ fontSize: 20, marginBottom: 10 }}>{t('doIt')}</h2>
-          {ex.steps.map((x, k) => (
+          {steps.map((x, k) => (
             <div key={k} className="row" style={{ alignItems: 'flex-start', gap: 14, padding: '6px 0' }}>
               <span className="num accent" style={{ fontSize: 26, lineHeight: 1, width: 24, flex: 'none' }}>{k + 1}</span>
               <span style={{ fontSize: 16 }}>{x}</span>
             </div>
           ))}
-          <p className="note-box" style={{ margin: '10px 0 0', fontSize: 15 }}><b>{t('breathing')}:</b> {t('breathingText')}</p>
+          <p className="note-box" style={{ margin: '10px 0 0', fontSize: 15 }}><b>{t('breathing')}:</b> {breathingText}</p>
         </section>
 
-        {ex.tips.length > 0 && (
+        {tips.length > 0 && (
           <section style={{ padding: '18px 0', borderBottom: '1px solid var(--line)' }}>
             <h2 className="h2" style={{ fontSize: 20, marginBottom: 8 }}>{t('tips')}</h2>
-            <ul style={{ margin: 0, paddingLeft: 18, display: 'grid', gap: 4 }}>{ex.tips.map((x, k) => <li key={k}>{x}</li>)}</ul>
+            <ul style={{ margin: 0, paddingLeft: 18, display: 'grid', gap: 4 }}>{tips.map((x, k) => <li key={k}>{x}</li>)}</ul>
           </section>
         )}
 

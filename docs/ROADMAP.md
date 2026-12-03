@@ -58,13 +58,26 @@ Status: v0.1 live (Cloudflare Workers). 55 unit tests.
 
 ## M2 · Feels like a finished app
 
+- [x] **M2.6 Missing pictures** — support `scripts/own-images/`; add photos for the 10 missing exercises (CONTENT §2) when available. Until then, nicer placeholder with the exercise's main muscles.
+  - Done: covered by the "pictures for the 10 missing exercises" work — `PICTURE` map in `scripts/build-exercises.py`, `scripts/own-images/`, the `imageNote` field and its display in Guide/Player.
+- [x] **M2.7 Update prompt and storage** — "New version ready · Reload" toast via `virtual:pwa-register` `onNeedRefresh`; call `navigator.storage.persist()` after onboarding.
+  - Done: covered by M1.10 #1 (`navigator.storage.persist()`, Settings status line) and #2 (the `onNeedRefresh` toast, held off the Player screen).
+
+Execution order below; items are numbered for stable reference, not top-to-bottom.
+
+- [ ] **M2.5 Strength history**
+  - Pure functions in `lib/history.ts`: `sessionsFor(exerciseId, n)` (last n sessions: date, sets with reps/weight/RIR; ignores skipped and pain rows), `bestSet` (highest weight, tie → most reps), `trend` (up/same/down vs. 3 sessions ago). Tests.
+  - Guide: "Your sets" section — last 5 sessions as rows (date · 3 × 16 @ 6 kg), best set, a small inline SVG line of top weight per session (no chart library). Hidden if never done.
+  - Player log sheet: one muted line "Last time: 16 × 6 kg".
+  - Progress: "Strength" section — exercises done in the last 30 days, each with best weight and an up/same/down arrow; tap opens Guide.
+- [ ] **M2.10 Burmese guides** *(moved from M3.4 — ships alongside M2.5 since both touch Guide/Player)*
+  - `scripts/guides_my.json`: Burmese summary, steps, tips, breathing for the 45 template exercises (CONTENT §5). Plain spoken Burmese for a beginner, short sentences, kg/reps stay as numbers. Lines the writer is unsure of are marked `"review": true`.
+  - `build-exercises.py` merges them as `summaryMy`/`stepsMy`/`tipsMy`; Guide and Player's "How to" use them when `lang === 'my'`, else English. Test that every template exercise has `stepsMy`.
+  - `docs/GUIDES_MY_REVIEW.md` lists every `review` line for a native-speaker check (CONTENT §5: every translation is reviewed before shipping).
+- [ ] **M2.2 Today after training** — when today's workout is done: a "Done today ✓" panel with time, sets and volume, a "See summary" link, and "Next: Day n · {name}". Resume banner (from M1.5) styled per UI_DESIGN §4.
+- [ ] **M2.4 Streaks and badges** — pure functions + tests: weekly streak (weeks with ≥ 3 workouts), badges: first workout, first full week, 10 workouts, first weight increase, first measurements. Newly-earned shown on Summary, all of them on Progress. No emoji; small drawn icons.
 - [ ] **M2.1 Loading and empty states** — skeletons for every screen (UI_DESIGN §5) instead of `return null`; empty states for Progress, History, Learn search.
-- [ ] **M2.2 Today after training** — done panel with summary link and next workout date; Resume banner (from M1.5) styled per UI_DESIGN §4.
 - [ ] **M2.3 Motion and press feedback** — route transitions, button pressed states, set-bar fill, reduced-motion support (UI_DESIGN §6).
-- [ ] **M2.4 Streaks and badges** — weekly streak (weeks with ≥ 3 workouts), badges: first workout, first full week, 10 workouts, first weight increase, first check-in. Shown on Summary and Progress. Pure functions + tests.
-- [ ] **M2.5 Strength history** — per-exercise history on the Guide ("Your sets": last 5 sessions, best set, small line chart) and a "Strength" section on Progress.
-- [ ] **M2.6 Missing pictures** — support `scripts/own-images/`; add photos for the 10 missing exercises (CONTENT §2) when available. Until then, nicer placeholder with the exercise's main muscles.
-- [ ] **M2.7 Update prompt and storage** — "New version ready · Reload" toast via `virtual:pwa-register` `onNeedRefresh`; call `navigator.storage.persist()` after onboarding.
 - [ ] **M2.8 Bundle** — lazy-load Supabase only when configured; first-load JS ≤ 150 KB gzip.
 - [ ] **M2.9 E2E tests** — Playwright: onboarding → Day 1 circuit with one busy/later → summary → progress, en and my, 390×844.
 
@@ -73,7 +86,6 @@ Status: v0.1 live (Cloudflare Workers). 55 unit tests.
 - [ ] **M3.1 Profile and schedule** — name, training weekdays, usual time, program start date (settings v2). Today shows rest days; program week from the start date, not session count.
 - [ ] **M3.2 Sync on** — set up Supabase (README), sign-in flow polish, "Last synced" on Settings, "Erase cloud data".
 - [ ] **M3.3 Reminders** — Web Push: VAPID keys, `push_subscriptions` table, Supabase Edge Function on cron for workout time, water (every 2 h, 8:00–20:00), meals, weekly check-in. Settings toggles. Requires installed PWA.
-- [ ] **M3.4 Burmese guides** — `scripts/guides_my.json` for the 45 template exercises; Guide shows Burmese steps when lang = my (CONTENT §5).
 - [ ] **M3.5 Food history** — weekly view of water and protein ticks; streak of days hitting water.
 - [ ] **M3.6 Progress photos** — front/side/back photos with check-ins, stored locally; compare two dates side by side.
 - [ ] **M3.7 Program renewal** — at week 10: prompt to book a new assessment; copy the plan into a new program.

@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Suspense, lazy, useEffect, useState, type ReactNode } from 'react';
 import { HashRouter, Outlet, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
 import { AppProvider, useApp } from './lib/app';
 import { ensureProgram } from './lib/db';
@@ -6,6 +6,7 @@ import { ensureExercisesLoaded } from './lib/exercises';
 import { sweepExpiredActiveWorkout } from './lib/workout/resume';
 import { isPlayerRoute } from './lib/routes';
 import { startAutoSync } from './lib/sync';
+import { reloadForUpdate, startUpdateChecks, subscribeUpdateState, type UpdateState } from './lib/updates';
 import { InstallPrompt } from './components/InstallPrompt';
 import { Skeleton, TabBar, Toaster, toast, toastAction } from './components/ui';
 import Today from './screens/Today';
@@ -63,31 +64,23 @@ function Routed() {
   );
 }
 
-/** Registers the service worker and holds a "New version ready" toast until the user isn't on the
- * Player screen — reloading mid-workout would lose the in-progress session (ROADMAP M1.10 #2). */
+/** Registers the service worker — once per app load, however many times this component mounts —
+ * and holds a "New version ready" toast until the user isn't on the Player screen — reloading
+ * mid-workout would lose the in-progress session (ROADMAP M1.10 #2). The registration itself
+ * checks for a newer worker right away, every 30 min and on tab focus (ROADMAP M2.16 #2), so this
+ * component just reacts to whatever `lib/updates.ts` reports. */
 function UpdatePrompt() {
   const { t } = useApp();
   const location = useLocation();
-  const [needsRefresh, setNeedsRefresh] = useState(false);
-  const updateRef = useRef<((reload?: boolean) => Promise<void>) | null>(null);
+  const [upd, setUpd] = useState<UpdateState>({ needsRefresh: false, offlineReady: false });
+
+  useEffect(() => { startUpdateChecks(); return subscribeUpdateState(setUpd); }, []);
+  useEffect(() => { if (upd.offlineReady) toast(t('offlineReady')); }, [upd.offlineReady]);
 
   useEffect(() => {
-    if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
-    import('virtual:pwa-register').then(({ registerSW }) => {
-      updateRef.current = registerSW({
-        immediate: true,
-        onNeedRefresh: () => setNeedsRefresh(true),
-        onOfflineReady: () => toast(t('offlineReady')),
-      });
-    }).catch(() => {});
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  useEffect(() => {
-    if (!needsRefresh || isPlayerRoute(location.pathname)) return;
-    setNeedsRefresh(false);
-    toastAction(t('updateReady'), { label: t('reload'), onClick: () => void updateRef.current?.(true) });
-  }, [needsRefresh, location.pathname, t]);
+    if (!upd.needsRefresh || isPlayerRoute(location.pathname)) return;
+    toastAction(t('updateReady'), { label: t('reload'), onClick: reloadForUpdate });
+  }, [upd.needsRefresh, location.pathname, t]);
 
   return null;
 }

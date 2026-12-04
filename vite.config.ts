@@ -1,9 +1,22 @@
 import { createHash } from 'node:crypto';
+import { execSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import pkg from './package.json';
+
+/** The short commit shown in Settings → About (ROADMAP M2.16 #4). `COMMIT_SHA` lets the E2E suite
+ * (#7) stamp two builds with different commits without making two real git commits; falls back to
+ * 'dev' outside a git checkout (e.g. a from-scratch sandbox). */
+function getCommit(): string {
+  if (process.env.COMMIT_SHA) return process.env.COMMIT_SHA;
+  try {
+    return execSync('git rev-parse --short HEAD').toString().trim();
+  } catch {
+    return 'dev';
+  }
+}
 
 type ExerciseImage = { pose: string; src: string };
 type ExerciseRow = { id: string; images?: ExerciseImage[] };
@@ -28,7 +41,7 @@ async function templateAndRoutineImages(): Promise<{ url: string; revision: stri
 
 export default defineConfig(async () => ({
   base: './',
-  define: { __APP_VERSION__: JSON.stringify(pkg.version) },
+  define: { __APP_VERSION__: JSON.stringify(pkg.version), __COMMIT__: JSON.stringify(getCommit()) },
   plugins: [
     react(),
     VitePWA({

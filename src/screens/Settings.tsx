@@ -13,6 +13,7 @@ import { FoodPlanSheet } from '../components/FoodPlan';
 import { CheckinSheet } from '../components/CheckinSheet';
 import { ProfileSheet } from '../components/ProfileSheet';
 import { InstallRow } from '../components/InstallPrompt';
+import { checkForUpdatesNow } from '../lib/updates';
 import { Confirm, Icon, toast } from '../components/ui';
 
 export default function Settings() {
@@ -29,6 +30,7 @@ export default function Settings() {
   const [persisted, setPersisted] = useState<boolean | null>(null);
   const [lastBackup, setLastBackup] = useState<number | null>(null);
   const [importFile, setImportFile] = useState<BackupFile | null>(null);
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
   const foodStatus = settings.food.mode === 'gym' ? t('foodPlanGym') : settings.food.mode === 'custom' ? t('foodPlanCustom') : t('foodPlanOffStatus');
   const saveFoodPlan = (plan: FoodPlan) => void updateSettings({ food: plan });
   const lastCheckin = useLiveQuery(async () => alive(await db.checkins.toArray()).sort((a, b) => a.date.localeCompare(b.date)).at(-1), []);
@@ -73,6 +75,14 @@ export default function Settings() {
     const result = await applyBackup(importFile);
     setImportFile(null);
     toast(t('importDone', { n: result.reduce((a, r) => a + r.imported, 0) }));
+  };
+  const checkUpdates = async () => {
+    setCheckingUpdate(true);
+    const result = await checkForUpdatesNow();
+    setCheckingUpdate(false);
+    // 'found' needs no toast of its own here — onNeedRefresh already flipped the shared state this
+    // check just confirmed, so the usual update banner shows on its own (ROADMAP M2.16 #4).
+    if (result === 'upToDate') toast(t('upToDate'));
   };
   const seg = <T extends string>(val: T, opts: [T, string][], on: (v: T) => void) => (
     <div className="seg">{opts.map(([v, l]) => <button key={v} aria-pressed={val === v} onClick={() => on(v)}>{l}</button>)}</div>
@@ -140,7 +150,10 @@ export default function Settings() {
         {persisted != null && <p className="small muted" style={{ marginTop: 20, marginBottom: 0 }}>{persisted ? t('storageKept') : t('storageMayClear')}</p>}
         <p className="small muted" style={{ marginTop: 8 }}>{t('disclaimer')}</p>
         <p className="small muted"><a href="https://repdb.co" target="_blank" rel="noreferrer">{t('credit')}</a></p>
-        <p className="tiny muted">FirstRep {__APP_VERSION__}</p>
+        <p className="tiny muted">FirstRep {__APP_VERSION__} · {__COMMIT__}</p>
+        <button className="link" style={{ marginTop: 4 }} disabled={checkingUpdate} onClick={() => void checkUpdates()}>
+          {checkingUpdate ? t('checkingForUpdates') : t('checkForUpdates')}
+        </button>
       </div>
       {wipe && <Confirm text={t('resetAllQ')} yes={t('del')} no={t('cancel')} onNo={() => setWipe(false)}
         onYes={async () => { await db.delete(); location.hash = '#/'; location.reload(); }} />}

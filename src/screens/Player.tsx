@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useApp } from '../lib/app';
 import { useExercises, useProgram } from '../lib/hooks';
-import { exName } from '../lib/exercises';
+import { exName, swapCandidates } from '../lib/exercises';
 import { firstWeightedSet, fmtTime, groupLogsByExercise, hasWeightedLog, historyFor, isCircuitDay, manualWeightStep, ratingButtonsReady, resolvedWeightKg, suggestWeight, targetFor, type Suggestion } from '../lib/coach';
 import { bestSet, sessionsFor } from '../lib/history';
 import { BADGE_ICON, BADGE_IDS, BADGE_LABEL, earnedBadges } from '../lib/badges';
@@ -309,7 +309,7 @@ export default function Player() {
   const firstWeighted = firstWeightedSet(usesWeight, suggestion?.kind) && !everWeighed;
   const rateReady = ratingButtonsReady(firstWeighted, weight);
   const easierEx = ex.easier ? exs.get(ex.easier) : undefined;
-  const alternatives = [...exs.values()].filter((e) => e.group === ex.group && e.id !== ex.id && e.kind === ex.kind && e.images.length).slice(0, 5);
+  const alternatives = swapCandidates(ex, [...exs.values()]);
   const swapTo = (target: Exercise, reason: string) => { workout.swap(target.id); setPanel(null); toast(reason); };
 
   // Equipment-free or different-equipment blocks are listed first (WORKOUT_ENGINE §4).
@@ -441,9 +441,18 @@ export default function Player() {
       {panel === 'swap' && (
         <Sheet onClose={() => setPanel(null)} label={t('swap')}>
           <p style={{ margin: '0 0 8px', fontWeight: 600 }}>{t('machineBusy')}</p>
-          {alternatives.map((a) => (
-            <button key={a.id} className="li" onClick={() => swapTo(a, exName(a, lang))}><Thumb ex={a} /><span className="grow name">{exName(a, lang)}</span></button>
-          ))}
+          {alternatives.length > 0 ? (
+            alternatives.map((a) => (
+              <button key={a.id} className="li" onClick={() => swapTo(a, exName(a, lang))}><Thumb ex={a} /><span className="grow name">{exName(a, lang)}</span></button>
+            ))
+          ) : (
+            <>
+              <p className="muted" style={{ margin: '0 0 12px' }}>{t('noSimilarExercise')}</p>
+              <button className="li" onClick={() => { workout.busy(); setPanel(null); }}>
+                <span className="grow name">{t('doItLater')}</span><Icon name="fwd" />
+              </button>
+            </>
+          )}
         </Sheet>
       )}
       {panel === 'busy' && (

@@ -43,3 +43,27 @@ export const muscle = (m: string, lang: Lang = 'en') =>
   (lang === 'my' ? MUSCLE_LABEL_MY[m] : undefined) ?? MUSCLE_LABEL[m] ?? m.replace(/_/g, ' ');
 
 export const GROUPS = ['legs', 'chest', 'back', 'shoulders', 'arms', 'core', 'cardio', 'full'] as const;
+
+/** Swap/Busy "Use another exercise" alternatives (ROADMAP M2.14 #1) — never empty as long as
+ * *something* in the catalog is related, by widening the search in tiers: same group and kind
+ * first (the closest substitute), then the exercise's own easier/harder picks, then anything
+ * sharing its primary muscle regardless of kind. Only truly unrelated exercises (no catalog
+ * neighbor in any tier) return []; the caller falls back to "do it later" for that case. */
+export function swapCandidates(ex: Exercise, all: Exercise[], max = 5): Exercise[] {
+  const seen = new Set([ex.id]);
+  const result: Exercise[] = [];
+  const add = (candidates: (Exercise | undefined)[]) => {
+    for (const c of candidates) {
+      if (result.length >= max) return;
+      if (!c || seen.has(c.id) || !c.images.length) continue;
+      seen.add(c.id);
+      result.push(c);
+    }
+  };
+  add(all.filter((e) => e.group === ex.group && e.kind === ex.kind));
+  const byId = new Map(all.map((e) => [e.id, e]));
+  add([ex.easier ? byId.get(ex.easier) : undefined, ex.harder ? byId.get(ex.harder) : undefined]);
+  const primary = ex.muscles[0];
+  if (primary) add(all.filter((e) => e.muscles[0] === primary));
+  return result;
+}

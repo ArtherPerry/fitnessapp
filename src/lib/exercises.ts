@@ -1,11 +1,26 @@
-import raw from '../data/exercises.json';
 import type { Exercise, Lang } from './types';
 import { alive, db } from './db';
 
-export const BUILT_IN: Exercise[] = raw as Exercise[];
-const byId = new Map(BUILT_IN.map((e) => [e.id, e]));
+/** Loaded via dynamic import rather than a static one, so its ~250 translated entries (steps,
+ * tips, muscles in two languages) don't bloat the main bundle (ROADMAP M2.15 #2) — mutated in
+ * place once loaded, so every existing synchronous reader of `BUILT_IN`/`builtIn()` keeps working
+ * unchanged, as long as nothing reads them before `ensureExercisesLoaded()` resolves. `App.tsx`
+ * holds all rendering on that promise, the same way it already does for settings (`useApp().ready`). */
+export const BUILT_IN: Exercise[] = [];
+const byId = new Map<string, Exercise>();
+
+let loadPromise: Promise<void> | null = null;
+export function ensureExercisesLoaded(): Promise<void> {
+  loadPromise ??= import('../data/exercises.json').then((mod) => {
+    const rows = mod.default as Exercise[];
+    BUILT_IN.push(...rows);
+    for (const e of rows) byId.set(e.id, e);
+  });
+  return loadPromise;
+}
 
 export async function allExercises(): Promise<Exercise[]> {
+  await ensureExercisesLoaded();
   const custom = alive(await db.customExercises.toArray()).map((c) => ({ ...c, custom: true, source: 'custom' as const }));
   return [...BUILT_IN, ...custom];
 }

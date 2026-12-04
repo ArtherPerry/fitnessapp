@@ -1,9 +1,32 @@
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import pkg from './package.json';
 
-export default defineConfig({
+type ExerciseImage = { pose: string; src: string };
+type ExerciseRow = { id: string; images?: ExerciseImage[] };
+
+/** Every image a workout could need with zero signal: the gym template's 5 days and the 7 home/
+ * yoga routines (ROADMAP M2.15 #2). Everything else in `ex/` is a Learn-browsing or swap-sheet
+ * picture — those load fine over a flaky connection and don't justify bloating the install. */
+async function templateAndRoutineImages(): Promise<{ url: string; revision: string }[]> {
+  const { TEMPLATE } = await import('./src/data/template.ts');
+  const { ROUTINES } = await import('./src/data/routines.ts');
+  const neededIds = new Set<string>();
+  for (const day of TEMPLATE.days) for (const item of day.items) neededIds.add(item.ex);
+  for (const routine of ROUTINES) for (const item of routine.items) neededIds.add(item.ex);
+
+  const exercises: ExerciseRow[] = JSON.parse(readFileSync('./src/data/exercises.json', 'utf8'));
+  const byId = new Map(exercises.map((e) => [e.id, e]));
+  const urls = new Set<string>();
+  for (const id of neededIds) for (const img of byId.get(id)?.images ?? []) urls.add(img.src);
+
+  return [...urls].map((url) => ({ url, revision: createHash('md5').update(readFileSync(`./public/${url}`)).digest('hex') }));
+}
+
+export default defineConfig(async () => ({
   base: './',
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   plugins: [
@@ -28,11 +51,22 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // App shell and every exercise picture are cached so workouts run with no signal.
-        globPatterns: ['**/*.{js,css,html,png,webp,svg,woff2}'],
+        // App shell, fonts and icons are precached as before, but exercise pictures are not swept
+        // in bulk any more — only the ~140 the gym template and the 7 routines actually use are
+        // added explicitly below (ROADMAP M2.15 #2); the other 240+ fall through to runtimeCaching.
+        globPatterns: ['**/*.{js,css,html,woff2}'],
+        globIgnores: ['ex/**'],
+        additionalManifestEntries: await templateAndRoutineImages(),
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }) => /\/ex\/.*\.webp$/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: { cacheName: 'ex-images', expiration: { maxEntries: 600 } },
+          },
+        ],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
       },
     }),
   ],
-  test: { environment: 'jsdom', globals: false, exclude: ['**/node_modules/**', 'e2e/**'] },
-});
+  test: { environment: 'jsdom', globals: false, exclude: ['**/node_modules/**', 'e2e/**'], setupFiles: ['./src/test-setup.ts'] },
+}));

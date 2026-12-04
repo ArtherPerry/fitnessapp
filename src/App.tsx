@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect, useRef, useState, type ReactNode } from 'rea
 import { HashRouter, Outlet, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
 import { AppProvider, useApp } from './lib/app';
 import { ensureProgram } from './lib/db';
+import { ensureExercisesLoaded } from './lib/exercises';
 import { sweepExpiredActiveWorkout } from './lib/workout/resume';
 import { isPlayerRoute } from './lib/routes';
 import { startAutoSync } from './lib/sync';
@@ -35,8 +36,10 @@ function Tabs() {
 
 function Routed() {
   const { settings, ready } = useApp();
+  const [exercisesReady, setExercisesReady] = useState(false);
+  useEffect(() => { void ensureExercisesLoaded().then(() => setExercisesReady(true)); }, []);
   useEffect(() => { document.documentElement.lang = settings.lang; }, [settings.lang]);
-  if (!ready) return null;
+  if (!ready || !exercisesReady) return null;
   if (!settings.onboarded) return <Suspense fallback={<Skeleton hero rows={2} />}><Onboarding /></Suspense>;
   return (
     <Suspense fallback={<Skeleton hero rows={3} />}>

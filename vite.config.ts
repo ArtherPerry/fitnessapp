@@ -32,7 +32,10 @@ export default defineConfig(async () => ({
   plugins: [
     react(),
     VitePWA({
-      registerType: 'autoUpdate',
+      // 'autoUpdate' would swap the service worker (and the exercise data it serves offline)
+      // under a workout in progress with no warning (ROADMAP M2.16) — 'prompt' leaves the new SW
+      // waiting until the user taps Reload in the update banner (App.tsx's UpdatePrompt).
+      registerType: 'prompt',
       injectRegister: false,
       includeAssets: ['icons/*.png'],
       manifest: {
@@ -51,6 +54,12 @@ export default defineConfig(async () => ({
         ],
       },
       workbox: {
+        // Old precached entries from a prior version are dropped once the new SW activates
+        // (cleanupOutdatedCaches), and the new SW takes control of already-open tabs immediately
+        // after that (clientsClaim) — but it still only activates once the user taps Reload,
+        // since skipWaiting is left at its default false (ROADMAP M2.16 #1).
+        cleanupOutdatedCaches: true,
+        clientsClaim: true,
         // App shell, fonts and icons are precached as before, but exercise pictures are not swept
         // in bulk any more — only the ~140 the gym template and the 7 routines actually use are
         // added explicitly below (ROADMAP M2.15 #2); the other 240+ fall through to runtimeCaching.

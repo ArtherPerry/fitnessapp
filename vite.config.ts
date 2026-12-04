@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { execSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
-import { defineConfig } from 'vitest/config';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { defineConfig, type Plugin } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import pkg from './package.json';
@@ -16,6 +16,21 @@ function getCommit(): string {
   } catch {
     return 'dev';
   }
+}
+
+/** `dist/version.json` — lets you check what's actually live by opening /version.json directly,
+ * independent of the service worker and of whatever the running tab's JS thinks `__COMMIT__` is
+ * (ROADMAP M2.16 #5). Not precached (Workbox's globPatterns doesn't match `.json`) and served
+ * no-cache (`public/_headers`), so it's never stale. */
+function versionJsonPlugin(version: string, commit: string): Plugin {
+  return {
+    name: 'firstrep-version-json',
+    apply: 'build',
+    closeBundle() {
+      const body = JSON.stringify({ version, commit, builtAt: new Date().toISOString() });
+      writeFileSync('./dist/version.json', body);
+    },
+  };
 }
 
 type ExerciseImage = { pose: string; src: string };
@@ -44,6 +59,7 @@ export default defineConfig(async () => ({
   define: { __APP_VERSION__: JSON.stringify(pkg.version), __COMMIT__: JSON.stringify(getCommit()) },
   plugins: [
     react(),
+    versionJsonPlugin(pkg.version, getCommit()),
     VitePWA({
       // 'autoUpdate' would swap the service worker (and the exercise data it serves offline)
       // under a workout in progress with no warning (ROADMAP M2.16) — 'prompt' leaves the new SW

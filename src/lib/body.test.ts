@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bmi, bmiCategory, bmr, bodyFatNavy, lossTarget, suggestActivity, tdee, workoutKcal } from './body';
+import { bmi, bmiCategory, bmr, bodyFatNavy, lossTarget, proteinTarget, suggestActivity, tdee, workoutKcal } from './body';
 import type { Session } from './types';
 
 describe('bmi', () => {
@@ -103,6 +103,20 @@ describe('bodyFatNavy', () => {
     expect(bodyFatNavy({ waistCm: 75, neckCm: 32, heightCm: 165, sex: 'female', hipsCm: null })).toBeNull();
     expect(bodyFatNavy({ waistCm: 75, neckCm: 32, heightCm: 165, sex: 'female', hipsCm: 98 })).not.toBeNull();
     expect(bodyFatNavy(male)).not.toBeNull();
+  });
+});
+
+describe('proteinTarget (ROADMAP M2.13 #5)', () => {
+  it('rounds 1.6 g/kg to the nearest 5', () => {
+    expect(proteinTarget(80)).toBe(130); // 1.6*80=128 -> /5=25.6 -> round 26 -> *5=130
+    expect(proteinTarget(100)).toBe(160); // 1.6*100=160 exactly
+  });
+  it('caps at 180', () => {
+    expect(proteinTarget(120)).toBe(180); // 1.6*120=192 -> would round to 190
+    expect(proteinTarget(200)).toBe(180);
+  });
+  it('is null when kg is missing', () => {
+    expect(proteinTarget(null)).toBeNull();
   });
 });
 

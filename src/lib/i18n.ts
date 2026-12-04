@@ -92,7 +92,7 @@ const en = {
   bmiUnder: 'Underweight', bmiNormal: 'Normal', bmiOverweight: 'Overweight', bmiObese: 'Obese',
   dailyCalories: 'Your body uses about {n} kcal a day', bodyFatLabel: 'Body fat',
   profileMissing: 'Add height, age and sex to see BMI and calories',
-  suggestedLoss: 'Suggested for weight loss: {n} kcal', useThis: 'Use this',
+  suggestedLoss: 'Suggested for weight loss: {n} kcal', useThis: 'Use this', suggestedProtein: 'Suggested protein: {n} g',
   kcalBurned: '≈ {n} kcal used in this workout · already part of your daily estimate',
   stoppedEarly: 'Stopped early', nOfMSets: '{a} of {b} sets', finishTheRest: 'Finish the rest',
 };
@@ -192,7 +192,7 @@ const my: Record<Key, string> = {
   bmiUnder: 'ပေါ့လွန်း', bmiNormal: 'ပုံမှန်', bmiOverweight: 'အလေးချိန်ကျော်', bmiObese: 'ဝလွန်း',
   dailyCalories: 'သင့်ကိုယ်ခန္ဓာက တစ်နေ့ ကယ်လိုရီ {n} ခန့် သုံးပါသည်', bodyFatLabel: 'ခန္ဓာကိုယ် အဆီနှုန်း',
   profileMissing: 'BMI နှင့် ကယ်လိုရီ ကြည့်ရန် အရပ်၊ အသက်နှင့် ကျား/မ ထည့်ပါ',
-  suggestedLoss: 'အလေးချိန်လျှော့ရန် အကြံပြု: {n} ကယ်လိုရီ', useThis: 'ဒါကို သုံးမယ်',
+  suggestedLoss: 'အလေးချိန်လျှော့ရန် အကြံပြု: {n} ကယ်လိုရီ', useThis: 'ဒါကို သုံးမယ်', suggestedProtein: 'အကြံပြု အသားဓာတ်: {n} g',
   kcalBurned: '≈ ဒီလေ့ကျင့်ခန်းမှာ ကယ်လိုရီ {n} သုံးခဲ့သည် · နေ့စဉ် ခန့်မှန်းချက်ထဲမှာ ထည့်ပြီးသားဖြစ်သည်',
   stoppedEarly: 'စောစီးစွာ ရပ်ခဲ့သည်', nOfMSets: '{b} တွင် {a} အကျော့', finishTheRest: 'ကျန်တာ ပြီးအောင်လုပ်မယ်',
 };

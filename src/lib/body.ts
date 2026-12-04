@@ -65,6 +65,13 @@ export function lossTarget(tdeeValue: number | null, sex: Sex | null): number | 
   return Math.max(floor, Math.round((tdeeValue - 500) / 50) * 50);
 }
 
+/** 1.6 g/kg of body weight, rounded to the nearest 5 g, capped at 180 g — a safe daily upper
+ * suggestion for a beginner lifter without needing a dietitian's sign-off (ROADMAP M2.13 #5). */
+export function proteinTarget(kg: number | null): number | null {
+  if (kg == null) return null;
+  return Math.min(180, Math.round((1.6 * kg) / 5) * 5);
+}
+
 const MET: Record<WorkoutKind, number> = { circuit: 5.0, straight: 3.5 };
 
 export function workoutKcal(kg: number | null, hours: number | null, kind: WorkoutKind): number | null {

@@ -3,7 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useApp } from '../lib/app';
 import { splitMeals } from '../lib/coach';
 import { alive, db } from '../lib/db';
-import { bmr, lossTarget, tdee } from '../lib/body';
+import { bmr, lossTarget, proteinTarget, tdee } from '../lib/body';
 import { DEFAULT_TARGETS, MEALS } from '../data/template';
 import type { FoodPlan, FoodTargets, Meal } from '../lib/types';
 import type { Key } from '../lib/i18n';
@@ -36,6 +36,8 @@ export function FoodPlanEditor({ current, showIntro = true, offLabel, onSave, on
   );
   const age = settings.birthYear != null ? new Date().getFullYear() - settings.birthYear : null;
   const suggestedKcal = lossTarget(tdee(bmr(lastWeightKg ?? null, settings.heightCm, age, settings.sex), settings.activity), settings.sex);
+  // 1.6 g/kg of body weight (ROADMAP M2.13 #5) — only needs the latest weight, unlike suggestedKcal.
+  const suggestedProtein = proteinTarget(lastWeightKg ?? null);
   const [targets, setTargets] = useState<FoodTargets>({ ...current.targets });
   // Editing an already-custom plan starts from its saved values; otherwise a generic 30/40/10/20
   // split of the targets, not the gym's own meal numbers — those only fit its specific plan
@@ -70,6 +72,7 @@ export function FoodPlanEditor({ current, showIntro = true, offLabel, onSave, on
               {DEFAULT_TARGETS.kcal} {t('kcal')} · {DEFAULT_TARGETS.protein} g {t('protein')} · {DEFAULT_TARGETS.carbs} g {t('carbs')} · {DEFAULT_TARGETS.fat} g {t('fat')} · {DEFAULT_TARGETS.waterGlasses} {t('glassesShort')}
             </span>
             {suggestedKcal != null && <span className="tiny muted" style={{ display: 'block', marginTop: 2 }}>{t('suggestedLoss', { n: suggestedKcal })}</span>}
+            {suggestedProtein != null && <span className="tiny muted" style={{ display: 'block', marginTop: 2 }}>{t('suggestedProtein', { n: suggestedProtein })}</span>}
           </span>
           <Icon name={current.mode === 'gym' ? 'check' : 'fwd'} />
         </button>
@@ -91,6 +94,12 @@ export function FoodPlanEditor({ current, showIntro = true, offLabel, onSave, on
         <p className="small muted row" style={{ justifyContent: 'space-between', alignItems: 'center', margin: '0 0 10px' }}>
           {t('suggestedLoss', { n: suggestedKcal })}
           <button className="link" style={{ padding: 0 }} onClick={() => setTargets({ ...targets, kcal: suggestedKcal })}>{t('useThis')}</button>
+        </p>
+      )}
+      {suggestedProtein != null && (
+        <p className="small muted row" style={{ justifyContent: 'space-between', alignItems: 'center', margin: '0 0 10px' }}>
+          {t('suggestedProtein', { n: suggestedProtein })}
+          <button className="link" style={{ padding: 0 }} onClick={() => setTargets({ ...targets, protein: suggestedProtein })}>{t('useThis')}</button>
         </p>
       )}
       {TARGET_KEYS.map((k) => (

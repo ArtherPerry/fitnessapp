@@ -96,7 +96,7 @@ describe('sessionSummary', () => {
     expect(result).toEqual({ exercisesDone: 2, sets: 3, minutes: 1, volumeKg: 10 * 40 + 10 * 40 + 8 * 20 });
   });
 
-  it('ignores setNo 0 (warm-up markers), skipped sets, pain sets, soft-deleted sets, and a bodyweight set\'s null weight', () => {
+  it('ignores setNo 0 (the pain-log convention), skipped sets, pain sets, soft-deleted sets, and a bodyweight set\'s null weight', () => {
     const s = session('s1', 0);
     const logs = [
       log('squat', 's1', 0, null, null),
@@ -108,6 +108,18 @@ describe('sessionSummary', () => {
     ];
     const result = sessionSummary({ ...s, endedAt: 60000 }, logs);
     expect(result).toEqual({ exercisesDone: 2, sets: 2, minutes: 1, volumeKg: 400 });
+  });
+
+  it('excludes warm-up/cool-down exercises even though they log a normal setNo (ROADMAP M2.14 #5)', () => {
+    const s = session('s1', 0);
+    const logs = [
+      log('dynamic-stretch', 's1', 1, 10, null),
+      log('warm-up-walk', 's1', 1, null, null, { seconds: 300 }),
+      log('squat', 's1', 1, 10, 40),
+      log('static-stretch', 's1', 1, null, null, { seconds: 60 }),
+    ];
+    const result = sessionSummary({ ...s, endedAt: 60000 }, logs);
+    expect(result).toEqual({ exercisesDone: 1, sets: 1, minutes: 1, volumeKg: 400 });
   });
 
   it('ignores logs from a different session', () => {

@@ -10,7 +10,7 @@ import { BADGE_ICON, BADGE_IDS, BADGE_LABEL, earnedBadges } from '../lib/badges'
 import { workoutKcal } from '../lib/body';
 import { unlockAudio, vibrateSet } from '../lib/device';
 import { alive, db, markGuideSeen, seenGuideIds } from '../lib/db';
-import { TRANSITION_REST_S } from '../lib/workout/constants';
+import { TRANSITION_REST_S, WARMUP_IDS } from '../lib/workout/constants';
 import { blockKindOf, blockPosition, busyCandidates, reviewRows, shouldAutoOpenGuide, workoutProgress } from '../lib/workout/selectors';
 import { anyLogged } from '../lib/workout/resume';
 import type { History } from '../lib/workout/useWorkout';
@@ -572,7 +572,7 @@ function Summary({ day, logs, history, exs, session, items, swaps }: {
 }) {
   const { t, settings } = useApp();
   const lang = settings.lang;
-  const real = logs.filter((l) => l.setNo > 0);
+  const real = logs.filter((l) => l.setNo > 0 && !WARMUP_IDS.has(l.exerciseId));
   const mins = session ? Math.max(1, Math.round(((session.endedAt ?? Date.now()) - session.startedAt) / 60000)) : 0;
   const exercisesDone = new Set(real.map((l) => l.exerciseId)).size;
   const records = [...new Set(real.map((l) => l.exerciseId))].map((id) => {

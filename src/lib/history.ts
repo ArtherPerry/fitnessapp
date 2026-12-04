@@ -1,4 +1,5 @@
 import { todayKey } from './db';
+import { WARMUP_IDS } from './workout/constants';
 import type { Rating, Session, SetLog } from './types';
 
 export type HistorySet = { reps: number | null; weightKg: number | null; rating: Rating | null };
@@ -51,10 +52,12 @@ export function trend(sessions: HistorySession[]): Trend {
 export type SessionSummary = { exercisesDone: number; sets: number; minutes: number; volumeKg: number };
 
 /** Stats for one finished session: distinct exercises, real sets, elapsed minutes, and total
- * volume (weight × reps summed across every real set) — same skipped/pain/soft-delete/warm-up
- * (setNo 0) exclusions as elsewhere (ROADMAP M2.2). */
+ * volume (weight × reps summed across every real set) — same skipped/pain/soft-delete exclusions
+ * as elsewhere (ROADMAP M2.2), plus warm-up/cool-down (ROADMAP M2.14 #5): those log a normal
+ * setNo like any other exercise, so they need their own `WARMUP_IDS` check, not just `setNo > 0`
+ * (which only excludes the pain-log convention). */
 export function sessionSummary(session: Session, logs: SetLog[]): SessionSummary {
-  const real = logs.filter((l) => l.sessionId === session.id && l.setNo > 0 && !l.deletedAt && !l.skipped && l.pain == null);
+  const real = logs.filter((l) => l.sessionId === session.id && l.setNo > 0 && !l.deletedAt && !l.skipped && l.pain == null && !WARMUP_IDS.has(l.exerciseId));
   return {
     exercisesDone: new Set(real.map((l) => l.exerciseId)).size,
     sets: real.length,

@@ -89,6 +89,12 @@ export default defineConfig(async () => ({
         // since skipWaiting is left at its default false (ROADMAP M2.16 #1).
         cleanupOutdatedCaches: true,
         clientsClaim: true,
+        // Opening /version.json directly is a browser *navigation*, same as opening any route —
+        // without this, Workbox's SPA fallback (NavigationRoute) serves index.html for it like
+        // any other unknown path, so the whole point of #5 (checking what's actually live) breaks
+        // under an installed SW. Only the navigation (typed-URL / link) case needs this: a plain
+        // fetch() for /version.json was never caught by NavigationRoute in the first place.
+        navigateFallbackDenylist: [/^\/version\.json$/],
         // App shell, fonts and icons are precached as before, but exercise pictures are not swept
         // in bulk any more — only the ~140 the gym template and the 7 routines actually use are
         // added explicitly below (ROADMAP M2.15 #2); the other 240+ fall through to runtimeCaching.

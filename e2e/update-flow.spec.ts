@@ -35,6 +35,9 @@ async function onboard(page: Page) {
 }
 
 test.describe('Service worker update flow against a prod build (ROADMAP M2.16 #7)', () => {
+  // The banner test rebuilds dist/ to commit B partway through — serial so that rebuild can never
+  // race the version.json test's read of commit A's build.
+  test.describe.configure({ mode: 'serial' });
   test.setTimeout(120_000);
   let server: ChildProcessWithoutNullStreams;
 
@@ -45,6 +48,15 @@ test.describe('Service worker update flow against a prod build (ROADMAP M2.16 #7
   });
 
   test.afterAll(() => { server?.kill(); });
+
+  test('/version.json bypasses the SPA fallback once the service worker is active (ROADMAP M2.16 fix #1)', async ({ page }) => {
+    await onboard(page);
+    // A plain fetch() was never caught by the SW's NavigationRoute in the first place -- only a
+    // real browser navigation (page.goto) exercises the bug navigateFallbackDenylist fixes.
+    const resp = await page.goto(`${BASE}/version.json`);
+    const json = await resp!.json();
+    expect(json).toMatchObject({ version: '0.2.0', commit: 'commita1a1a1a' });
+  });
 
   test('shows the banner on a new deploy, holds it on the Player route, and Reload lands on the new build', async ({ page }) => {
     await onboard(page);

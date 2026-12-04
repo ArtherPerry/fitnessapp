@@ -169,6 +169,16 @@ Execution order below; items are numbered for stable reference, not top-to-botto
   7. ~~E2E: Today → Yoga evening → hold with side switch → summary; and Home B circuit.~~ — done. `e2e/routines-flow.spec.ts`, English only (the bilingual onboarding/workout path is already covered by `workout-flow.spec.ts`). Home B reuses that spec's `finishWorkout` driver unchanged — a home routine's circuit plays through the exact same blocks and buttons (including the timed stations' "Done" instant-finish) as a gym day's. Yoga evening fast-forwards through 6 of its 7 poses via Pain → a body part (instant `SKIP_EXERCISE`, no real waiting), but lets Supine Spinal Twist's Left round run out its real 60 s hold so the test actually exercises `TIMER_DONE` firing the `switchSides` transition into Right, rather than skipping past the one behavior this test exists to cover. Both assert the Summary is headed by the routine's own name, not a gym "Day N" prefix.
      - Ran: `Home B circuit -> summary` passes in 34 s; `Yoga evening -> hold with a side switch -> summary` passes in 4.2 min (needs `test.setTimeout(360_000)` — Supine Spinal Twist's real hold alone is 60 s, plus every sheet/transition animation around it, past the config's 300 s default for everything else).
 
+- [ ] **M2.16 Reliable updates**
+  1. `vite.config.ts`: `registerType: 'prompt'` (not `autoUpdate`). Workbox: `cleanupOutdatedCaches: true`, `clientsClaim: true`, `skipWaiting` stays false. The new SW must wait until the user taps Reload.
+  2. Check for updates often: in `registerSW` use `onRegisteredSW(url, reg)` → `reg.update()` on start, every 30 min (`setInterval`), and on `document` `visibilitychange` → visible (when online). This is what makes both browser tabs and the installed app notice new versions.
+  3. Update banner instead of a toast: a persistent bar at the top "New version ready" with "Reload" and "Later". Never auto-dismiss. Held while on the Player route and shown when the workout ends (keep existing logic). "Later" hides it until the next app open. Reload = `updateServiceWorker(true)`; make sure the active workout is saved first (it already lives in Dexie — add a test that resume still works after reload).
+  4. Settings → About: show version + short git commit (inject via `define: __APP_VERSION__` from `package.json`, `__COMMIT__` from `git rev-parse --short HEAD`, fallback `'dev'`), and a "Check for updates" button → `reg.update()`, then "You're up to date" or the banner.
+  5. Emit `dist/version.json` `{ version, commit, builtAt }` (not precached, served no-cache) so I can check what is live by opening `/version.json`.
+  6. `package.json`: `"deploy": "npm run build && wrangler deploy"`.
+  7. E2E (Playwright, prod preview): build A, open app, rebuild B into `dist` with a different `__COMMIT__`, trigger update → banner appears → Reload → Settings shows commit B. Also: banner does not appear on the Player route.
+  8. Docs: SYSTEM_DESIGN "Updates" section describing the flow and the one-time note below.
+
 ## M3 · More of what you need
 
 - [ ] **M3.1 Profile and schedule** — name, training weekdays, usual time, program start date (settings v2). Today shows rest days; program week from the start date, not session count.

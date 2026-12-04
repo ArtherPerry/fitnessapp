@@ -128,6 +128,7 @@ export default function Progress() {
                   <span className="tiny muted" style={{ marginLeft: 'auto', textTransform: 'uppercase', letterSpacing: '.03em' }}>{t('bmiLabel')} · {t('estimate')}</span>
                 </div>
                 <BmiScale value={bmiValue} />
+                <p className="small muted" style={{ margin: '8px 0 0' }}>{t('bmiCaveat')}</p>
               </div>
             )}
             {tdeeValue != null && (

@@ -8,6 +8,9 @@ const emptyBlock = (id: string, kind: BlockKind, itemIds: string[], rounds: numb
 /** Build the day's blocks from its items, in position order. Pure — see WORKOUT_ENGINE §2. */
 export function buildBlocks(day: WorkoutDay): Block[] {
   const items = [...day.items].sort((a, b) => a.position - b.position);
+  // A hold routine (ROADMAP M2.15 #3) is one pose after another — no warm-up/circuit detection,
+  // since there's nothing to detect it from (no WARMUP_IDS marker, no shared `group`).
+  if (day.kind === 'hold') return items.map((it) => emptyBlock(it.id, 'hold', [it.id], it.sets));
   const blocks: Block[] = [];
   const usedGroupIds = new Set<string>();
   let i = 0;

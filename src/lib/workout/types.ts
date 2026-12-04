@@ -10,10 +10,12 @@ export type WorkoutItem = {
   seconds: number | null;
   group: string | null;
 };
-export type WorkoutDay = { id: string; rest: number; items: WorkoutItem[] };
+/** `kind: 'hold'` (ROADMAP M2.15 #3, routines.ts) makes every item its own `'hold'` block, one pose
+ * after another in order — no warm-up/circuit detection, unlike a gym day. */
+export type WorkoutDay = { id: string; rest: number; items: WorkoutItem[]; kind?: 'hold' };
 
 export type TaskRef = { itemId: string; round: number };
-export type BlockKind = 'warmup' | 'straight' | 'circuit' | 'cooldown';
+export type BlockKind = 'warmup' | 'straight' | 'circuit' | 'cooldown' | 'hold';
 
 export type Block = {
   id: string; // stable: group id or item id
@@ -29,7 +31,9 @@ export type Block = {
 };
 
 export type Phase = 'task' | 'logging' | 'rest' | 'pick' | 'review' | 'done';
-export type RestKind = 'set' | 'transition';
+/** 'hold' = the 8 s preview before the next pose; 'switchSides' = the same 8 s, between a
+ * unilateral pose's Left and Right halves (ROADMAP M2.15 #3). */
+export type RestKind = 'set' | 'transition' | 'hold' | 'switchSides';
 
 export type WorkoutState = {
   sessionId: string;

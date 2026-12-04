@@ -43,6 +43,91 @@ function circuitDay(): WorkoutDay {
   };
 }
 
+const timerDone = (s: WorkoutState, now: number, logId = 'h' + now) => workoutReducer(s, { type: 'TIMER_DONE', logId, now });
+
+/** A yoga routine (ROADMAP M2.15 #3): p1 unilateral (2 rounds = Left/Right), p2 bilateral
+ * (1 round), p3 unilateral (2 rounds) — every item its own 'hold' block, `kind: 'hold'`. */
+function holdDay(): WorkoutDay {
+  return {
+    id: 'yoga1', rest: 30, kind: 'hold',
+    items: [
+      { id: 'p1', exerciseId: 'low-lunge', position: 0, sets: 2, reps: null, seconds: 30, group: null },
+      { id: 'p2', exerciseId: 'childs-pose', position: 1, sets: 1, reps: null, seconds: 30, group: null },
+      { id: 'p3', exerciseId: 'pigeon-stretch', position: 2, sets: 2, reps: null, seconds: 45, group: null },
+    ],
+  };
+}
+
+describe('workoutReducer (hold blocks, ROADMAP M2.15 #3)', () => {
+  it('splits a unilateral pose into Left/Right with a "switchSides" rest between them', () => {
+    let s = startWorkout(holdDay(), 'sess', 0);
+    expect(s.current).toEqual({ blockId: 'p1', task: { itemId: 'p1', round: 0 } });
+
+    s = timerDone(s, 1000); // Left half done
+    expect(s.phase).toBe('rest');
+    expect(s.restKind).toBe('switchSides');
+    expect(s.restEndsAt).toBe(1000 + 8000);
+    expect(s.current).toEqual({ blockId: 'p1', task: { itemId: 'p1', round: 1 } }); // Right queued up
+  });
+
+  it('goes straight to the next pose with an 8 s "hold" preview once both sides (or the one side) are done', () => {
+    let s = startWorkout(holdDay(), 'sess', 0);
+    s = timerDone(s, 1000); // p1 Left
+    s = restDone(s, 2000); // switchSides elapses
+    s = timerDone(s, 3000); // p1 Right -> p1 fully done, move to p2
+    expect(s.phase).toBe('rest');
+    expect(s.restKind).toBe('hold');
+    expect(s.restEndsAt).toBe(3000 + 8000);
+    expect(s.current).toEqual({ blockId: 'p2', task: { itemId: 'p2', round: 0 } });
+  });
+
+  it('never splits a bilateral pose (1 round) — it goes directly to the next pose', () => {
+    let s = startWorkout(holdDay(), 'sess', 0);
+    s = timerDone(s, 1000); s = restDone(s, 2000); s = timerDone(s, 3000); // finish p1
+    s = restDone(s, 4000); // hold-preview elapses, current = p2
+    s = timerDone(s, 5000); // p2 (bilateral) done -> straight to p3, no switchSides
+    expect(s.restKind).toBe('hold');
+    expect(s.current).toEqual({ blockId: 'p3', task: { itemId: 'p3', round: 0 } });
+  });
+
+  it('pauses and resumes a running hold timer', () => {
+    let s = startWorkout(holdDay(), 'sess', 0);
+    s = dispatch(s, { type: 'TIMER_START', now: 100 });
+    expect(s.timerEndsAt).toBe(100 + 30_000);
+    s = dispatch(s, { type: 'TIMER_PAUSE', now: 10_100 }); // 10 s in
+    expect(s.timerEndsAt).toBeNull();
+    expect(s.timerLeftMs).toBe(20_000);
+    s = dispatch(s, { type: 'TIMER_START', now: 20_100 }); // resumes with the remaining time
+    expect(s.timerEndsAt).toBe(20_100 + 20_000);
+  });
+
+  it('SKIP_TASK skips just the current side/pose and advances to the next one', () => {
+    let s = startWorkout(holdDay(), 'sess', 0);
+    s = dispatch(s, { type: 'SKIP_TASK', now: 100 }); // skip p1 Left only
+    expect(s.blocks.find((b) => b.id === 'p1')!.skipped).toEqual([{ itemId: 'p1', round: 0 }]);
+    expect(s.phase).toBe('task'); // a skip never rests
+    expect(s.current).toEqual({ blockId: 'p1', task: { itemId: 'p1', round: 1 } }); // Right still due
+  });
+
+  it('GO_BACK resumes the previous pose/side as current (done stays, for re-logging in place)', () => {
+    let s = startWorkout(holdDay(), 'sess', 0);
+    s = timerDone(s, 1000); // p1 Left logged, now resting (switchSides)
+    s = dispatch(s, { type: 'GO_BACK', now: 2000 });
+    expect(s.blocks.find((b) => b.id === 'p1')!.done).toEqual([{ itemId: 'p1', round: 0 }]);
+    expect(s.current).toEqual({ blockId: 'p1', task: { itemId: 'p1', round: 0 } });
+    expect(s.phase).toBe('task');
+  });
+
+  it('finishes the whole routine once the last pose is done', () => {
+    let s = startWorkout(holdDay(), 'sess', 0);
+    s = timerDone(s, 1000); s = restDone(s, 2000); s = timerDone(s, 3000); // p1
+    s = restDone(s, 4000); s = timerDone(s, 5000); // p2
+    s = restDone(s, 6000); s = timerDone(s, 7000); s = restDone(s, 8000); s = timerDone(s, 9000); // p3 L/R
+    expect(s.phase).toBe('done');
+    expect(s.current).toBeNull();
+  });
+});
+
 describe('workoutReducer', () => {
   // Test 2
   it('advances a straight block in place for 3 sets, then the next block, with correct rest kinds', () => {

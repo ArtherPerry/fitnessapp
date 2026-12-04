@@ -78,4 +78,23 @@ describe('buildBlocks', () => {
     expect(blocks.find((b) => b.id === 'c1')).toMatchObject({ itemIds: ['a', 'b'] });
     expect(blocks.find((b) => b.itemIds[0] === 'c')).toMatchObject({ kind: 'straight', itemIds: ['c'] });
   });
+
+  // ROADMAP M2.15 #3 — a yoga routine's day is entirely 'hold' blocks, one per pose, in order;
+  // no warm-up/circuit detection applies even if a group id or a WARMUP_IDS exerciseId is present.
+  it('builds a hold block per item, in order, when day.kind is "hold"', () => {
+    const day: WorkoutDay = {
+      id: 'yoga1', rest: 30, kind: 'hold',
+      items: [
+        { id: 'p1', exerciseId: 'childs-pose', position: 0, sets: 1, reps: null, seconds: 30, group: null },
+        { id: 'p2', exerciseId: 'low-lunge', position: 1, sets: 2, reps: null, seconds: 30, group: 'ignored-group' },
+        { id: 'p3', exerciseId: 'dynamic-stretch', position: 2, sets: 1, reps: null, seconds: 30, group: null },
+      ],
+    };
+    const blocks = buildBlocks(day);
+    expect(blocks.map((b) => ({ id: b.id, kind: b.kind, itemIds: b.itemIds, rounds: b.rounds }))).toEqual([
+      { id: 'p1', kind: 'hold', itemIds: ['p1'], rounds: 1 },
+      { id: 'p2', kind: 'hold', itemIds: ['p2'], rounds: 2 },
+      { id: 'p3', kind: 'hold', itemIds: ['p3'], rounds: 1 },
+    ]);
+  });
 });

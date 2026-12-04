@@ -1,5 +1,5 @@
 import { buildBlocks } from './blocks';
-import { TRANSITION_REST_S } from './constants';
+import { HOLD_TRANSITION_S, TRANSITION_REST_S } from './constants';
 import type { Block, RestKind, TaskRef, WorkoutDay, WorkoutEvent, WorkoutState } from './types';
 
 const hasTask = (list: TaskRef[], ref: TaskRef) => list.some((t) => t.itemId === ref.itemId && t.round === ref.round);
@@ -51,7 +51,7 @@ export const nextTaskForBlock = (block: Block): TaskRef | null => (block.kind ==
 /** Enter the next task, resting first if `rest` is set (WORKOUT_ENGINE §2.3). */
 function enterTaskOrRest(state: WorkoutState, now: number, rest: RestKind | null): WorkoutState {
   if (!rest) return { ...state, phase: 'task', restEndsAt: null, restKind: null, timerEndsAt: null, timerLeftMs: null, updatedAt: now };
-  const ms = (rest === 'transition' ? TRANSITION_REST_S : state.restS) * 1000;
+  const ms = (rest === 'transition' ? TRANSITION_REST_S : rest === 'hold' || rest === 'switchSides' ? HOLD_TRANSITION_S : state.restS) * 1000;
   return { ...state, phase: 'rest', restEndsAt: now + ms, restKind: rest, timerEndsAt: null, timerLeftMs: null, updatedAt: now };
 }
 
@@ -66,7 +66,9 @@ function afterResolve(state: WorkoutState, blocks: Block[], blockId: string, fro
   const block = getBlock(blocks, blockId);
   const next = nextTaskForBlock(block);
   if (next) {
-    const rest: RestKind | null = opts.noRest ? null : block.kind === 'circuit' && next.round === fromRound ? 'transition' : 'set';
+    const rest: RestKind | null = opts.noRest ? null
+      : block.kind === 'hold' ? 'switchSides' // same pose's other side (ROADMAP M2.15 #3)
+      : block.kind === 'circuit' && next.round === fromRound ? 'transition' : 'set';
     return enterTaskOrRest({ ...state, blocks, current: { blockId, task: next } }, now, rest);
   }
   const queue = state.queue.filter((id) => id !== blockId);
@@ -74,7 +76,9 @@ function afterResolve(state: WorkoutState, blocks: Block[], blockId: string, fro
   if (nextBlockId) {
     const nextBlock = getBlock(blocks, nextBlockId);
     const nextTask = nextTaskForBlock(nextBlock)!;
-    const rest: RestKind | null = opts.noRest || block.kind === 'warmup' || block.kind === 'cooldown' ? null : 'set';
+    const rest: RestKind | null = opts.noRest || block.kind === 'warmup' || block.kind === 'cooldown' ? null
+      : block.kind === 'hold' ? 'hold' // preview of the next pose (ROADMAP M2.15 #3)
+      : 'set';
     return enterTaskOrRest({ ...state, blocks, queue, current: { blockId: nextBlockId, task: nextTask } }, now, rest);
   }
   return finishQueue({ ...state, blocks, queue }, now);
@@ -150,7 +154,7 @@ export function workoutReducer(state: WorkoutState, event: WorkoutEvent): Workou
       if (!state.current) return state;
       const { blockId, task } = state.current;
       const block = getBlock(state.blocks, blockId);
-      if (block.kind === 'warmup' || block.kind === 'cooldown') return state; // never deferred
+      if (block.kind === 'warmup' || block.kind === 'cooldown' || block.kind === 'hold') return state; // never deferred
 
       if (block.kind === 'straight') {
         const blocks = withBlock(state.blocks, blockId, (b) => ({ ...b, deferredCount: b.deferredCount + 1 }));

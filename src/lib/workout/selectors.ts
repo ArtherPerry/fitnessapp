@@ -9,7 +9,8 @@ export type BlockPosition =
   | { kind: 'warmup' }
   | { kind: 'cooldown' }
   | { kind: 'straight'; n: number; m: number }
-  | { kind: 'circuit'; circuitNo: number; circuitCount: number; round: number; rounds: number };
+  | { kind: 'circuit'; circuitNo: number; circuitCount: number; round: number; rounds: number }
+  | { kind: 'hold'; n: number; m: number };
 
 export function blockPosition(state: WorkoutState): BlockPosition | null {
   if (!state.current) return null;
@@ -22,6 +23,10 @@ export function blockPosition(state: WorkoutState): BlockPosition | null {
   if (block.kind === 'straight') {
     const straights = state.blocks.filter((b) => b.kind === 'straight');
     return { kind: 'straight', n: straights.indexOf(block) + 1, m: straights.length };
+  }
+  if (block.kind === 'hold') {
+    const holds = state.blocks.filter((b) => b.kind === 'hold');
+    return { kind: 'hold', n: holds.indexOf(block) + 1, m: holds.length };
   }
   return { kind: block.kind };
 }
@@ -62,7 +67,7 @@ export function busyCandidates(state: WorkoutState, excludeBlockId: string): Bus
   return state.queue
     .filter((id) => id !== excludeBlockId)
     .map((id) => state.blocks.find((b) => b.id === id)!)
-    .filter((block) => block.kind !== 'warmup' && block.kind !== 'cooldown')
+    .filter((block) => block.kind !== 'warmup' && block.kind !== 'cooldown' && block.kind !== 'hold')
     .map((block) => {
       const next = nextTaskForBlock(block);
       return next ? { blockId: block.id, itemId: next.itemId, round: next.round, left: tasksLeft(block), deferredCount: block.deferredCount } : null;

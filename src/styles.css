@@ -90,7 +90,10 @@ html[lang='my'] .h1 { font-weight: 600; font-size: 28px; line-height: 1.55; lett
 .sheet { width: min(480px, 100%); margin: 0 auto; background: #fff; border-radius: 16px 16px 0 0; padding: 20px 20px max(24px, env(safe-area-inset-bottom));
   max-height: 90dvh; overflow: auto; animation: up .2s ease-out; }
 @keyframes up { from { transform: translateY(30px); opacity: 0; } }
-.toast { position: fixed; left: 50%; bottom: 100px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 10px;
+/* Top by default (ROADMAP M2.14 #3) — every screen except Player has its own bottom controls
+   (onboarding's buttons, a sheet's primary action, the TabBar) that a bottom toast could sit over;
+   Player explicitly repositions to the bottom via inline style, clear of its own action bar. */
+.toast { position: fixed; left: 50%; top: max(16px, env(safe-area-inset-top)); transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 10px;
   font-size: 14px; z-index: 50; max-width: 90vw; }
 
 .media { background: var(--media); display: flex; justify-content: center; position: relative; }

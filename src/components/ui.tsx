@@ -164,7 +164,7 @@ export function Toaster() {
   if (!q.current) return null;
   const t = q.current;
   return (
-    <div className="toast" role="status" style={{ display: 'flex', alignItems: 'center', gap: 14, ...(clearance != null ? { bottom: clearance } : {}) }}>
+    <div className="toast" role="status" style={{ display: 'flex', alignItems: 'center', gap: 14, ...(clearance != null ? { top: 'auto', bottom: clearance } : {}) }}>
       <span>{t.msg}</span>
       {t.action && (
         <button style={{ background: 'none', border: 0, color: '#fff', fontWeight: 700, textDecoration: 'underline', padding: 0 }}

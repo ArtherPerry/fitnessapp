@@ -45,8 +45,9 @@ export default function Player() {
     setPanel('editLog');
   };
 
-  // Lift the toast clear of the bottom action bar and (on the rest screen) the next-up card
-  // (M1.8 #3) — the default CSS position only clears the TabBar, which Player doesn't show.
+  // Player is the one screen that wants its toast at the *bottom*, clear of its own action bar and
+  // (on the rest screen) the next-up card (M1.8 #3, M2.14 #3) — every other screen uses the
+  // default top position instead, since their bottom space belongs to other controls.
   useEffect(() => {
     toastClearance(210);
     return () => toastClearance(null);

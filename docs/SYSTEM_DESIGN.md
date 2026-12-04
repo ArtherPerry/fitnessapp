@@ -30,10 +30,20 @@ flowchart LR
 | Sync (`lib/sync.ts`) | Push outbox, pull changes | Run when not configured or signed out |
 
 ## 2. Runtime and hosting
-- **Build:** `vite build` → `dist/` with hashed assets, `sw.js`, `manifest.webmanifest`. `base: './'`, HashRouter.
-- **Host:** Cloudflare Workers static assets (`wrangler.jsonc`, `assets.directory = ./dist`). Push to `main` → Workers Builds → `npm run build` → `npx wrangler deploy`. Free plan.
-- **Offline:** Workbox precaches every JS/CSS/HTML/font/webp file (~2.6 MB). `registerType: 'autoUpdate'`: a new version installs in the background and applies on next open. Add an "update ready" toast in M2.
+- **Build:** `vite build` → `dist/` with hashed assets, `sw.js`, `manifest.webmanifest`, `version.json`. `base: './'`, HashRouter.
+- **Host:** Cloudflare Workers static assets (`wrangler.jsonc`, `assets.directory = ./dist`). Push to `main` → Workers Builds → `npm run build` → `npx wrangler deploy`; `npm run deploy` does the same from a local checkout.
+- **Offline:** Workbox precaches the app shell, fonts, icons and the ~140 exercise pictures the gym template and the 7 routines use; every other `ex/*` picture is a runtime `CacheFirst` cache (`ex-images`, max 600 entries) filled in as it's actually viewed (ROADMAP M2.15 #2).
 - **Fonts:** bundled via @fontsource (Archivo, Archivo Narrow, Noto Sans Myanmar). No third-party requests at runtime except Supabase.
+
+### Updates (ROADMAP M2.16)
+`registerType: 'prompt'` — a new service worker installs in the background but stays in `waiting`; it only activates once the user taps Reload. The alternative, `autoUpdate`, can swap the SW (and the data it serves offline) out from under a workout in progress with no warning, which is exactly the failure mode this exists to prevent.
+
+1. **Noticing:** `lib/updates.ts` registers the SW once per page load and calls `reg.update()` right away, every 30 min, and whenever the tab regains focus while online — this is what makes both an already-open browser tab and the installed app notice a deploy without the user doing anything.
+2. **Telling the user:** once a new worker is installed and waiting, `App.tsx`'s `UpdatePrompt` shows a persistent banner ("New version ready" / Reload / Later) — never a toast, since this shouldn't auto-dismiss. It's held while on the Player route (leaving mid-workout would lose the in-progress session) and reappears once that's left behind; "Later" hides it for the rest of this app session only.
+3. **Reload:** posts `SKIP_WAITING` to the waiting worker (`clientsClaim` then lets it take every open tab immediately) and reloads the page. The in-progress workout survives because it's already in Dexie continuously, independent of this — Reload doesn't need to do anything extra to "save" it.
+4. **Verifying what's live:** Settings → About shows `__APP_VERSION__` (`package.json`) and `__COMMIT__` (`git rev-parse --short HEAD`, falls back to `'dev'`), plus a "Check for updates" button that calls `reg.update()` on demand. `dist/version.json` (`{ version, commit, builtAt }`) is written at build time, never precached, and served `Cache-Control: no-cache` (`public/_headers`) — opening `/version.json` always shows what's actually deployed, independent of both the service worker and whatever a stale tab's JS thinks `__COMMIT__` is.
+
+One-time note: the very first time this ships, users already running the old `autoUpdate` build will still see that build's old update *toast* (not this banner) once — their currently-loaded JS predates this change, and vite-plugin-pwa's client-side detection behaves the same regardless of `registerType`. Reloading that one time is what gets them onto the `prompt`-based build and the new banner for every deploy after.
 
 ## 3. Local data (Dexie)
 

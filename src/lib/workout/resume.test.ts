@@ -91,3 +91,23 @@ describe('closeActiveWorkout', () => {
     expect((await db.sessions.get('s3'))?.status).toBe('abandoned');
   });
 });
+
+// Reload = updateServiceWorker(true) tears down the whole page, including every in-memory React
+// and Dexie object — the active workout only survives if it was already written to IndexedDB, not
+// just held in memory. A real reload reopens a fresh Dexie connection against the same underlying
+// storage, so the truest way to simulate one here is a second FirstRepDB instance by the same name,
+// not just re-reading from the same open connection (ROADMAP M2.16 #3).
+describe('resume after a reload (ROADMAP M2.16 #3)', () => {
+  it('finds the same active workout and session through a brand new Dexie connection', async () => {
+    const name = 'test-' + Math.random();
+    useDatabase(new FirstRepDB(name));
+    const session = await save('sessions', { id: 's4', dayId: 'd1', startedAt: 0, endedAt: null, status: 'active' } as Session);
+    const row = { ...baseState, sessionId: session.id, id: 'current', restS: 45 };
+    await db.activeWorkout.put(row);
+
+    useDatabase(new FirstRepDB(name)); // simulates the page reloading: a fresh connection, same storage
+
+    expect(await getActiveWorkout()).toEqual(row);
+    expect((await db.sessions.get('s4'))?.status).toBe('active');
+  });
+});

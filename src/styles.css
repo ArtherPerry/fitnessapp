@@ -96,6 +96,13 @@ html[lang='my'] .h1 { font-weight: 600; font-size: 28px; line-height: 1.55; lett
 .toast { position: fixed; left: 50%; top: max(16px, env(safe-area-inset-top)); transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 10px;
   font-size: 14px; z-index: 50; max-width: 90vw; }
 
+/* Persistent, never auto-dismisses (unlike .toast) — stacks above the shell in normal document
+ * flow (ROADMAP M2.16 #3), not fixed, so it never covers a screen's own back/settings button. */
+.update-banner { display: flex; align-items: center; justify-content: space-between; gap: 10px; max-width: 480px; margin: 0 auto;
+  background: var(--ink); color: #fff; padding: max(10px, env(safe-area-inset-top)) 16px 10px; font-size: 14px; }
+.update-banner button { background: none; border: 0; color: #fff; font-weight: 700; padding: 0; }
+.update-banner button.reload { text-decoration: underline; }
+
 .media { background: var(--media); display: flex; justify-content: center; position: relative; }
 .media img { object-fit: cover; }
 .chk { display: flex; align-items: center; gap: 12px; min-height: 46px; border-bottom: 1px solid var(--line2); cursor: pointer; }

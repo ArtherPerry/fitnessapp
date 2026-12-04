@@ -4,11 +4,10 @@ import { AppProvider, useApp } from './lib/app';
 import { ensureProgram } from './lib/db';
 import { ensureExercisesLoaded } from './lib/exercises';
 import { sweepExpiredActiveWorkout } from './lib/workout/resume';
-import { isPlayerRoute } from './lib/routes';
 import { startAutoSync } from './lib/sync';
-import { reloadForUpdate, startUpdateChecks, subscribeUpdateState, type UpdateState } from './lib/updates';
+import { reloadForUpdate, shouldShowUpdateBanner, startUpdateChecks, subscribeUpdateState, type UpdateState } from './lib/updates';
 import { InstallPrompt } from './components/InstallPrompt';
-import { Skeleton, TabBar, Toaster, toast, toastAction } from './components/ui';
+import { Skeleton, TabBar, Toaster, toast } from './components/ui';
 import Today from './screens/Today';
 // Only Today loads eagerly — it's the default route. Every other screen is a separate chunk,
 // fetched on first navigation there, to keep first-load JS small (ROADMAP M2.8).
@@ -65,32 +64,40 @@ function Routed() {
 }
 
 /** Registers the service worker — once per app load, however many times this component mounts —
- * and holds a "New version ready" toast until the user isn't on the Player screen — reloading
- * mid-workout would lose the in-progress session (ROADMAP M1.10 #2). The registration itself
- * checks for a newer worker right away, every 30 min and on tab focus (ROADMAP M2.16 #2), so this
- * component just reacts to whatever `lib/updates.ts` reports. */
+ * and renders a persistent top banner (never a toast: it must stay up until the user actually
+ * decides) once a new version is ready, held while on the Player screen — reloading mid-workout
+ * would lose the in-progress session (ROADMAP M1.10 #2) — and reappearing once that's left behind.
+ * "Later" hides it for the rest of this app session, not just this screen (ROADMAP M2.16 #3). The
+ * registration itself checks for a newer worker right away, every 30 min and on tab focus
+ * (ROADMAP M2.16 #2), so this component just reacts to whatever `lib/updates.ts` reports. */
 function UpdatePrompt() {
   const { t } = useApp();
   const location = useLocation();
   const [upd, setUpd] = useState<UpdateState>({ needsRefresh: false, offlineReady: false });
+  const [later, setLater] = useState(false);
 
   useEffect(() => { startUpdateChecks(); return subscribeUpdateState(setUpd); }, []);
   useEffect(() => { if (upd.offlineReady) toast(t('offlineReady')); }, [upd.offlineReady]);
 
-  useEffect(() => {
-    if (!upd.needsRefresh || isPlayerRoute(location.pathname)) return;
-    toastAction(t('updateReady'), { label: t('reload'), onClick: reloadForUpdate });
-  }, [upd.needsRefresh, location.pathname, t]);
-
-  return null;
+  if (!shouldShowUpdateBanner({ needsRefresh: upd.needsRefresh, pathname: location.pathname, later })) return null;
+  return (
+    <div className="update-banner" role="status">
+      <span>{t('updateReady')}</span>
+      <div className="row" style={{ gap: 16, flex: 'none' }}>
+        <button onClick={() => setLater(true)}>{t('later')}</button>
+        <button className="reload" onClick={reloadForUpdate}>{t('reload')}</button>
+      </div>
+    </div>
+  );
 }
 
 export default function App() {
   useEffect(() => { void ensureProgram(); void sweepExpiredActiveWorkout(); startAutoSync(); }, []);
   return (
     <AppProvider>
-      {/* Hash routes work on any static host without rewrite rules. */}
-      <HashRouter><Routed /><UpdatePrompt /><InstallPrompt /></HashRouter>
+      {/* Hash routes work on any static host without rewrite rules. UpdatePrompt comes first so its
+          banner stacks above the shell in normal document flow instead of overlaying it. */}
+      <HashRouter><UpdatePrompt /><Routed /><InstallPrompt /></HashRouter>
       <Toaster />
     </AppProvider>
   );

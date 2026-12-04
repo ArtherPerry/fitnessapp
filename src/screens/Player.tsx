@@ -439,8 +439,8 @@ export default function Player() {
         </Sheet>
       )}
       {panel === 'swap' && (
-        <Sheet onClose={() => setPanel(null)} label={t('swap')}>
-          <p style={{ margin: '0 0 8px', fontWeight: 600 }}>{t('machineBusy')}</p>
+        <Sheet onClose={() => setPanel(null)} label={t('swapForAnother')}>
+          <h2 className="h2" style={{ marginBottom: 8 }}>{t('swapForAnother')}</h2>
           {alternatives.length > 0 ? (
             alternatives.map((a) => (
               <button key={a.id} className="li" onClick={() => swapTo(a, exName(a, lang))}><Thumb ex={a} /><span className="grow name">{exName(a, lang)}</span></button>

@@ -79,6 +79,18 @@ export function workoutKcal(kg: number | null, hours: number | null, kind: Worko
   return Math.round((MET[kind] * kg * hours) / 10) * 10;
 }
 
+export function waistToHeightRatio(waistCm: number | null, heightCm: number | null): number | null {
+  if (waistCm == null || heightCm == null || heightCm <= 0) return null;
+  return waistCm / heightCm;
+}
+
+/** Asian-specific waist circumference cut-off for central-obesity risk (ROADMAP M2.13 #6) —
+ * lower than the general-population 94/80 cm WHO figures. */
+const ASIAN_WAIST_LIMIT_CM: Record<Sex, number> = { male: 90, female: 80 };
+export function asianWaistLimitCm(sex: Sex | null): number | null {
+  return sex == null ? null : ASIAN_WAIST_LIMIT_CM[sex];
+}
+
 /** US Navy body-fat %, metric. Male needs waist + neck + height; female also needs hips. */
 export function bodyFatNavy(input: { waistCm: number | null; neckCm: number | null; heightCm: number | null; sex: Sex | null; hipsCm?: number | null }): number | null {
   const { waistCm, neckCm, heightCm, sex } = input;

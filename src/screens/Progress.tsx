@@ -8,7 +8,7 @@ import { exName } from '../lib/exercises';
 import { inToCm, measurementRows, toDisplayWeight } from '../lib/coach';
 import { bestSet, sessionsFor, trend, type Trend } from '../lib/history';
 import { BADGE_ICON, BADGE_IDS, BADGE_LABEL, earnedBadges, weeklyStreak } from '../lib/badges';
-import { bmi, bmiCategory, bmr, bodyFatNavy, tdee, type BmiCategory } from '../lib/body';
+import { asianWaistLimitCm, bmi, bmiCategory, bmr, bodyFatNavy, tdee, waistToHeightRatio, type BmiCategory } from '../lib/body';
 import type { Checkin } from '../lib/types';
 import type { Key } from '../lib/i18n';
 import { CheckinSheet } from '../components/CheckinSheet';
@@ -68,12 +68,13 @@ export default function Progress() {
   const bmiValue = bmi(last?.weightKg ?? null, settings.heightCm);
   const bmiCat = bmiCategory(bmiValue);
   const tdeeValue = tdee(bmr(last?.weightKg ?? null, settings.heightCm, age, settings.sex), settings.activity);
+  const waistCm = lastM?.waist != null ? inToCm(lastM.waist) : null;
   const bodyFat = bodyFatNavy({
-    waistCm: lastM?.waist != null ? inToCm(lastM.waist) : null,
-    neckCm: lastM?.neck != null ? inToCm(lastM.neck) : null,
+    waistCm, neckCm: lastM?.neck != null ? inToCm(lastM.neck) : null,
     heightCm: settings.heightCm, sex: settings.sex,
     hipsCm: lastM?.hips != null ? inToCm(lastM.hips) : null,
   });
+  const whRatio = waistToHeightRatio(waistCm, settings.heightCm);
 
   const now = new Date();
   const y = now.getFullYear(), m = now.getMonth();
@@ -128,6 +129,15 @@ export default function Progress() {
               <p style={{ margin: 0, fontSize: 15 }}>
                 {t('bodyFatLabel')}: <b>{bodyFat.toFixed(1)}%</b> <span className="tiny muted" style={{ textTransform: 'uppercase', letterSpacing: '.03em' }}>· {t('estimate')}</span>
               </p>
+            )}
+            {whRatio != null && (
+              <div>
+                <p style={{ margin: 0, fontSize: 15 }}>
+                  {t('waistHeightLabel')}: <b>{whRatio.toFixed(2)}</b> <span className="tiny muted" style={{ textTransform: 'uppercase', letterSpacing: '.03em' }}>· {t('estimate')}</span>
+                </p>
+                <p className="small muted" style={{ margin: '2px 0 0' }}>{t('whRatioHealthy')}</p>
+                <p className="small muted" style={{ margin: '2px 0 0' }}>{t('asianWaistLine', { m: asianWaistLimitCm('male')!, f: asianWaistLimitCm('female')! })}</p>
+              </div>
             )}
           </div>
         </section>

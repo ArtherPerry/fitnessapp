@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bmi, bmiCategory, bmr, bodyFatNavy, lossTarget, proteinTarget, suggestActivity, tdee, workoutKcal } from './body';
+import { asianWaistLimitCm, bmi, bmiCategory, bmr, bodyFatNavy, lossTarget, proteinTarget, suggestActivity, tdee, waistToHeightRatio, workoutKcal } from './body';
 import type { Session } from './types';
 
 describe('bmi', () => {
@@ -117,6 +117,27 @@ describe('proteinTarget (ROADMAP M2.13 #5)', () => {
   });
   it('is null when kg is missing', () => {
     expect(proteinTarget(null)).toBeNull();
+  });
+});
+
+describe('waistToHeightRatio (ROADMAP M2.13 #6)', () => {
+  it('is waist / height', () => {
+    expect(waistToHeightRatio(85, 170)).toBeCloseTo(0.5, 2);
+    expect(waistToHeightRatio(80, 170)).toBeCloseTo(0.47, 2);
+  });
+  it('is null when waist or height is missing', () => {
+    expect(waistToHeightRatio(null, 170)).toBeNull();
+    expect(waistToHeightRatio(85, null)).toBeNull();
+  });
+});
+
+describe('asianWaistLimitCm (ROADMAP M2.13 #6)', () => {
+  it('is 90 cm for male and 80 cm for female', () => {
+    expect(asianWaistLimitCm('male')).toBe(90);
+    expect(asianWaistLimitCm('female')).toBe(80);
+  });
+  it('is null when sex is missing', () => {
+    expect(asianWaistLimitCm(null)).toBeNull();
   });
 });
 

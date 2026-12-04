@@ -71,11 +71,43 @@ export function startUpdateChecks() {
   }).catch(() => {});
 }
 
-/** Settings' "Check for updates" button — resolves 'found' if this check (or any earlier one)
- * left a new worker waiting, 'upToDate' otherwise (ROADMAP M2.16 #4). */
-export async function checkForUpdatesNow(): Promise<'found' | 'upToDate'> {
-  if (reg) await reg.update().catch(() => {});
-  return state.needsRefresh ? 'found' : 'upToDate';
+type WorkerLike = {
+  state: string;
+  addEventListener: (type: 'statechange', cb: () => void) => void;
+  removeEventListener: (type: 'statechange', cb: () => void) => void;
+};
+type RegistrationLike = { waiting: unknown; installing: WorkerLike | null; update: () => Promise<unknown> };
+
+/** Waits for an already-installing worker to settle to 'installed' or 'redundant', so a caller
+ * that just kicked off `reg.update()` doesn't answer before the browser has decided whether
+ * there's really a new version — `reg.update()` itself only resolves once the fetch for a changed
+ * `sw.js` completes, well before the resulting install finishes. 20 s is a safety net for a
+ * wedged/duplicate worker, not a normal wait: a real install over any real connection settles in
+ * well under a second (ROADMAP M2.16 fix #2). */
+export function waitForInstallingWorker(installing: WorkerLike | null, timeoutMs = 20_000): Promise<void> {
+  if (!installing || installing.state === 'installed' || installing.state === 'redundant') return Promise.resolve();
+  return new Promise((resolve) => {
+    const onChange = () => {
+      if (installing.state !== 'installed' && installing.state !== 'redundant') return;
+      clearTimeout(timer);
+      installing.removeEventListener('statechange', onChange);
+      resolve();
+    };
+    const timer = setTimeout(() => { installing.removeEventListener('statechange', onChange); resolve(); }, timeoutMs);
+    installing.addEventListener('statechange', onChange);
+  });
+}
+
+/** Settings' "Check for updates" button — resolves 'found' right away if a worker is already
+ * waiting, otherwise kicks off `reg.update()` and waits for whatever it finds installing to settle
+ * before answering, so the button can't say "up to date" while an update is still mid-install
+ * (ROADMAP M2.16 #4, fixed). */
+export async function checkForUpdatesNow(registration: RegistrationLike | undefined = reg): Promise<'found' | 'upToDate'> {
+  if (!registration) return 'upToDate';
+  if (registration.waiting) return 'found';
+  await registration.update().catch(() => {});
+  await waitForInstallingWorker(registration.installing);
+  return registration.waiting ? 'found' : 'upToDate';
 }
 
 export const reloadForUpdate = () => void updateSW?.(true);

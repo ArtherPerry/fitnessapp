@@ -138,6 +138,15 @@ Execution order below; items are numbered for stable reference, not top-to-botto
   6. ~~Waist-to-height ratio on the Body card (waist and height in cm): value, "under 0.5 is a healthy target", and the Asian waist line (men 90 cm, women 80 cm) as text. Pure function + tests.~~ — done. New `waistToHeightRatio(waistCm, heightCm)` and `asianWaistLimitCm(sex)` in `body.ts` (6 tests). Body card shows "Waist-to-height ratio: {n} · Estimate", then "Under 0.5 is a healthy target", then a static "Asian guideline: under {m} cm (men) or {f} cm (women)" line built from `asianWaistLimitCm` (not hand-typed in the UI) — shown regardless of the user's own sex, since it's a reference line for both.
   - Live-verified in a browser (en + my): 180 cm height + 35.4 in (≈90 cm) waist showed "Waist-to-height ratio: 0.50 · Estimate" with both guideline lines underneath, no overlap in either language at 390×844.
 
+- [ ] **M2.14 Bug fixes**
+  1. Swap / Busy "Use another exercise" must never show an empty list. Alternatives = same group and kind first, then the exercise's easier/harder, then same primary muscle any kind. If still none: "No similar exercise here — do it later" with the Do it later action. Test with dumbbell-swing and burpees.
+  2. Swap sheet title: "Swap for another exercise" (only the Busy sheet says it is busy).
+  3. Toasts never cover controls on any screen: on non-Player screens show them at the top (below the status bar), not over bottom buttons. Check onboarding Sex buttons.
+  4. Progress calendar weekday letters from i18n (en M T W T F S S; my တနင်္လာ… short forms).
+  5. Summary counts: exercises and sets exclude warm-up/cool-down items.
+  6. Version from package.json (bump to 0.2.0) shown in Settings.
+  7. Body card: under the BMI line add "BMI can't tell muscle from fat — watch your waist too."
+
 ## M3 · More of what you need
 
 - [ ] **M3.1 Profile and schedule** — name, training weekdays, usual time, program start date (settings v2). Today shows rest days; program week from the start date, not session count.

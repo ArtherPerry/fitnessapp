@@ -56,6 +56,10 @@ export type Session = Synced & {
   /** 'partial' = left early with something logged (not via the review "Finish") — kept, but
    * doesn't advance the program and earns no badges, unlike a real 'done' (ROADMAP M2.12 #1). */
   status: 'active' | 'done' | 'partial' | 'abandoned';
+  /** Undefined means 'program' (every session before ROADMAP M2.15 #6) — a routine session never
+   * advances `nextDayIndex`/`programWeek` and isn't the gym day shown by Today's Stopped-early panel. */
+  kind?: 'program' | 'routine';
+  routineId?: string | null;
 };
 export type Rating = 'easy' | 'right' | 'hard';
 export type SetLog = Synced & {

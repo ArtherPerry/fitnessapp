@@ -5,6 +5,9 @@ import type { Checkin, Session, SetLog } from './types';
 const session = (id: string, startedAt: number, status: Session['status'] = 'done'): Session =>
   ({ id, updatedAt: 1, dayId: 'd1', startedAt, endedAt: startedAt + 1000, status });
 
+const routineSession = (id: string, startedAt: number, routineId: string, status: Session['status'] = 'done'): Session =>
+  ({ id, updatedAt: 1, dayId: `routine-${routineId}`, startedAt, endedAt: startedAt + 1000, status, kind: 'routine', routineId });
+
 const log = (exerciseId: string, sessionId: string, setNo: number, reps: number | null, weightKg: number | null, extra: Partial<SetLog> = {}): SetLog =>
   ({ id: `${sessionId}-${exerciseId}-${setNo}`, updatedAt: 1, sessionId, exerciseId, setNo, reps, seconds: null, weightKg, rating: 'right',
     swappedFrom: null, pain: null, at: 1, itemId: null, round: setNo - 1, blockId: null, skipped: false, ...extra });
@@ -48,6 +51,24 @@ describe('weeklyStreak', () => {
   it('ignores abandoned/active/partial sessions', () => {
     const sessions = [session('a', d(12), 'active'), session('b', d(13), 'abandoned'), session('c', d(14), 'partial')];
     expect(weeklyStreak(sessions, now)).toBe(0);
+  });
+
+  // ROADMAP M2.15 #6: a routine session only counts if it's a home routine or any routine >= 15 min.
+  it('does not count a short (<15 min) yoga routine toward the week', () => {
+    const sessions = [
+      session('a', d(12)), session('b', d(13)), routineSession('c', d(14), 'yoga-after-gym'), // 10 min — not eligible
+    ];
+    expect(weeklyStreak(sessions, now)).toBe(0);
+  });
+
+  it('counts a home routine toward the week regardless of its length', () => {
+    const sessions = [session('a', d(12)), session('b', d(13)), routineSession('c', d(14), 'home-c')];
+    expect(weeklyStreak(sessions, now)).toBe(1);
+  });
+
+  it('counts a long-enough (>=15 min) yoga routine toward the week', () => {
+    const sessions = [session('a', d(12)), session('b', d(13)), routineSession('c', d(14), 'yoga-morning')];
+    expect(weeklyStreak(sessions, now)).toBe(1);
   });
 });
 

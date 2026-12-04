@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { routineToDay } from './routines';
+import { routineForDayId, routineToDay } from './routines';
+import { ROUTINES } from '../data/routines';
 import type { Routine } from '../data/routines';
 
 describe('routineToDay (ROADMAP M2.15 #5)', () => {
@@ -44,5 +45,16 @@ describe('routineToDay (ROADMAP M2.15 #5)', () => {
   it('every item points back at the synthesized day', () => {
     const day = routineToDay(yogaRoutine);
     for (const item of day.items) expect(item.dayId).toBe(day.id);
+  });
+});
+
+describe('routineForDayId (ROADMAP M2.15 #6)', () => {
+  it('finds the routine behind a synthesized routine day id', () => {
+    const day = routineToDay(ROUTINES[0]);
+    expect(routineForDayId(day.id)).toBe(ROUTINES[0]);
+  });
+
+  it('returns undefined for a real gym day id', () => {
+    expect(routineForDayId('some-real-day-uuid')).toBeUndefined();
   });
 });

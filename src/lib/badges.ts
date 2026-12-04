@@ -1,4 +1,5 @@
 import { todayKey } from './db';
+import { ROUTINES } from '../data/routines';
 import type { Key } from './i18n';
 import type { Checkin, Session, SetLog } from './types';
 
@@ -14,6 +15,16 @@ export const BADGE_LABEL: Record<BadgeId, Key> = {
   firstWeightIncrease: 'badgeFirstWeightIncrease', firstMeasurements: 'badgeFirstMeasurements',
 };
 
+/** Whether a *done* session counts toward a weekly streak/full-week (ROADMAP M2.15 #6) — every
+ * gym session counts as before; a routine session only counts if it's a home routine (any length)
+ * or any routine (home or yoga) that's at least 15 minutes, so a quick 10 min post-gym stretch
+ * doesn't inflate the week on its own. */
+function streakEligible(s: Session): boolean {
+  if (s.kind !== 'routine') return true;
+  const routine = s.routineId ? ROUTINES.find((r) => r.id === s.routineId) : undefined;
+  return !!routine && (routine.kind === 'home' || routine.minutes >= 15);
+}
+
 const mondayOf = (d: Date) => {
   const m = new Date(d.getFullYear(), d.getMonth(), d.getDate());
   m.setDate(m.getDate() - ((m.getDay() + 6) % 7));
@@ -27,7 +38,7 @@ const weekKey = (d: Date) => todayKey(mondayOf(d));
 export function weeklyStreak(sessions: Session[], now: Date = new Date()): number {
   const counts = new Map<string, number>();
   for (const s of sessions) {
-    if (s.status !== 'done') continue;
+    if (s.status !== 'done' || !streakEligible(s)) continue;
     const k = weekKey(new Date(s.startedAt));
     counts.set(k, (counts.get(k) ?? 0) + 1);
   }
@@ -79,6 +90,7 @@ export function earnedBadges({ sessions, logs, checkins }: { sessions: Session[]
 function hasFullWeek(done: Session[]): boolean {
   const counts = new Map<string, number>();
   for (const s of done) {
+    if (!streakEligible(s)) continue;
     const k = weekKey(new Date(s.startedAt));
     counts.set(k, (counts.get(k) ?? 0) + 1);
   }

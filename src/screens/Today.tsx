@@ -15,6 +15,8 @@ import { Icon, Sheet, Skeleton, Thumb } from '../components/ui';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../lib/db';
 import { ROUTINES } from '../data/routines';
+import { routineForDayId } from '../lib/routines';
+import type { Routine } from '../data/routines';
 import type { Key, TFn } from '../lib/i18n';
 
 const WARMUPS = new Set(['dynamic-stretch', 'warm-up-walk', 'static-stretch']);
@@ -55,7 +57,9 @@ export default function Today() {
   if (!day) return null;
   const activeAge = active ? resumeAge(active.updatedAt, Date.now()) : null;
   const activeDay = active ? p.days.find((d) => d.id === active.dayId) : undefined;
+  const activeRoutine = active ? routineForDayId(active.dayId) : undefined;
   const partialDay = partialRow ? p.days.find((d) => d.id === partialRow.dayId) : undefined;
+  const partialRoutine = partialRow ? routineForDayId(partialRow.dayId) : undefined;
   const main = day.items.filter((i) => !WARMUPS.has(i.exerciseId));
   const first = exs.get(main[0]?.exerciseId);
   const newCount = new Set(main.filter((i) => !doneIds?.has(i.exerciseId)).map((i) => i.exerciseId)).size;
@@ -85,9 +89,9 @@ export default function Today() {
       </h1>
 
       {active && activeAge !== 'expired' ? (
-        <ActiveBanner row={active} dayNo={activeDay?.dayNo} t={t} />
+        <ActiveBanner row={active} dayNo={activeDay?.dayNo} routine={activeRoutine} lang={lang} t={t} />
       ) : partialRow ? (
-        <StoppedEarlyPanel row={partialRow} dayNo={partialDay?.dayNo} t={t} />
+        <StoppedEarlyPanel row={partialRow} dayNo={partialDay?.dayNo} routine={partialRoutine} lang={lang} t={t} />
       ) : doneToday && stats ? (
         <DonePanel stats={stats} kcalBurned={kcalBurned} nextDay={day} lang={lang} t={t} onSeeSummary={() => setShowSummary(true)} />
       ) : (
@@ -218,36 +222,41 @@ function SummarySheet({ day, logs, exs, lang, t, onClose }: {
 }
 
 /** A workout left early (not via the review "Finish") — kept resumable as-is; "Finish the rest"
- * just reopens the same day, which picks the exact paused state back up (ROADMAP M2.12 #1). */
-function StoppedEarlyPanel({ row, dayNo, t }: { row: ActiveWorkout; dayNo: number | undefined; t: TFn }) {
+ * just reopens the same day, which picks the exact paused state back up (ROADMAP M2.12 #1). A
+ * routine (ROADMAP M2.15 #6) shows its own name instead of "Day N" and resumes at its own route. */
+function StoppedEarlyPanel({ row, dayNo, routine, lang, t }: { row: ActiveWorkout; dayNo: number | undefined; routine: Routine | undefined; lang: Lang; t: TFn }) {
   const { done, total } = taskCounts(row);
+  const label = routine ? routine.name[lang] : `${t('day')} ${dayNo ?? ''}`;
+  const href = routine ? `/routine/${routine.id}` : `/workout/${row.dayId}`;
   return (
     <div className="pad" style={{ paddingTop: 14, display: 'grid', gap: 10 }}>
       <div style={{ border: '1px solid var(--line)', borderRadius: 10, padding: 16 }}>
-        <b style={{ fontSize: 16 }}>{t('stoppedEarly')} · {t('day')} {dayNo ?? ''} · {t('nOfMSets', { a: done, b: total })}</b>
+        <b style={{ fontSize: 16 }}>{t('stoppedEarly')} · {label} · {t('nOfMSets', { a: done, b: total })}</b>
       </div>
-      <Link to={`/workout/${row.dayId}`} className="btn">{t('finishTheRest')}</Link>
+      <Link to={href} className="btn">{t('finishTheRest')}</Link>
     </div>
   );
 }
 
-function ActiveBanner({ row, dayNo, t }: { row: ActiveWorkout; dayNo: number | undefined; t: TFn }) {
+function ActiveBanner({ row, dayNo, routine, lang, t }: { row: ActiveWorkout; dayNo: number | undefined; routine: Routine | undefined; lang: Lang; t: TFn }) {
   const age = resumeAge(row.updatedAt, Date.now());
   const { done, total } = taskCounts(row);
   const close = (outcome: 'partial' | 'abandoned') => void closeActiveWorkout(row, outcome);
+  const label = routine ? routine.name[lang] : `${t('day')} ${dayNo ?? ''}`;
+  const href = routine ? `/routine/${routine.id}` : `/workout/${row.dayId}`;
 
   return (
     <div className="pad" style={{ paddingTop: 14, display: 'grid', gap: 10 }}>
       <div style={{ border: '1px solid var(--line)', borderRadius: 10, padding: 16 }}>
         <b style={{ fontSize: 16 }}>
           {age === 'fresh'
-            ? <>{t('workoutInProgress')} · {t('day')} {dayNo ?? ''} · {t('doneOfTotal', { a: done, b: total })}</>
+            ? <>{t('workoutInProgress')} · {label} · {t('doneOfTotal', { a: done, b: total })}</>
             : t('didntFinishYesterday')}
         </b>
       </div>
       {age === 'fresh' ? (
         <>
-          <Link to={`/workout/${row.dayId}`} className="btn">{t('resumeWorkout')}</Link>
+          <Link to={href} className="btn">{t('resumeWorkout')}</Link>
           <button className="btn outline" onClick={() => close(closeOutcome(row))}>{t('endIt')}</button>
         </>
       ) : (

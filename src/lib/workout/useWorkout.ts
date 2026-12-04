@@ -3,6 +3,7 @@ import { alive, db, remove, save, uid } from '../db';
 import type { ActiveWorkout } from '../db';
 import { keepAwake, signal, tick } from '../device';
 import { findLiveLog } from '../coach';
+import { routineForDayId } from '../routines';
 import type { Day, Item, Rating, Session, SetLog } from '../types';
 import { startWorkout, workoutReducer } from './reducer';
 import { activeWorkoutRow, closeActiveWorkout, closeOutcome, getActiveWorkout } from './resume';
@@ -30,7 +31,11 @@ export function useWorkout(day: (Day & { items: Item[] }) | undefined, sound: bo
   const [highlight, setHighlight] = useState(false);
 
   const startFresh = async (d: Day & { items: Item[] }, historyRows: History) => {
-    const sess = await save('sessions', { id: uid(), dayId: d.id, startedAt: Date.now(), endedAt: null, status: 'active' } as Session);
+    const routine = routineForDayId(d.id);
+    const sess = await save('sessions', {
+      id: uid(), dayId: d.id, startedAt: Date.now(), endedAt: null, status: 'active',
+      kind: routine ? 'routine' : 'program', routineId: routine?.id ?? null,
+    } as Session);
     setSession(sess);
     setHistory(historyRows);
     setState(startWorkout(d, sess.id, Date.now()));

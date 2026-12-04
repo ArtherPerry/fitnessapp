@@ -9,7 +9,8 @@ export function useProgram() {
     const days = await programDays();
     const program = alive(await db.programs.toArray())[0];
     const sessions = alive(await db.sessions.toArray());
-    const done = sessions.filter((s) => s.status === 'done').sort((a, b) => a.startedAt - b.startedAt);
+    // A routine session never advances the program — it isn't one of its days (ROADMAP M2.15 #6).
+    const done = sessions.filter((s) => s.status === 'done' && s.kind !== 'routine').sort((a, b) => a.startedAt - b.startedAt);
     const next = nextDayIndex(done.length, days.length);
     return { program, days, done, next, week: programWeek(done.length, days.length || 5, program?.weeks ?? 10) };
   }, []);

@@ -55,6 +55,12 @@ export default function Progress() {
     const allCheckins = alive(await db.checkins.toArray());
     return { streak: weeklyStreak(sessions), earned: new Set(earnedBadges({ sessions, logs, checkins: allCheckins })) };
   }, []);
+  // A finished routine isn't one of `p.done`'s program days (ROADMAP M2.15 #6) but still shows on
+  // the calendar, with its own dot rather than the solid gym-day fill.
+  const routineDoneDays = useLiveQuery(
+    async () => new Set(alive(await db.sessions.toArray()).filter((s) => s.status === 'done' && s.kind === 'routine').map((s) => todayKey(new Date(s.startedAt)))),
+    [],
+  );
   const [editing, setEditing] = useState<Checkin | 'new' | null>(null);
   const [editingProfile, setEditingProfile] = useState(false);
   if (!checkins || !p) return <Skeleton hero rows={3} />;
@@ -175,15 +181,20 @@ export default function Progress() {
       </section>
 
       <section className="section">
-        <div className="between"><h2 className="h2" style={{ textTransform: 'capitalize' }}>{monthName}</h2><span className="small muted">{(() => { const n = [...doneDays].filter((d) => d.startsWith(todayKey().slice(0, 7))).length; return `${n} ${t(n === 1 ? 'workout' : 'workouts')}`; })()}</span></div>
+        <div className="between"><h2 className="h2" style={{ textTransform: 'capitalize' }}>{monthName}</h2><span className="small muted">{(() => { const n = [...new Set([...doneDays, ...(routineDoneDays ?? [])])].filter((d) => d.startsWith(todayKey().slice(0, 7))).length; return `${n} ${t(n === 1 ? 'workout' : 'workouts')}`; })()}</span></div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0,1fr))', gap: 6, marginTop: 8, textAlign: 'center', fontSize: 11, color: 'var(--ink3)' }}>
           {(['weekdayMon', 'weekdayTue', 'weekdayWed', 'weekdayThu', 'weekdayFri', 'weekdaySat', 'weekdaySun'] as const).map((k) => <span key={k}>{t(k)}</span>)}
           {Array.from({ length: lead }, (_, k) => <span key={'b' + k} />)}
           {Array.from({ length: daysIn }, (_, k) => {
             const key = todayKey(new Date(y, m, k + 1));
-            const done = doneDays.has(key), isToday = key === todayKey();
-            return <span key={key} className="num" style={{ height: 30, borderRadius: 6, display: 'grid', placeItems: 'center', fontSize: 13, fontWeight: done ? 700 : 500,
-              background: done ? 'var(--ink)' : 'var(--soft)', color: done ? '#fff' : 'var(--ink2)', outline: isToday ? '2px solid var(--accent)' : undefined }}>{k + 1}</span>;
+            const done = doneDays.has(key), routineOnly = !done && (routineDoneDays?.has(key) ?? false), isToday = key === todayKey();
+            return (
+              <span key={key} className="num" style={{ height: 30, borderRadius: 6, display: 'grid', placeItems: 'center', position: 'relative', fontSize: 13, fontWeight: done ? 700 : 500,
+                background: done ? 'var(--ink)' : 'var(--soft)', color: done ? '#fff' : 'var(--ink2)', outline: isToday ? '2px solid var(--accent)' : undefined }}>
+                {k + 1}
+                {routineOnly && <span aria-hidden style={{ position: 'absolute', bottom: 3, width: 4, height: 4, borderRadius: 2, background: 'var(--accent)' }} />}
+              </span>
+            );
           })}
         </div>
       </section>

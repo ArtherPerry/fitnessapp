@@ -1,6 +1,16 @@
 import { builtIn } from './exercises';
-import type { Routine } from '../data/routines';
+import { ROUTINES, type Routine } from '../data/routines';
 import type { Day, Item } from './types';
+
+const ROUTINE_DAY_PREFIX = 'routine-';
+
+/** The routine playing in a session/active-workout row whose `dayId` is this synthetic one, or
+ * undefined for a real gym day's id (ROADMAP M2.15 #6 — Today's active/stopped-early banners and
+ * Player's "other workout in progress" conflict need the routine's own name, not a "Day N"). */
+export function routineForDayId(dayId: string): Routine | undefined {
+  if (!dayId.startsWith(ROUTINE_DAY_PREFIX)) return undefined;
+  return ROUTINES.find((r) => r.id === dayId.slice(ROUTINE_DAY_PREFIX.length));
+}
 
 /** A routine played through the same engine as a gym day (ROADMAP M2.15 #5) — never written to the
  * `days`/`items` tables; built fresh in memory every time, with stable deterministic ids so the
@@ -11,7 +21,7 @@ import type { Day, Item } from './types';
 export type RoutineDay = Day & { items: Item[]; kind?: 'hold' };
 
 export function routineToDay(routine: Routine): RoutineDay {
-  const dayId = `routine-${routine.id}`;
+  const dayId = `${ROUTINE_DAY_PREFIX}${routine.id}`;
   const base = { updatedAt: 0, dayId };
   const items: Item[] = routine.kind === 'yoga'
     ? routine.items.map((it, i) => ({

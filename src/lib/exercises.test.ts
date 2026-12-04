@@ -41,10 +41,24 @@ describe('muscle() (ROADMAP M2.12 #2)', () => {
   });
 });
 
-describe('swapCandidates (ROADMAP M2.14 #1)', () => {
+describe('swapCandidates (ROADMAP M2.14 #1, M2.15 #1)', () => {
   const byId = new Map(BUILT_IN.map((e) => [e.id, e]));
+  // A small synthetic catalog, independent of the real (and growing) library, so these tests don't
+  // drift every time an import adds exercises that happen to share a group+kind with the fixture.
+  const fakeEx = (overrides: Partial<Exercise> & { id: string }): Exercise => ({
+    name: { en: overrides.id, my: overrides.id }, equipment: 'none', kind: 'reps', easier: null, harder: null,
+    images: [{ pose: 'main', src: 'ex/x.webp' }], summary: '', steps: [], tips: [], muscles: ['core'], muscles2: [],
+    group: 'core', level: 'beginner', source: 'firstrep', collection: 'home', ...overrides,
+  });
+  const target = fakeEx({ id: 'target', group: 'solo', kind: 'reps', easier: 'e1', harder: 'h1', muscles: ['glutes'] });
+  const e1 = fakeEx({ id: 'e1', group: 'other', muscles: ['back'] });
+  const h1 = fakeEx({ id: 'h1', group: 'other', muscles: ['back'] });
+  const m1 = fakeEx({ id: 'm1', group: 'other', kind: 'time', muscles: ['glutes'] });
+  const m2 = fakeEx({ id: 'm2', group: 'other', kind: 'time', muscles: ['glutes'] });
+  const unrelated = fakeEx({ id: 'unrelated', group: 'other', muscles: ['forearms'] });
+  const catalog = [target, e1, h1, m1, m2, unrelated];
 
-  it('prefers same group+kind when there are enough of them (lunges)', () => {
+  it('prefers same group+kind when there are enough of them (real catalog: lunges)', () => {
     const ex = byId.get('lunges')!;
     const result = swapCandidates(ex, BUILT_IN);
     expect(result).toHaveLength(5);
@@ -52,43 +66,36 @@ describe('swapCandidates (ROADMAP M2.14 #1)', () => {
     for (const e of result) expect(e.kind).toBe(ex.kind);
   });
 
-  it('falls back to easier/harder when nothing shares group+kind (dumbbell-swing)', () => {
-    const ex = byId.get('dumbbell-swing')!;
-    expect(BUILT_IN.some((e) => e.id !== ex.id && e.group === ex.group && e.kind === ex.kind)).toBe(false);
-    const result = swapCandidates(ex, BUILT_IN);
-    expect(result.length).toBeGreaterThan(0);
-    expect(result[0].id).toBe(ex.easier);
-    expect(result[1].id).toBe(ex.harder);
-  });
-
-  it('falls back to easier/harder when nothing shares group+kind (burpees)', () => {
-    const ex = byId.get('burpees')!;
-    expect(BUILT_IN.some((e) => e.id !== ex.id && e.group === ex.group && e.kind === ex.kind)).toBe(false);
-    const result = swapCandidates(ex, BUILT_IN);
-    expect(result.length).toBeGreaterThan(0);
-    expect(result[0].id).toBe(ex.easier);
-  });
-
-  it('tops up with same-primary-muscle matches (any kind) once group+kind and easier/harder are exhausted', () => {
-    const ex = byId.get('burpees')!; // 1 easier, 0 harder -> needs muscle-match filler
-    const result = swapCandidates(ex, BUILT_IN);
-    const primary = ex.muscles[0];
-    expect(result.length).toBeGreaterThan(1);
-    for (const e of result.slice(1)) expect(e.muscles[0]).toBe(primary);
+  it('falls back to easier/harder, then same-primary-muscle, when nothing shares group+kind', () => {
+    const result = swapCandidates(target, catalog);
+    expect(result.map((e) => e.id)).toEqual(['e1', 'h1', 'm1', 'm2']);
   });
 
   it('never includes the exercise itself or duplicates across tiers', () => {
-    const ex = byId.get('dumbbell-swing')!;
-    const result = swapCandidates(ex, BUILT_IN);
-    expect(result.some((e) => e.id === ex.id)).toBe(false);
-    expect(new Set(result.map((e) => e.id)).size).toBe(result.length);
+    // e1 also happens to share target's muscle, so it would otherwise appear again in tier 3.
+    const e1AlsoGlutes = fakeEx({ id: 'e1', group: 'other', muscles: ['glutes'] });
+    const result = swapCandidates(target, [target, e1AlsoGlutes, m1]);
+    expect(result.map((e) => e.id)).toEqual(['e1', 'm1']);
+  });
+
+  it('caps at 5, filling from the earliest tier that has enough', () => {
+    const many = Array.from({ length: 8 }, (_, i) => fakeEx({ id: `m${i}`, group: 'other', kind: 'time', muscles: ['glutes'] }));
+    const result = swapCandidates(target, [target, ...many]);
+    expect(result).toHaveLength(5);
+  });
+
+  it('every real exercise with a related entry in the catalog gets a non-empty list', () => {
+    for (const ex of BUILT_IN) {
+      const hasEasierHarder = ex.easier != null || ex.harder != null;
+      const hasSameGroupKind = BUILT_IN.some((e) => e.id !== ex.id && e.group === ex.group && e.kind === ex.kind);
+      const hasSameMuscle = ex.muscles[0] != null && BUILT_IN.some((e) => e.id !== ex.id && e.muscles[0] === ex.muscles[0]);
+      if (!hasEasierHarder && !hasSameGroupKind && !hasSameMuscle) continue; // a truly isolated exercise — [] is correct
+      expect(swapCandidates(ex, BUILT_IN).length, ex.id).toBeGreaterThan(0);
+    }
   });
 
   it('returns an empty list only when no tier has anything to offer', () => {
-    const isolated: Exercise = {
-      ...byId.get('dumbbell-swing')!, id: 'isolated-test-ex', group: 'nonexistent-group', kind: 'reps',
-      muscles: ['nonexistent_muscle'], muscles2: [], easier: null, harder: null,
-    };
+    const isolated = fakeEx({ id: 'isolated-test-ex', group: 'nonexistent-group', muscles: ['nonexistent_muscle'] });
     expect(swapCandidates(isolated, [...BUILT_IN, isolated])).toEqual([]);
   });
 });

@@ -86,6 +86,181 @@ E = [
     ('step-jack', 'Step jack (low impact)', 'ခြေလှမ်းပြီး လက်ဖြန့်', None, 'none', 'time', 'march', 'jumping-jack'),
     ('elliptical', 'Elliptical', 'အယ်လစ်တီကယ် စက်', 'elliptical-trainer', 'machine', 'time', None, None),
     ('rowing-machine', 'Rowing machine', 'လှေလှော်စက်', 'rowing-machine', 'machine', 'time', None, None),
+
+    # Home & yoga routines (ROADMAP M2.15 #1) — RepDB exercises with equipment null,
+    # difficulty beginner/intermediate, excluding bench-/banded- ids. appId == RepDB id.
+    ('90-90-hold', '90/90 Hold', '၉၀/၉၀ ဒူးဆန့် ကိုင်ထား', '90-90-hold', 'none', 'time', None, None),
+    ('90-90-switch', '90/90 Switch', '၉၀/၉၀ ဘက်ပြောင်း', '90-90-switch', 'none', 'time', None, None),
+    ('back-extension', 'Back Extension', 'ကျောကုန်း ဆန့်ထ', 'back-extension', 'none', 'reps', None, None),
+    ('bear-crawl', 'Bear Crawl', 'ဝက်ဝံပုံ တွားခြင်း', 'bear-crawl', 'none', 'reps', None, None),
+    ('bear-plank-hold', 'Bear Plank Hold', 'ဝက်ဝံပုံ ပလန့်ကိုင်ထား', 'bear-plank-hold', 'none', 'time', None, None),
+    ('bicycle-crunch', 'Bicycle Crunch', 'စက်ဘီးနင်းပုံ ဗိုက်ကွေး', 'bicycle-crunch', 'none', 'reps', None, None),
+    ('bird-dog-hold', 'Bird Dog Hold', 'ဘတ်ဒေါ့ ကိုင်ထား', 'bird-dog-hold', 'none', 'time', None, None),
+    ('boat-pose', 'Boat Pose', 'လှေပုံ ဟန်', 'boat-pose', 'none', 'time', None, None),
+    ('bodyweight-good-morning', 'Bodyweight Good Morning', 'ကိုယ်အလေး ခါးငုံ့မ', 'bodyweight-good-morning', 'none', 'reps', None, None),
+    ('bodyweight-lateral-raise', 'Bodyweight Lateral Raise', 'ကိုယ်အလေး ဘေးသို့ လက်မြှောက်', 'bodyweight-lateral-raise', 'none', 'reps', None, None),
+    ('bodyweight-overhead-press', 'Bodyweight Overhead Press', 'ကိုယ်အလေး ခေါင်းပေါ်တွန်း', 'bodyweight-overhead-press', 'none', 'reps', None, None),
+    ('bow-pose', 'Bow Pose', 'လေးကန်ပုံ ဟန်', 'bow-pose', 'none', 'time', None, None),
+    ('butterfly-stretch', 'Butterfly Stretch', 'လိပ်ပြာထိုင် ဆန့်', 'butterfly-stretch', 'none', 'time', None, None),
+    ('calf-raise-hold', 'Calf Raise Hold', 'ခြေဖနောင့်မ ကိုင်ထား', 'calf-raise-hold', 'none', 'time', None, None),
+    ('camel-pose', 'Camel Pose', 'ကုလားအုတ်ပုံ ဟန်', 'camel-pose', 'none', 'time', None, None),
+    ('captains-chair-knee-raise', "Captain's Chair Knee Raise", 'ကုလားထိုင်ကိုင် ဒူးမြှောက်', 'captains-chair-knee-raise', 'none', 'reps', None, None),
+    ('captains-chair-leg-raise', "Captain's Chair Leg Raise", 'ကုလားထိုင်ကိုင် ခြေမြှောက်', 'captains-chair-leg-raise', 'none', 'reps', None, None),
+    ('cat-stretch', 'Cat Stretch', 'ကြောင်ပုံ ဆန့်', 'cat-stretch', 'none', 'time', None, None),
+    ('chair-pose', 'Chair Pose', 'ကုလားထိုင်ပုံ ဟန်', 'chair-pose', 'none', 'time', None, None),
+    ('childs-pose', "Child's Pose", 'ကလေးငယ်ပုံ ဟန်', 'childs-pose', 'none', 'time', None, None),
+    ('chin-tuck-hold', 'Chin Tuck Hold', 'မေးစေ့ပိတ် ကိုင်ထား', 'chin-tuck-hold', 'none', 'time', None, None),
+    ('clamshells', 'Clamshells', 'ခရုခွံပုံ ဒူးဖွင့်', 'clamshells', 'none', 'reps', None, None),
+    ('clamshells-hold', 'Clamshell Hold', 'ခရုခွံပုံ ဒူးဖွင့် ကိုင်ထား', 'clamshells-hold', 'none', 'time', None, None),
+    ('close-grip-push-ups', 'Close Grip Push Ups', 'လက်ကပ် တွန်းထ', 'close-grip-push-ups', 'none', 'reps', None, None),
+    ('cobra-stretch', 'Cobra Stretch', 'မြွေဖျံပုံ ဆန့်', 'cobra-stretch', 'none', 'time', None, None),
+    ('cocoons', 'Cocoons', 'ပိတောက်သီးပုံ ခြေဒူးစု', 'cocoons', 'none', 'reps', None, None),
+    ('cossack-squat', 'Cossack Squat', 'ဘေးဘက်နက်နက် ထိုင်ထ', 'cossack-squat', 'none', 'reps', None, None),
+    ('cow-face-pose', 'Cow Face Pose', 'နွားမျက်နှာပုံ ဟန်', 'cow-face-pose', 'none', 'time', None, None),
+    ('crab-dips', 'Crab Dips', 'ဂဏန်းပုံ လက်ကွေး', 'crab-dips', 'none', 'reps', None, None),
+    ('crescent-lunge', 'Crescent Lunge', 'လရာပုံ ခြေလှမ်းထိုင်', 'crescent-lunge', 'none', 'time', None, None),
+    ('cross-body-crunch', 'Cross-Body Crunch', 'ဖြတ်ကာ ဗိုက်ကွေး', 'cross-body-crunch', 'none', 'reps', None, None),
+    ('cross-body-shoulder-stretch', 'Cross-Body Shoulder Stretch', 'ဖြတ်ကာ ပခုံးဆန့်', 'cross-body-shoulder-stretch', 'none', 'time', None, None),
+    ('dead-bug-hold', 'Dead Bug Hold', 'ဒက်ဘတ် ကိုင်ထား', 'dead-bug-hold', 'none', 'time', None, None),
+    ('decline-crunch', 'Decline Crunch', 'အောက်စောင်း ဗိုက်ကွေး', 'decline-crunch', 'none', 'reps', None, None),
+    ('decline-push-up', 'Decline Push-Up', 'ခြေမြှင့် တွန်းထ', 'decline-push-up', 'none', 'reps', None, None),
+    ('deep-squat-hold', 'Deep Squat Hold', 'နက်နက် ထိုင်ထ ကိုင်ထား', 'deep-squat-hold', 'none', 'time', None, None),
+    ('diamond-push-ups', 'Diamond Push Ups', 'စိန်ပုံ တွန်းထ', 'diamond-push-ups', 'none', 'reps', None, None),
+    ('dolphin-pose', 'Dolphin Pose', 'ဒေါ်ဖင်းငါးပုံ ဟန်', 'dolphin-pose', 'none', 'time', None, None),
+    ('donkey-calf-raise', 'Donkey Calf Raise', 'ကိုယ်ကိုင်း ခြေဖနောင့်မ', 'donkey-calf-raise', 'none', 'reps', None, None),
+    ('doorway-chest-stretch', 'Doorway Chest Stretch', 'တံခါးဝ ရင်ဘတ်ဆန့်', 'doorway-chest-stretch', 'none', 'time', None, None),
+    ('downward-dog', 'Downward-Facing Dog', 'ခွေးဝပ်ပုံ ဟန်', 'downward-dog', 'none', 'time', None, None),
+    ('downward-dog-knee-tuck', 'Downward Dog Knee Tuck', 'ခွေးဝပ်ပုံ ဒူးစု', 'downward-dog-knee-tuck', 'none', 'reps', None, None),
+    ('downward-dog-pedal', 'Downward Dog Pedal', 'ခွေးဝပ်ပုံ ခြေဖနောင့်လှည့်', 'downward-dog-pedal', 'none', 'time', None, None),
+    ('downward-dog-to-knee-drive', 'Downward Dog to Knee Drive', 'ခွေးဝပ်မှ ဒူးတွန်း', 'downward-dog-to-knee-drive', 'none', 'reps', None, None),
+    ('downward-dog-to-low-lunge', 'Downward Dog to Low Lunge', 'ခွေးဝပ်မှ အနိမ့်ခြေလှမ်းထိုင်', 'downward-dog-to-low-lunge', 'none', 'time', None, None),
+    ('downward-dog-to-plank', 'Downward Dog to Plank', 'ခွေးဝပ်မှ ပလန့်', 'downward-dog-to-plank', 'none', 'reps', None, None),
+    ('downward-dog-to-upward-dog', 'Downward Dog to Upward Dog', 'ခွေးဝပ်မှ ခွေးမော့', 'downward-dog-to-upward-dog', 'none', 'reps', None, None),
+    ('eagle-pose', 'Eagle Pose', 'လင်းယုန်ပုံ ဟန်', 'eagle-pose', 'none', 'time', None, None),
+    ('easy-pose', 'Easy Pose', 'လွယ်ကူသော ထိုင်ဟန်', 'easy-pose', 'none', 'time', None, None),
+    ('extended-side-angle', 'Extended Side Angle Pose', 'ဘေးထောင့် ဆန့်ထုတ် ဟန်', 'extended-side-angle', 'none', 'time', None, None),
+    ('fire-hydrant', 'Fire Hydrant', 'ခွေးခြေမြှောက်ပုံ', 'fire-hydrant', 'none', 'reps', None, None),
+    ('fish-pose', 'Fish Pose', 'ငါးပုံ ဟန်', 'fish-pose', 'none', 'time', None, None),
+    ('flutter-kicks', 'Flutter Kicks', 'ခြေဖြန့်ခတ်', 'flutter-kicks', 'none', 'reps', None, None),
+    ('frog-stretch', 'Frog Stretch', 'ဖားပုံ ဆန့်', 'frog-stretch', 'none', 'time', None, None),
+    ('garland-pose', 'Garland Pose', 'ပန်းစည်းပုံ ဟန်', 'garland-pose', 'none', 'time', None, None),
+    ('glute-bridge-hold', 'Glute Bridge Hold', 'တင်ပါး တံတားထိုး ကိုင်ထား', 'glute-bridge-hold', 'none', 'time', None, None),
+    ('glute-kickback', 'Glute Kickback', 'တင်ပါး နောက်ကန်', 'glute-kickback', 'none', 'reps', None, None),
+    ('glute-kickback-hold', 'Glute Kickback Hold', 'တင်ပါး နောက်ကန် ကိုင်ထား', 'glute-kickback-hold', 'none', 'time', None, None),
+    ('half-kneeling-hip-flexor-rock', 'Half-Kneeling Hip Flexor Rock', 'ဒူးတစ်ဖက်ထောက် ခွေအနားတွန်း', 'half-kneeling-hip-flexor-rock', 'none', 'time', None, None),
+    ('happy-baby', 'Happy Baby Pose', 'ပျော်ရွှင်သော ကလေးပုံ ဟန်', 'happy-baby', 'none', 'time', None, None),
+    ('head-to-knee-pose', 'Head-to-Knee Pose', 'ခေါင်းနှင့်ဒူးထိ ဟန်', 'head-to-knee-pose', 'none', 'time', None, None),
+    ('heel-flicks', 'Heel Flicks', 'ခြေဖနောင့် နောက်ကန်ခတ်', 'heel-flicks', 'none', 'reps', None, None),
+    ('heel-to-toe-walk', 'Heel-to-Toe Walk', 'ခြေဖနောင့်-ဖဝါး လမ်းလျှောက်', 'heel-to-toe-walk', 'none', 'reps', None, None),
+    ('heel-touches', 'Heel Touches', 'ခြေဖနောင့်ထိ ဗိုက်ကွေး', 'heel-touches', 'none', 'reps', None, None),
+    ('hero-pose', 'Hero Pose', 'သူရဲကောင်းပုံ ဟန်', 'hero-pose', 'none', 'time', None, None),
+    ('hollow-body-hold', 'Hollow Body Hold', 'ကိုယ်ခွေပုံ ကိုင်ထား', 'hollow-body-hold', 'none', 'time', None, None),
+    ('hyperextension-hold-bench', 'Hyperextension Bench Hold', 'ခုံပေါ် ကျောကုန်းဆန့် ကိုင်ထား', 'hyperextension-hold-bench', 'none', 'time', None, None),
+    ('inchworm', 'Inchworm', 'တီကောင်ပုံ တွားခြင်း', 'inchworm', 'none', 'reps', None, None),
+    ('isometric-neck-side', 'Isometric Neck Lateral Flexion', 'လည်ပင်း ဘေးဖိ ကိုင်ထား', 'isometric-neck-side', 'none', 'time', None, None),
+    ('isometric-split-squat', 'Isometric Split Squat', 'ခြေခွဲ ထိုင်ထ ကိုင်ထား', 'isometric-split-squat', 'none', 'time', None, None),
+    ('jackknife-sit-up', 'Jackknife Sit-Up', 'ဓားသွားပုံ ဗိုက်ထိုင်ထ', 'jackknife-sit-up', 'none', 'reps', None, None),
+    ('jump-squat', 'Jump Squat', 'ခုန်ထိုင်ထ', 'jump-squat', 'none', 'reps', None, None),
+    ('knee-to-chest-stretch', 'Knee-to-Chest Stretch', 'ဒူးကိုရင်ဘက်ဆွဲ ဆန့်', 'knee-to-chest-stretch', 'none', 'time', None, None),
+    ('kneeling-hip-flexor-stretch', 'Kneeling Hip Flexor Stretch', 'ဒူးထောက် ခွေအနားဆန့်', 'kneeling-hip-flexor-stretch', 'none', 'time', None, None),
+    ('kneeling-wrist-stretch', 'Kneeling Wrist Stretch', 'ဒူးထောက် လက်ကောက်ဝတ်ဆန့်', 'kneeling-wrist-stretch', 'none', 'time', None, None),
+    ('lateral-leg-swing', 'Lateral Leg Swing', 'ဘေးသို့ ခြေလွှဲ', 'lateral-leg-swing', 'none', 'time', None, None),
+    ('lean-back-90-90-hold', 'Lean-Back 90/90 Hold', '၉၀/၉၀ နောက်စောင်း ကိုင်ထား', 'lean-back-90-90-hold', 'none', 'time', None, None),
+    ('legs-up-the-wall', 'Legs-Up-the-Wall Pose', 'နံရံမှီ ခြေမြှောက်ဟန်', 'legs-up-the-wall', 'none', 'time', None, None),
+    ('lizard-stretch', 'Lizard Stretch', 'လင်းနို့ပုံ ဆန့်', 'lizard-stretch', 'none', 'time', None, None),
+    ('locust-pose', 'Locust Pose', 'ကျိုင်းကောင်ပုံ ဟန်', 'locust-pose', 'none', 'time', None, None),
+    ('low-lunge', 'Low Lunge', 'အနိမ့် ခြေလှမ်းထိုင်', 'low-lunge', 'none', 'time', None, None),
+    ('low-lunge-to-half-split', 'Low Lunge to Half Split', 'အနိမ့်ခြေလှမ်းထိုင်မှ တစ်ဝက်ကွဲဆန့်', 'low-lunge-to-half-split', 'none', 'time', None, None),
+    ('lunge', 'Lunge', 'ခြေလှမ်းထိုင်', 'lunge', 'none', 'reps', None, None),
+    ('lying-leg-raise', 'Lying Leg Raise', 'လဲလျောင်း ခြေမြှောက်', 'lying-leg-raise', 'none', 'reps', None, None),
+    ('lying-quad-stretch', 'Lying Quad Stretch', 'လဲလျောင်း ပေါင်ရှေ့ဆန့်', 'lying-quad-stretch', 'none', 'time', None, None),
+    ('mountain-pose', 'Mountain Pose', 'တောင်ပုံ ဟန်', 'mountain-pose', 'none', 'time', None, None),
+    ('neck-side-stretch', 'Neck Side Stretch', 'လည်ပင်း ဘေးသို့ဆန့်', 'neck-side-stretch', 'none', 'time', None, None),
+    ('overhead-triceps-stretch', 'Overhead Triceps Stretch', 'ခေါင်းပေါ် လက်မောင်းနောက်ဆန့်', 'overhead-triceps-stretch', 'none', 'time', None, None),
+    ('pigeon-stretch', 'Pigeon Stretch', 'ချိုးငှက်ပုံ ဆန့်', 'pigeon-stretch', 'none', 'time', None, None),
+    ('pike-push-ups', 'Pike Push Ups', 'ပိုက်ပုံ တွန်းထ', 'pike-push-ups', 'none', 'reps', None, None),
+    ('pilates-kneeling-side-kick', 'Pilates Kneeling Side Kick', 'ပိုလေးတီး ဒူးထောက် ဘေးကန်', 'pilates-kneeling-side-kick', 'none', 'reps', None, None),
+    ('pilates-leg-pull-back', 'Pilates Leg Pull Back', 'ပိုလေးတီး ခြေနောက်ဆွဲ', 'pilates-leg-pull-back', 'none', 'reps', None, None),
+    ('pilates-leg-pull-front', 'Pilates Leg Pull Front', 'ပိုလေးတီး ခြေရှေ့ဆွဲ', 'pilates-leg-pull-front', 'none', 'reps', None, None),
+    ('pilates-roll-down', 'Pilates Roll Down', 'ပိုလေးတီး ကိုယ်ခွေချ', 'pilates-roll-down', 'none', 'time', None, None),
+    ('pilates-saw', 'Pilates Saw', 'ပိုလေးတီး လွှပုံ', 'pilates-saw', 'none', 'time', None, None),
+    ('pilates-side-bend', 'Pilates Side Bend', 'ပိုလေးတီး ဘေးကွေး', 'pilates-side-bend', 'none', 'reps', None, None),
+    ('pilates-spine-stretch-forward', 'Pilates Spine Stretch Forward', 'ပိုလေးတီး ကျောရိုးရှေ့ဆန့်', 'pilates-spine-stretch-forward', 'none', 'time', None, None),
+    ('pilates-spine-twist', 'Pilates Spine Twist', 'ပိုလေးတီး ကျောရိုးလှည့်', 'pilates-spine-twist', 'none', 'time', None, None),
+    ('planche-lean-floor', 'Planche Lean', 'ပလန်ရှ် စောင်းထိုး', 'planche-lean-floor', 'none', 'time', None, None),
+    ('plank-knee-tuck', 'Plank Knee Tuck', 'ပလန့် ဒူးစု', 'plank-knee-tuck', 'none', 'reps', None, None),
+    ('plow-pose', 'Plow Pose', 'ထယ်ပုံ ဟန်', 'plow-pose', 'none', 'time', None, None),
+    ('plyo-lunge', 'Plyo Lunge', 'ခုန် ခြေလှမ်းထိုင်', 'plyo-lunge', 'none', 'reps', None, None),
+    ('plyo-push-up', 'Plyo Push-Up', 'ခုန် တွန်းထ', 'plyo-push-up', 'none', 'reps', None, None),
+    ('puppy-pose', 'Puppy Pose', 'ခွေးကလေးပုံ ဟန်', 'puppy-pose', 'none', 'time', None, None),
+    ('push-up', 'Push-Up', 'တွန်းထ', 'push-up', 'none', 'reps', None, None),
+    ('pyramid-pose', 'Pyramid Pose', 'ပိရမစ်ပုံ ဟန်', 'pyramid-pose', 'none', 'time', None, None),
+    ('reclined-butterfly', 'Reclined Butterfly', 'လဲလျောင်း လိပ်ပြာဟန်', 'reclined-butterfly', 'none', 'time', None, None),
+    ('reverse-crunches', 'Reverse Crunches', 'ပြောင်းပြန် ဗိုက်ကွေး', 'reverse-crunches', 'none', 'reps', None, None),
+    ('reverse-nordic-curl', 'Reverse Nordic Curl', 'ပြောင်းပြန် ပေါင်ရှေ့ကွေး', 'reverse-nordic-curl', 'none', 'reps', None, None),
+    ('reverse-plank', 'Reverse Plank', 'ပြောင်းပြန် ပလန့်', 'reverse-plank', 'none', 'time', None, None),
+    ('reverse-plank-dips', 'Reverse Plank Dips', 'ပြောင်းပြန်ပလန့် လက်ကွေး', 'reverse-plank-dips', 'none', 'reps', None, None),
+    ('reverse-tabletop-hip-pulses', 'Reverse Tabletop Hip Pulses', 'ပြောင်းပြန် စားပွဲပုံ ခွေတွန်း', 'reverse-tabletop-hip-pulses', 'none', 'reps', None, None),
+    ('reverse-tabletop-hold', 'Reverse Tabletop Hold', 'ပြောင်းပြန် စားပွဲပုံ ကိုင်ထား', 'reverse-tabletop-hold', 'none', 'time', None, None),
+    ('revolved-chair-pose', 'Revolved Chair Pose', 'ကုလားထိုင်ပုံ လှည့်ဟန်', 'revolved-chair-pose', 'none', 'time', None, None),
+    ('revolved-crescent-lunge', 'Revolved Crescent Lunge', 'လရာခြေလှမ်းထိုင် လှည့်ဟန်', 'revolved-crescent-lunge', 'none', 'time', None, None),
+    ('running', 'Running', 'ပြေးခြင်း', 'running', 'none', 'reps', None, None),
+    ('savasana', 'Corpse Pose', 'အနားယူဟန်', 'savasana', 'none', 'time', None, None),
+    ('scissor-kicks', 'Scissor Kicks', 'ကတ်ကြေးကန်ပုံ ခြေကန်', 'scissor-kicks', 'none', 'reps', None, None),
+    ('seated-forward-fold', 'Seated Forward Fold', 'ထိုင်ပြီး ရှေ့ငုံ့ဆန့်', 'seated-forward-fold', 'none', 'time', None, None),
+    ('seated-spinal-twist', 'Seated Spinal Twist', 'ထိုင်ပြီး ကျောရိုးလှည့်ဆန့်', 'seated-spinal-twist', 'none', 'time', None, None),
+    ('seated-straddle-stretch', 'Seated Straddle Stretch', 'ထိုင်ပြီး ခြေဖြန့်ဆန့်', 'seated-straddle-stretch', 'none', 'time', None, None),
+    ('side-lying-hip-abduction', 'Side-Lying Hip Abduction', 'ဘေးဘက်လဲ ခြေမြှောက်ဖြန့်', 'side-lying-hip-abduction', 'none', 'reps', None, None),
+    ('side-lying-hip-abduction-hold', 'Side-Lying Hip Abduction Hold', 'ဘေးဘက်လဲ ခြေမြှောက်ဖြန့် ကိုင်ထား', 'side-lying-hip-abduction-hold', 'none', 'time', None, None),
+    ('side-lying-hip-adduction', 'Side Lying Hip Adduction', 'ဘေးဘက်လဲ ခြေစုသွင်း', 'side-lying-hip-adduction', 'none', 'reps', None, None),
+    ('side-lying-hip-adduction-hold', 'Side-Lying Hip Adduction Hold', 'ဘေးဘက်လဲ ခြေစုသွင်း ကိုင်ထား', 'side-lying-hip-adduction-hold', 'none', 'time', None, None),
+    ('side-plank', 'Side Plank', 'ဘေးဘက် ပလန့်', 'side-plank', 'none', 'time', None, None),
+    ('side-plank-leg-lift', 'Side Plank with Leg Lift', 'ဘေးဘက်ပလန့် ခြေမြှောက်', 'side-plank-leg-lift', 'none', 'reps', None, None),
+    ('side-plank-leg-lift-hold', 'Side Plank Leg Lift Hold', 'ဘေးဘက်ပလန့် ခြေမြှောက် ကိုင်ထား', 'side-plank-leg-lift-hold', 'none', 'time', None, None),
+    ('single-leg-calf-raise', 'Single Leg Calf Raise', 'ခြေတစ်ဖက် ဖနောင့်မ', 'single-leg-calf-raise', 'none', 'reps', None, None),
+    ('single-leg-glute-bridge', 'Single Leg Glute Bridge', 'ခြေတစ်ဖက် တင်ပါး တံတားထိုး', 'single-leg-glute-bridge', 'none', 'reps', None, None),
+    ('single-leg-glute-bridge-hold', 'Single-Leg Glute Bridge Hold', 'ခြေတစ်ဖက် တင်ပါးတံတားထိုး ကိုင်ထား', 'single-leg-glute-bridge-hold', 'none', 'time', None, None),
+    ('single-leg-rdl-hold', 'Single Leg RDL Hold', 'ခြေတစ်ဖက် RDL ကိုင်ထား', 'single-leg-rdl-hold', 'none', 'time', None, None),
+    ('six-inch-hold', 'Six Inch Hold', 'ခြေမြှောက် ၆ လက်မ ကိုင်ထား', 'six-inch-hold', 'none', 'time', None, None),
+    ('sphinx-pose', 'Sphinx Pose', 'စဖင့်စ်ပုံ ဟန်', 'sphinx-pose', 'none', 'time', None, None),
+    ('spiderman-push-up', 'Spiderman Push-Up', 'ပင့်ကူလူပုံ တွန်းထ', 'spiderman-push-up', 'none', 'reps', None, None),
+    ('split-squat', 'Split Squat', 'ခြေခွဲ ထိုင်ထ', 'split-squat', 'none', 'reps', None, None),
+    ('squat-hold', 'Squat Hold', 'ထိုင်ထ ကိုင်ထား', 'squat-hold', 'none', 'time', None, None),
+    ('squat-pulse', 'Squat Pulse', 'ထိုင်ထ တုန်ခါ', 'squat-pulse', 'none', 'reps', None, None),
+    ('standing-adductor-stretch', 'Standing Adductor Stretch', 'ရပ်လျက် ပေါင်အတွင်းဆန့်', 'standing-adductor-stretch', 'none', 'time', None, None),
+    ('standing-calf-stretch', 'Standing Calf Stretch', 'ရပ်လျက် ခြေသလုံးဆန့်', 'standing-calf-stretch', 'none', 'time', None, None),
+    ('standing-forward-fold', 'Standing Forward Fold', 'ရပ်လျက် ရှေ့ငုံ့ဆန့်', 'standing-forward-fold', 'none', 'time', None, None),
+    ('standing-forward-fold-to-half-lift', 'Standing Forward Fold to Half Lift', 'ရပ်ငုံ့မှ တစ်ဝက်မြှောက်', 'standing-forward-fold-to-half-lift', 'none', 'time', None, None),
+    ('standing-hip-abduction', 'Standing Hip Abduction', 'ရပ်လျက် ခြေဘေးမြှောက်', 'standing-hip-abduction', 'none', 'reps', None, None),
+    ('standing-quad-stretch', 'Standing Quad Stretch', 'ရပ်လျက် ပေါင်ရှေ့ဆန့်', 'standing-quad-stretch', 'none', 'time', None, None),
+    ('standing-side-bend', 'Standing Side Bend', 'ရပ်လျက် ဘေးကွေး', 'standing-side-bend', 'none', 'time', None, None),
+    ('standing-side-bend-flow', 'Standing Side Bend Flow', 'ရပ်လျက် ဘေးကွေး အဆက်', 'standing-side-bend-flow', 'none', 'time', None, None),
+    ('step-up-to-balance', 'Step-Up to Balance', 'ခုံတက် ဟန်ချက်ထိန်း', 'step-up-to-balance', 'none', 'reps', None, None),
+    ('superman', 'Superman', 'ဆူပါမန် (ကျောကုန်းမြှောက်)', 'superman', 'none', 'reps', None, None),
+    ('supine-spinal-twist', 'Supine Spinal Twist', 'လဲလျောင်း ကျောရိုးလှည့်ဆန့်', 'supine-spinal-twist', 'none', 'time', None, None),
+    ('supine-windshield-wipers', 'Supine Windshield Wipers', 'လဲလျောင်း ဒူးဘေးလှည့်', 'supine-windshield-wipers', 'none', 'reps', None, None),
+    ('supported-shoulderstand', 'Supported Shoulderstand', 'ပခုံးထောက် ပြောင်းပြန်ရပ်ဟန်', 'supported-shoulderstand', 'none', 'time', None, None),
+    ('supported-single-leg-stand', 'Supported Single-Leg Stand', 'အထောက်ပါ ခြေတစ်ဖက်ရပ်', 'supported-single-leg-stand', 'none', 'time', None, None),
+    ('tandem-stance', 'Tandem Stance', 'ခြေရှေ့နောက်ချ ရပ်ဟန်', 'tandem-stance', 'none', 'time', None, None),
+    ('thoracic-bridge', 'Thoracic Bridge', 'ကျောရင်ပိုင်း တံတားထိုး', 'thoracic-bridge', 'none', 'time', None, None),
+    ('thread-the-needle', 'Thread the Needle', 'အပ်ချိတ်ပုံ ဆန့်', 'thread-the-needle', 'none', 'time', None, None),
+    ('thread-the-needle-flow', 'Thread the Needle Flow', 'အပ်ချိတ်ပုံ ဆန့် အဆက်', 'thread-the-needle-flow', 'none', 'time', None, None),
+    ('three-legged-dog', 'Three-Legged Downward Dog', 'ခြေသုံးချောင်း ခွေးဝပ်ပုံ', 'three-legged-dog', 'none', 'time', None, None),
+    ('torso-twists', 'Torso Twists', 'ကိုယ်ထည် လှည့်', 'torso-twists', 'none', 'time', None, None),
+    ('tree-pose', 'Tree Pose', 'သစ်ပင်ပုံ ဟန်', 'tree-pose', 'none', 'time', None, None),
+    ('triangle-pose', 'Triangle Pose', 'တြိဂံပုံ ဟန်', 'triangle-pose', 'none', 'time', None, None),
+    ('triceps-dip-hold-bench', 'Triceps Dip Hold on Bench', 'ခုံပေါ် လက်မောင်းနောက်ကွေး ကိုင်ထား', 'triceps-dip-hold-bench', 'none', 'time', None, None),
+    ('upward-dog', 'Upward-Facing Dog', 'ခွေးမော့ပုံ ဟန်', 'upward-dog', 'none', 'time', None, None),
+    ('v-sit', 'V-Sit', 'V ပုံ ထိုင်ကိုင်ထား', 'v-sit', 'none', 'time', None, None),
+    ('v-ups', 'V Ups', 'V ပုံ ဗိုက်ကွေး', 'v-ups', 'none', 'reps', None, None),
+    ('walking', 'Walking', 'လမ်းလျှောက်ခြင်း', 'walking', 'none', 'reps', None, None),
+    ('walking-lunge', 'Walking Lunge', 'လျှောက်ရင်း ခြေလှမ်းထိုင်', 'walking-lunge', 'none', 'reps', None, None),
+    ('warrior-one', 'Warrior I', 'သူရဲကောင်း ၁ ဟန်', 'warrior-one', 'none', 'time', None, None),
+    ('warrior-three', 'Warrior III', 'သူရဲကောင်း ၃ ဟန်', 'warrior-three', 'none', 'time', None, None),
+    ('warrior-two', 'Warrior II', 'သူရဲကောင်း ၂ ဟန်', 'warrior-two', 'none', 'time', None, None),
+    ('wide-grip-push-ups', 'Wide Grip Push Ups', 'လက်ကျယ် တွန်းထ', 'wide-grip-push-ups', 'none', 'reps', None, None),
+    ('wide-legged-forward-fold', 'Wide-Legged Forward Fold', 'ခြေကျယ်ကျယ် ရှေ့ငုံ့ဆန့်', 'wide-legged-forward-fold', 'none', 'time', None, None),
+    ('worlds-greatest-stretch', "World's Greatest Stretch", 'အကောင်းဆုံး ဆန့်ခန်း', 'worlds-greatest-stretch', 'none', 'time', None, None),
 ]
 
 # Pictures for exercises with no exact dataset entry. Shown with a note so nobody copies the wrong setup.
@@ -150,8 +325,9 @@ def apply_guides_my(item, app_id, review_lines):
 def write_review_doc(review_lines):
     lines = ['# Burmese guide text — lines to review\n',
              'Generated by `scripts/build-exercises.py` from every `"review": true` line in '
-             '`scripts/guides_my.json` (ROADMAP M2.10). Check each against the English original, '
-             'fix the wording in `guides_my.json`, then regenerate.\n']
+             '`scripts/guides_my.json` (ROADMAP M2.10) plus every exercise name in `NAME_REVIEW_IDS` '
+             '(ROADMAP M2.15 #1, the ~197 home/yoga import). Check each against the English original, '
+             'fix the wording in `guides_my.json` or `E` in `build-exercises.py`, then regenerate.\n']
     if not review_lines:
         lines.append('\nNone — every line has been checked off in `guides_my.json`.\n')
     else:
@@ -164,6 +340,55 @@ def write_review_doc(review_lines):
                 lines.append(f'- **{field}:** {text}\n')
     open(REVIEW_DOC, 'w').writelines(lines)
     print(len(review_lines), 'review lines ->', REVIEW_DOC)
+
+# Done one side at a time — the 'hold' engine block splits these into Left/Right (ROADMAP M2.15 #3).
+UNILATERAL_IDS = {
+    '90-90-hold', 'cossack-squat', 'cow-face-pose', 'crescent-lunge', 'cross-body-shoulder-stretch', 'downward-dog-to-knee-drive',
+    'downward-dog-to-low-lunge', 'eagle-pose', 'extended-side-angle', 'fire-hydrant', 'glute-kickback', 'glute-kickback-hold',
+    'half-kneeling-hip-flexor-rock', 'head-to-knee-pose', 'isometric-neck-side', 'isometric-split-squat', 'knee-to-chest-stretch', 'kneeling-hip-flexor-stretch',
+    'lateral-leg-swing', 'lean-back-90-90-hold', 'lizard-stretch', 'low-lunge', 'low-lunge-to-half-split', 'lunge',
+    'lying-quad-stretch', 'neck-side-stretch', 'overhead-triceps-stretch', 'pigeon-stretch', 'pilates-kneeling-side-kick', 'pilates-side-bend',
+    'plyo-lunge', 'pyramid-pose', 'revolved-crescent-lunge', 'seated-spinal-twist', 'side-lying-hip-abduction', 'side-lying-hip-abduction-hold',
+    'side-plank-leg-lift', 'side-plank-leg-lift-hold', 'single-leg-calf-raise', 'single-leg-glute-bridge', 'single-leg-glute-bridge-hold', 'single-leg-rdl-hold',
+    'split-squat', 'standing-adductor-stretch', 'standing-calf-stretch', 'standing-hip-abduction', 'standing-quad-stretch', 'standing-side-bend',
+    'step-up-to-balance', 'supine-spinal-twist', 'supported-single-leg-stand', 'thread-the-needle', 'thread-the-needle-flow', 'three-legged-dog',
+    'tree-pose', 'triangle-pose', 'walking-lunge', 'warrior-one', 'warrior-three', 'warrior-two',
+    'worlds-greatest-stretch',
+}
+
+# Used by a yoga routine's 'hold' block (src/data/routines.ts, ROADMAP M2.15 #4) — RepDB's own
+# 'category' field tags several iconic poses (warrior, tree, triangle...) as 'strength' rather than
+# 'stretching' since it classifies by muscular mechanics, not style, so `collection` needs this
+# explicit list on top of `category == 'stretching'` to put them under Learn's Yoga & stretch filter.
+YOGA_ROUTINE_IDS = {
+    'standing-quad-stretch', 'standing-forward-fold', 'low-lunge', 'pigeon-stretch', 'seated-forward-fold',
+    'supine-spinal-twist', 'childs-pose', 'cat-cow', 'downward-dog', 'warrior-one', 'warrior-two',
+    'triangle-pose', 'tree-pose', 'mountain-pose', 'worlds-greatest-stretch', '90-90-switch',
+    'thread-the-needle', 'garland-pose', 'lizard-stretch', 'cobra-stretch', 'seated-straddle-stretch',
+    'happy-baby', 'legs-up-the-wall', 'reclined-butterfly', 'knee-to-chest-stretch', 'savasana',
+}
+
+# Burmese names the writer wasn't fully sure of (uncommon yoga/pilates terms especially) — written to
+# docs/GUIDES_MY_REVIEW.md alongside guide-text review lines (ROADMAP M2.15 #1, CONTENT.md §5).
+NAME_REVIEW_IDS = {
+    '90-90-hold', '90-90-switch', 'bear-crawl', 'bear-plank-hold', 'boat-pose', 'bodyweight-good-morning',
+    'bow-pose', 'camel-pose', 'captains-chair-knee-raise', 'captains-chair-leg-raise', 'chair-pose', 'childs-pose',
+    'chin-tuck-hold', 'clamshells', 'clamshells-hold', 'cobra-stretch', 'cocoons', 'cossack-squat',
+    'cow-face-pose', 'crab-dips', 'crescent-lunge', 'dolphin-pose', 'donkey-calf-raise', 'downward-dog',
+    'downward-dog-knee-tuck', 'downward-dog-pedal', 'downward-dog-to-knee-drive', 'downward-dog-to-low-lunge', 'downward-dog-to-plank', 'downward-dog-to-upward-dog',
+    'eagle-pose', 'easy-pose', 'extended-side-angle', 'fire-hydrant', 'fish-pose', 'frog-stretch',
+    'garland-pose', 'half-kneeling-hip-flexor-rock', 'happy-baby', 'head-to-knee-pose', 'heel-flicks', 'hero-pose',
+    'hollow-body-hold', 'hyperextension-hold-bench', 'inchworm', 'isometric-neck-side', 'jackknife-sit-up', 'lean-back-90-90-hold',
+    'lizard-stretch', 'locust-pose', 'low-lunge-to-half-split', 'mountain-pose', 'pigeon-stretch', 'pike-push-ups',
+    'pilates-kneeling-side-kick', 'pilates-leg-pull-back', 'pilates-leg-pull-front', 'pilates-roll-down', 'pilates-saw', 'pilates-side-bend',
+    'pilates-spine-stretch-forward', 'pilates-spine-twist', 'planche-lean-floor', 'plow-pose', 'puppy-pose', 'pyramid-pose',
+    'reverse-nordic-curl', 'reverse-plank-dips', 'reverse-tabletop-hip-pulses', 'reverse-tabletop-hold', 'revolved-chair-pose', 'revolved-crescent-lunge',
+    'savasana', 'single-leg-rdl-hold', 'six-inch-hold', 'sphinx-pose', 'spiderman-push-up', 'squat-pulse',
+    'standing-forward-fold-to-half-lift', 'step-up-to-balance', 'supine-windshield-wipers', 'supported-shoulderstand', 'supported-single-leg-stand', 'tandem-stance',
+    'thoracic-bridge', 'thread-the-needle', 'thread-the-needle-flow', 'three-legged-dog', 'tree-pose', 'triangle-pose',
+    'triceps-dip-hold-bench', 'upward-dog', 'warrior-one', 'warrior-three', 'warrior-two', 'wide-legged-forward-fold',
+    'worlds-greatest-stretch',
+}
 
 GUIDES_MY_DATA = {k: v for k, v in json.load(open(GUIDES_MY)).items() if k != '_comment'}
 
@@ -186,13 +411,15 @@ def main():
                     item['images'].append({'pose': key, 'src': f'ex/{dest}'})
             item.update({
                 'summary': r['description_en'], 'steps': r['instructions_en'], 'tips': r.get('tips_en', []),
-                'muscles': r['primary_muscles'], 'muscles2': r.get('secondary_muscles', []),
+                'muscles': r.get('primary_muscles', []), 'muscles2': r.get('secondary_muscles', []),
                 'group': BODY.get(r['body_part'], 'full') if r['category'] != 'cardio' else 'cardio',
-                'level': r.get('difficulty', 'beginner'), 'source': 'repdb'})
+                'level': r.get('difficulty', 'beginner'), 'source': 'repdb',
+                'collection': 'yoga' if (r['category'] == 'stretching' or app_id in YOGA_ROUTINE_IDS) else ('gym' if eq != 'none' else 'home')})
         else:
             s, steps, muscles, group = OWN[app_id]
             item.update({'summary': s, 'steps': steps, 'tips': [], 'muscles': muscles, 'muscles2': [],
-                         'group': group, 'level': 'beginner', 'source': 'firstrep'})
+                         'group': group, 'level': 'beginner', 'source': 'firstrep',
+                         'collection': 'gym' if eq != 'none' else 'home'})
             if app_id in PICTURE:
                 kind_, ref, note = PICTURE[app_id]
                 if kind_ == 'repdb':
@@ -208,6 +435,10 @@ def main():
                 if note:
                     item['imageNote'] = note
         apply_guides_my(item, app_id, review_lines)
+        if app_id in UNILATERAL_IDS:
+            item['unilateral'] = True
+        if app_id in NAME_REVIEW_IDS:
+            review_lines.append((app_id, 'name', item['name']['my']))
         out.append(item)
     ids = {i['id'] for i in out}
     for i in out:

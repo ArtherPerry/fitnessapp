@@ -27,6 +27,12 @@ export type Exercise = {
   level: string;
   source: 'repdb' | 'firstrep' | 'custom' | null;
   custom?: boolean;
+  /** Learn's Gym/Home/Yoga & stretch filter (ROADMAP M2.15 #1) — 'gym' needs equipment, 'home' is
+   * bodyweight reps/cardio, 'yoga' is a stretch/hold/pose. */
+  collection: 'gym' | 'home' | 'yoga';
+  /** True when the move is done one side at a time — the workout engine's 'hold' blocks split
+   * these into Left/Right halves with a "Switch sides" beep at the midpoint (ROADMAP M2.15 #3). */
+  unilateral?: boolean;
 };
 
 /** Every synced row carries these. updatedAt is client ms; deletedAt marks a soft delete. */

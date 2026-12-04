@@ -2,10 +2,15 @@ import { useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useApp } from '../lib/app';
 import { useExercises, useProgram } from '../lib/hooks';
-import { exName, GROUPS, thumbOf } from '../lib/exercises';
+import { COLLECTIONS, exName, GROUPS, thumbOf } from '../lib/exercises';
 import { save, uid } from '../lib/db';
 import type { CustomExercise, Item } from '../lib/types';
+import type { Key } from '../lib/i18n';
 import { Icon, Sheet, Skeleton, toast } from '../components/ui';
+
+const COLLECTION_LABEL: Record<(typeof COLLECTIONS)[number], Key> = {
+  gym: 'collectionGym', home: 'collectionHome', yoga: 'collectionYoga',
+};
 
 export default function Learn() {
   const { t, settings } = useApp();
@@ -17,17 +22,18 @@ export default function Learn() {
   const addTo = params.get('addTo');
   const [q, setQ] = useState('');
   const [g, setG] = useState<string>('all');
+  const [c, setC] = useState<string>('all');
   const [creating, setCreating] = useState(false);
   const list = useMemo(() => {
     if (!exs) return [];
     const s = q.trim().toLowerCase();
     return [...exs.values()]
-      .filter((e) => (g === 'all' || e.group === g) && (!s || e.name.en.toLowerCase().includes(s) || e.name.my.includes(q.trim())))
+      .filter((e) => (g === 'all' || e.group === g) && (c === 'all' || e.collection === c) && (!s || e.name.en.toLowerCase().includes(s) || e.name.my.includes(q.trim())))
       .sort((a, b) => Number(!thumbOf(a)) - Number(!thumbOf(b)) || a.name.en.localeCompare(b.name.en));
-  }, [exs, q, g]);
+  }, [exs, q, g, c]);
   if (!exs) return <Skeleton />;
   const targetDay = addTo ? p?.days.find((d) => d.id === addTo) : undefined;
-  const filtered = q.trim() !== '' || g !== 'all';
+  const filtered = q.trim() !== '' || g !== 'all' || c !== 'all';
 
   const pick = async (id: string) => {
     if (!targetDay) return nav(`/guide/${id}`);
@@ -54,6 +60,11 @@ export default function Learn() {
         <input aria-label={t('search')} placeholder={t('search')} value={q} onChange={(e) => setQ(e.target.value)} />
       </label>
       <div className="underline-tabs" style={{ margin: '12px 20px 0' }} role="tablist">
+        {['all', ...COLLECTIONS].map((k) => (
+          <button key={k} role="tab" aria-selected={c === k} onClick={() => setC(k)}>{k === 'all' ? t('all') : t(COLLECTION_LABEL[k as (typeof COLLECTIONS)[number]])}</button>
+        ))}
+      </div>
+      <div className="underline-tabs" style={{ margin: '8px 20px 0' }} role="tablist">
         {['all', ...GROUPS].map((k) => (
           <button key={k} role="tab" aria-selected={g === k} onClick={() => setG(k)}>{t(k as 'all')}</button>
         ))}
@@ -74,7 +85,7 @@ export default function Learn() {
       {!list.length && (
         <div className="pad" style={{ paddingTop: 16 }}>
           <p className="muted" style={{ margin: '0 0 10px' }}>{filtered ? t('noExercisesMatch') : t('noExercises')}</p>
-          {filtered && <button className="link" onClick={() => { setQ(''); setG('all'); }}>{t('clearFilters')}</button>}
+          {filtered && <button className="link" onClick={() => { setQ(''); setG('all'); setC('all'); }}>{t('clearFilters')}</button>}
         </div>
       )}
       {creating && <NewExercise onClose={() => setCreating(false)} />}
@@ -93,6 +104,7 @@ function NewExercise({ onClose }: { onClose: () => void }) {
     await save('customExercises', {
       id, name: { en: f.en.trim(), my: f.my.trim() }, equipment: f.equipment, kind: f.kind, easier: null, harder: null,
       images: [], summary: '', steps: [], tips: [], muscles: [], muscles2: [], group: f.group, level: 'beginner', source: 'custom',
+      collection: f.equipment === 'none' ? 'home' : 'gym',
     } as unknown as CustomExercise & { id: string });
     onClose();
     nav(`/guide/${id}`);

@@ -44,6 +44,9 @@ export const muscle = (m: string, lang: Lang = 'en') =>
 
 export const GROUPS = ['legs', 'chest', 'back', 'shoulders', 'arms', 'core', 'cardio', 'full'] as const;
 
+/** Learn's second filter row (ROADMAP M2.15 #1) — orthogonal to muscle group. */
+export const COLLECTIONS = ['gym', 'home', 'yoga'] as const;
+
 /** Swap/Busy "Use another exercise" alternatives (ROADMAP M2.14 #1) — never empty as long as
  * *something* in the catalog is related, by widening the search in tiers: same group and kind
  * first (the closest substitute), then the exercise's own easier/harder picks, then anything

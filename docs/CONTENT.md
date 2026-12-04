@@ -2,8 +2,8 @@
 
 ## 1. Exercise library
 - Source of truth: the `E` list (and `OWN` steps) in `scripts/build-exercises.py`.
-- Generated output: `src/data/exercises.json` (73 exercises) and `public/ex/*.webp` (133 pictures). **Never edit these by hand.**
-- Each exercise: `id` (kebab-case, stable forever: logs refer to it), `name {en,my}`, `equipment` (none, dumbbell, barbell, kettlebell, machine, cable, box, mat), `kind` (reps|time), `easier`/`harder` ids, `images` [{pose: start|peak|main, src}], `imageNote?` (caveat for a stand-in picture, e.g. "Picture shows the cable version" — §2), `summary`, `steps[]`, `tips[]`, `summaryMy?`/`stepsMy?`/`tipsMy?`/`breathingMy?` (Burmese guide text for the 45 template exercises — §5), `muscles[]`, `muscles2[]`, `group` (legs, chest, back, shoulders, arms, core, cardio, full), `level`, `source` (repdb|firstrep).
+- Generated output: `src/data/exercises.json` (245 exercises: 73 gym + 172 home/yoga, §6) and `public/ex/*.webp` (~380 pictures). **Never edit these by hand.**
+- Each exercise: `id` (kebab-case, stable forever: logs refer to it), `name {en,my}`, `equipment` (none, dumbbell, barbell, kettlebell, machine, cable, box, mat), `kind` (reps|time), `easier`/`harder` ids, `images` [{pose: start|peak|main, src}], `imageNote?` (caveat for a stand-in picture, e.g. "Picture shows the cable version" — §2), `summary`, `steps[]`, `tips[]`, `summaryMy?`/`stepsMy?`/`tipsMy?`/`breathingMy?` (Burmese guide text for the 45 template exercises — §5), `muscles[]`, `muscles2[]`, `group` (legs, chest, back, shoulders, arms, core, cardio, full), `level`, `source` (repdb|firstrep), `collection` (gym|home|yoga — Learn's filter, ROADMAP M2.15 #1), `unilateral?` (done one side at a time — the workout engine's `'hold'` blocks split these into Left/Right, ROADMAP M2.15 #3).
 
 ### Regenerate
 ```bash

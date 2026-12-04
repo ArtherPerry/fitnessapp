@@ -154,6 +154,23 @@ Execution order below; items are numbered for stable reference, not top-to-botto
   7. ~~Body card: under the BMI line add "BMI can't tell muscle from fat — watch your waist too."~~ — done. New `bmiCaveat` i18n key, shown as a muted line right under `BmiScale`, inside the same `bmiValue != null` guard (never shown without a BMI to caveat).
   - Live-verified in a browser (en + my): BMI card shows the caveat on one line in `en`, wrapping cleanly to two lines in `my`, no overlap with the daily-calories line below it at 390×844.
 
+- [ ] **M2.15 Home & yoga routines**
+  1. Library: extend `scripts/build-exercises.py` to import every RepDB exercise with equipment null, difficulty beginner/intermediate, excluding ids starting `bench-`/`banded-` (~197). Keep existing appIds; new ones use the RepDB id. Add equipment `'none'`, group, kind (`'reps'` or `'time'` — stretching/holds/poses are `'time'`), unilateral flag, and Burmese names (mark unsure ones `"review": true` and list them in `docs/GUIDES_MY_REVIEW.md`). Learn gets filters: Gym / Home / Yoga & stretch.
+  2. Offline: precache only images used by the gym template and the routines; all other `ex/*` images via Workbox runtime `CacheFirst` (cache name `ex-images`, max 600 entries). Keep first-load JS ≤ 150 KB.
+  3. Engine: new block type `'hold'` — items are timed poses; timer auto-advances; unilateral items split into Left/Right with a beep and "Switch sides" at the midpoint; 8 s transition showing the next pose; no log sheet or rating; Pause/Back/Skip still work. Reducer tests for side switching, auto-advance, pause, skip, resume.
+  4. `src/data/routines.ts` (pure data) with these 7 routines; each has id, name en/my, kind `'home'`|`'yoga'`, minutes, blocks:
+     - `home-a` "Home A · Full body": warm-up 5 min (march, jumping-jacks or step-jack); straight 3 sets: bodyweight-squat 12–15, knee-push-ups 8–12 (easier wall-push-ups, harder push-up), glute-bridge 15, bodyweight-reverse-lunge 10/side, superman 10, plank 20–30 s; cool-down: after-gym stretch subset.
+     - `home-b` "Home B · Sweat circuit": circuit 3 rounds, 30 s each: jumping-jacks (easier step-jack), bodyweight-squat, incline-push-ups, mountain-climbers, glute-bridge, dead-bug; 15 s between stations, 60 s between rounds.
+     - `home-c` "Home C · Core & glutes": straight 2–3 sets: bird-dog 8/side, dead-bug 8/side, side-plank 20 s/side, fire-hydrant 12/side, single-leg-glute-bridge 10/side, side-lying-hip-abduction 12/side.
+     - `yoga-after-gym` (hold 30 s): standing-quad-stretch, standing-forward-fold, low-lunge, supine figure-4 or pigeon-stretch, seated-forward-fold, supine-spinal-twist, childs-pose.
+     - `yoga-morning` (hold ~30 s / 5 breaths): cat-cow, childs-pose, downward-dog, low-lunge, warrior-one, warrior-two, triangle-pose, tree-pose, mountain-pose.
+     - `yoga-mobility` (hold 45 s): worlds-greatest-stretch, 90-90-switch, thread-the-needle, garland-pose, lizard-stretch, pigeon-stretch, cobra-stretch, seated-straddle-stretch, happy-baby, legs-up-the-wall.
+     - `yoga-evening` (hold 60 s): childs-pose, cat-cow, reclined-butterfly, supine-spinal-twist, knee-to-chest-stretch, legs-up-the-wall, savasana (3 min).
+     Verify every id exists in `exercises.json` (test).
+  5. UI: Today gets a "Routines" row below the gym day (cards: name · minutes · Home/Yoga tag). Learn gets a Routines tab. Routine Preview reuses Preview; Player reuses the engine.
+  6. Sessions: `session.kind` `'program'` | `'routine'` + `routineId`. Routine sessions never change `nextDayIndex`/`programWeek` and never trigger "Stopped early" on the gym day. Calendar shows them (different dot). Weekly streak counts home routines and any routine ≥ 15 min. Summary works for routines (no "Next: Day n").
+  7. E2E: Today → Yoga evening → hold with side switch → summary; and Home B circuit.
+
 ## M3 · More of what you need
 
 - [ ] **M3.1 Profile and schedule** — name, training weekdays, usual time, program start date (settings v2). Today shows rest days; program week from the start date, not session count.

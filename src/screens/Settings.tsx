@@ -12,6 +12,7 @@ import type { FoodPlan } from '../lib/types';
 import { FoodPlanSheet } from '../components/FoodPlan';
 import { CheckinSheet } from '../components/CheckinSheet';
 import { ProfileSheet } from '../components/ProfileSheet';
+import { InstallRow } from '../components/InstallPrompt';
 import { Confirm, Icon, toast } from '../components/ui';
 
 export default function Settings() {
@@ -132,7 +133,8 @@ export default function Settings() {
         </div>
 
         <h2 className="h2" style={{ margin: '24px 0 8px' }}>{t('about')}</h2>
-        <div style={{ display: 'grid', gap: 10 }}>
+        <InstallRow />
+        <div style={{ display: 'grid', gap: 10, marginTop: 10 }}>
           <button className="btn quiet" style={{ width: '100%', color: 'var(--accent-ink)' }} onClick={() => setWipe(true)}>{t('resetAll')}</button>
         </div>
         {persisted != null && <p className="small muted" style={{ marginTop: 20, marginBottom: 0 }}>{persisted ? t('storageKept') : t('storageMayClear')}</p>}

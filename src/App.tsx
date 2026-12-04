@@ -5,6 +5,7 @@ import { ensureProgram } from './lib/db';
 import { sweepExpiredActiveWorkout } from './lib/workout/resume';
 import { isPlayerRoute } from './lib/routes';
 import { startAutoSync } from './lib/sync';
+import { InstallPrompt } from './components/InstallPrompt';
 import { Skeleton, TabBar, Toaster, toast, toastAction } from './components/ui';
 import Today from './screens/Today';
 // Only Today loads eagerly — it's the default route. Every other screen is a separate chunk,
@@ -91,7 +92,7 @@ export default function App() {
   return (
     <AppProvider>
       {/* Hash routes work on any static host without rewrite rules. */}
-      <HashRouter><Routed /><UpdatePrompt /></HashRouter>
+      <HashRouter><Routed /><UpdatePrompt /><InstallPrompt /></HashRouter>
       <Toaster />
     </AppProvider>
   );

@@ -50,6 +50,8 @@ function Routed() {
         </Route>
         <Route path="workout/:dayId/preview" element={<PageTransition><Preview /></PageTransition>} />
         <Route path="workout/:dayId" element={<PageTransition><Player /></PageTransition>} />
+        <Route path="routine/:routineId/preview" element={<PageTransition><Preview /></PageTransition>} />
+        <Route path="routine/:routineId" element={<PageTransition><Player /></PageTransition>} />
         <Route path="guide/:id" element={<PageTransition><Guide /></PageTransition>} />
         <Route path="settings" element={<PageTransition><Settings /></PageTransition>} />
         <Route path="*" element={<Today />} />

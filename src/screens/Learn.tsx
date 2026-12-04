@@ -4,6 +4,7 @@ import { useApp } from '../lib/app';
 import { useExercises, useProgram } from '../lib/hooks';
 import { COLLECTIONS, exName, GROUPS, thumbOf } from '../lib/exercises';
 import { save, uid } from '../lib/db';
+import { ROUTINES } from '../data/routines';
 import type { CustomExercise, Item } from '../lib/types';
 import type { Key } from '../lib/i18n';
 import { Icon, Sheet, Skeleton, toast } from '../components/ui';
@@ -23,6 +24,7 @@ export default function Learn() {
   const [q, setQ] = useState('');
   const [g, setG] = useState<string>('all');
   const [c, setC] = useState<string>('all');
+  const [view, setView] = useState<'exercises' | 'routines'>('exercises');
   const [creating, setCreating] = useState(false);
   const list = useMemo(() => {
     if (!exs) return [];
@@ -55,38 +57,65 @@ export default function Learn() {
         </div>
         {targetDay && <p className="small muted" style={{ margin: '6px 0 0' }}>{t('day')} {targetDay.dayNo} · {targetDay.name[lang]}</p>}
       </header>
-      <label className="search" style={{ margin: '14px 20px 0' }}>
-        <Icon name="search" size={18} />
-        <input aria-label={t('search')} placeholder={t('search')} value={q} onChange={(e) => setQ(e.target.value)} />
-      </label>
-      <div className="underline-tabs" style={{ margin: '12px 20px 0' }} role="tablist">
-        {['all', ...COLLECTIONS].map((k) => (
-          <button key={k} role="tab" aria-selected={c === k} onClick={() => setC(k)}>{k === 'all' ? t('all') : t(COLLECTION_LABEL[k as (typeof COLLECTIONS)[number]])}</button>
-        ))}
-      </div>
-      <div className="underline-tabs" style={{ margin: '8px 20px 0' }} role="tablist">
-        {['all', ...GROUPS].map((k) => (
-          <button key={k} role="tab" aria-selected={g === k} onClick={() => setG(k)}>{t(k as 'all')}</button>
-        ))}
-      </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0,1fr))', gap: '14px 12px', padding: '14px 20px 0' }}>
-        {list.map((e) => (
-          <button key={e.id} onClick={() => void pick(e.id)} style={{ border: 0, background: 'none', padding: 0, textAlign: 'left', display: 'flex', flexDirection: 'column', gap: 6 }}>
-            {thumbOf(e)
-              ? <img src={thumbOf(e)!} alt="" loading="lazy" style={{ width: '100%', aspectRatio: '1', borderRadius: 10, background: 'var(--media)', objectFit: 'cover' }} />
-              : <span style={{ width: '100%', aspectRatio: '1', borderRadius: 10, background: 'var(--soft)', display: 'grid', placeItems: 'center', color: 'var(--ink3)' }}><Icon name="camera" size={28} /></span>}
-            <span style={{ display: 'flex', flexDirection: 'column' }}>
-              <b style={{ fontSize: 15, lineHeight: 1.25 }}>{exName(e, lang)}</b>
-              <span className="small muted">{lang === 'my' ? e.name.en : e.name.my}</span>
-            </span>
-          </button>
-        ))}
-      </div>
-      {!list.length && (
-        <div className="pad" style={{ paddingTop: 16 }}>
-          <p className="muted" style={{ margin: '0 0 10px' }}>{filtered ? t('noExercisesMatch') : t('noExercises')}</p>
-          {filtered && <button className="link" onClick={() => { setQ(''); setG('all'); setC('all'); }}>{t('clearFilters')}</button>}
+      {!targetDay && (
+        <div className="underline-tabs" style={{ margin: '14px 20px 0' }} role="tablist">
+          {(['exercises', 'routines'] as const).map((v) => (
+            <button key={v} role="tab" aria-selected={view === v} onClick={() => setView(v)}>{t(v === 'exercises' ? 'tabExercises' : 'tabRoutines')}</button>
+          ))}
         </div>
+      )}
+      {view === 'routines' && !targetDay ? (
+        <div className="pad" style={{ paddingTop: 14 }}>
+          <ul className="list">
+            {ROUTINES.map((r) => (
+              <li key={r.id}>
+                <Link to={`/routine/${r.id}/preview`} className="li">
+                  <span className="grow">
+                    <span className="name" style={{ display: 'block' }}>{r.name[lang]}</span>
+                    <span className="tiny muted">{t('aboutMin', { n: r.minutes })} · {r.kind === 'home' ? t('routineTagHome') : t('routineTagYoga')}</span>
+                  </span>
+                  <Icon name="fwd" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : (
+        <>
+          <label className="search" style={{ margin: '14px 20px 0' }}>
+            <Icon name="search" size={18} />
+            <input aria-label={t('search')} placeholder={t('search')} value={q} onChange={(e) => setQ(e.target.value)} />
+          </label>
+          <div className="underline-tabs" style={{ margin: '12px 20px 0' }} role="tablist">
+            {['all', ...COLLECTIONS].map((k) => (
+              <button key={k} role="tab" aria-selected={c === k} onClick={() => setC(k)}>{k === 'all' ? t('all') : t(COLLECTION_LABEL[k as (typeof COLLECTIONS)[number]])}</button>
+            ))}
+          </div>
+          <div className="underline-tabs" style={{ margin: '8px 20px 0' }} role="tablist">
+            {['all', ...GROUPS].map((k) => (
+              <button key={k} role="tab" aria-selected={g === k} onClick={() => setG(k)}>{t(k as 'all')}</button>
+            ))}
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0,1fr))', gap: '14px 12px', padding: '14px 20px 0' }}>
+            {list.map((e) => (
+              <button key={e.id} onClick={() => void pick(e.id)} style={{ border: 0, background: 'none', padding: 0, textAlign: 'left', display: 'flex', flexDirection: 'column', gap: 6 }}>
+                {thumbOf(e)
+                  ? <img src={thumbOf(e)!} alt="" loading="lazy" style={{ width: '100%', aspectRatio: '1', borderRadius: 10, background: 'var(--media)', objectFit: 'cover' }} />
+                  : <span style={{ width: '100%', aspectRatio: '1', borderRadius: 10, background: 'var(--soft)', display: 'grid', placeItems: 'center', color: 'var(--ink3)' }}><Icon name="camera" size={28} /></span>}
+                <span style={{ display: 'flex', flexDirection: 'column' }}>
+                  <b style={{ fontSize: 15, lineHeight: 1.25 }}>{exName(e, lang)}</b>
+                  <span className="small muted">{lang === 'my' ? e.name.en : e.name.my}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+          {!list.length && (
+            <div className="pad" style={{ paddingTop: 16 }}>
+              <p className="muted" style={{ margin: '0 0 10px' }}>{filtered ? t('noExercisesMatch') : t('noExercises')}</p>
+              {filtered && <button className="link" onClick={() => { setQ(''); setG('all'); setC('all'); }}>{t('clearFilters')}</button>}
+            </div>
+          )}
+        </>
       )}
       {creating && <NewExercise onClose={() => setCreating(false)} />}
       {!targetDay && <p className="pad tiny muted" style={{ marginTop: 20 }}><Link to="/settings">{t('credit')}</Link></p>}

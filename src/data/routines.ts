@@ -9,7 +9,7 @@ export type RoutineRepItem = { ex: string; sets: number; reps?: number[]; second
 export type RoutineHoldItem = { ex: string; seconds: number };
 
 export type Routine =
-  | { id: string; name: L10n; kind: 'home'; minutes: number; items: RoutineRepItem[] }
+  | { id: string; name: L10n; kind: 'home'; minutes: number; rest: number; items: RoutineRepItem[] }
   | { id: string; name: L10n; kind: 'yoga'; minutes: number; items: RoutineHoldItem[] };
 
 const r = (ex: string, reps: number[], sets = 3, group: string | null = null): RoutineRepItem => ({ ex, sets, reps, group });
@@ -20,7 +20,7 @@ const h = (ex: string, seconds: number): RoutineHoldItem => ({ ex, seconds });
  * equipment needed for any of them. */
 export const ROUTINES: Routine[] = [
   {
-    id: 'home-a', name: { en: 'Home A · Full body', my: 'အိမ် A · တစ်ကိုယ်လုံး' }, kind: 'home', minutes: 30,
+    id: 'home-a', name: { en: 'Home A · Full body', my: 'အိမ် A · တစ်ကိုယ်လုံး' }, kind: 'home', minutes: 30, rest: 45,
     items: [
       t('march', 300),
       r('bodyweight-squat', [15]),
@@ -36,15 +36,14 @@ export const ROUTINES: Routine[] = [
     ],
   },
   {
-    id: 'home-b', name: { en: 'Home B · Sweat circuit', my: 'အိမ် B · ချွေးထွက် ဆက်တိုက်' }, kind: 'home', minutes: 20,
-    // One circuit, 3 rounds — the engine's existing 15 s station transition and this day's own 60 s
-    // round rest already match the spec exactly, so nothing custom is needed beyond `rest: 60`
-    // on the synthetic WorkoutDay built when a routine starts (ROADMAP M2.15 #5).
+    id: 'home-b', name: { en: 'Home B · Sweat circuit', my: 'အိမ် B · ချွေးထွက် ဆက်တိုက်' }, kind: 'home', minutes: 20, rest: 60,
+    // One circuit, 3 rounds — the engine's existing 15 s station transition and this `rest: 60`
+    // round rest already match the spec exactly ("15 s between stations, 60 s between rounds").
     items: ['jumping-jack', 'bodyweight-squat', 'incline-push-up', 'mountain-climbers', 'glute-bridge', 'dead-bug']
       .map((ex) => t(ex, 30, 3, 'c1')),
   },
   {
-    id: 'home-c', name: { en: 'Home C · Core & glutes', my: 'အိမ် C · ဗိုက်နှင့် တင်ပါး' }, kind: 'home', minutes: 18,
+    id: 'home-c', name: { en: 'Home C · Core & glutes', my: 'အိမ် C · ဗိုက်နှင့် တင်ပါး' }, kind: 'home', minutes: 18, rest: 30,
     items: [
       r('bird-dog', [8], 3),
       r('dead-bug', [8], 3),

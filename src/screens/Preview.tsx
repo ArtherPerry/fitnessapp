@@ -6,6 +6,8 @@ import { exName } from '../lib/exercises';
 import { fmtItem } from '../lib/coach';
 import { db } from '../lib/db';
 import { groupedRows } from '../lib/plan';
+import { ROUTINES } from '../data/routines';
+import { routineToDay } from '../lib/routines';
 import type { Exercise, Item, Lang } from '../lib/types';
 import type { TFn } from '../lib/i18n';
 import { Icon, Skeleton, Thumb } from '../components/ui';
@@ -13,17 +15,19 @@ import { Icon, Skeleton, Thumb } from '../components/ui';
 const EQ: Record<string, string> = { dumbbell: 'dumbbells', barbell: 'a barbell', kettlebell: 'a kettlebell', mat: 'a mat', box: 'a bench or step', cable: 'the cable machine', machine: 'machines' };
 
 export default function Preview() {
-  const { dayId } = useParams();
+  const { dayId, routineId } = useParams();
   const { t, settings } = useApp();
   const p = useProgram();
   const exs = useExercises();
   const seen = useLiveQuery(async () => new Set((await db.setLogs.toArray()).map((l) => l.exerciseId)), []);
-  const day = p?.days.find((d) => d.id === dayId);
+  const routine = routineId ? ROUTINES.find((r) => r.id === routineId) : undefined;
+  const day = routineId ? (routine && routineToDay(routine)) : p?.days.find((d) => d.id === dayId);
   if (!day || !exs) return <Skeleton container="shell" rows={5} />;
   const sets = day.items.reduce((a, i) => a + i.sets, 0);
-  const minutes = Math.round(day.items.reduce((a, it) => a + (it.seconds ? it.sets * it.seconds + (it.sets - 1) * day.rest : it.sets * (40 + day.rest)), 0) / 60);
+  const minutes = routine ? routine.minutes : Math.round(day.items.reduce((a, it) => a + (it.seconds ? it.sets * it.seconds + (it.sets - 1) * day.rest : it.sets * (40 + day.rest)), 0) / 60);
   const equip = [...new Set(day.items.map((i) => exs.get(i.exerciseId)?.equipment).filter((e): e is string => !!e && e !== 'none'))].map((e) => EQ[e] ?? e);
   const newCount = new Set(day.items.filter((i) => !i.seconds && !seen?.has(i.exerciseId)).map((i) => i.exerciseId)).size;
+  const startHref = routine ? `/routine/${routine.id}` : `/workout/${day.id}`;
 
   return (
     <div className="shell" style={{ minHeight: '100dvh' }}>
@@ -31,14 +35,18 @@ export default function Preview() {
         <Link to="/" className="icon-btn" aria-label={t('today')}><Icon name="back" /></Link>
       </div>
       <div className="pad" style={{ paddingBottom: 12, borderBottom: '1px solid var(--line)' }}>
-        <h1 className="h1" style={{ fontSize: 32 }}>{t('day')} {day.dayNo} · {day.name[settings.lang]}</h1>
-        <p style={{ margin: '8px 0 0', fontSize: 15 }}>{t('aboutMin', { n: minutes })} · {sets} {t('sets')} · {t('restBetween', { n: day.rest })}</p>
+        <h1 className="h1" style={{ fontSize: 32 }}>{routine ? day.name[settings.lang] : `${t('day')} ${day.dayNo} · ${day.name[settings.lang]}`}</h1>
+        {routine ? (
+          <p style={{ margin: '8px 0 0', fontSize: 15 }}>{t('aboutMin', { n: minutes })} · {sets} {t('sets')}</p>
+        ) : (
+          <p style={{ margin: '8px 0 0', fontSize: 15 }}>{t('aboutMin', { n: minutes })} · {sets} {t('sets')} · {t('restBetween', { n: day.rest })}</p>
+        )}
         {equip.length > 0 && <p className="small muted" style={{ margin: '4px 0 0' }}>{t('bring')}: {equip.join(', ')}</p>}
         {newCount > 0 && <p className="small" style={{ margin: '4px 0 0', fontWeight: 600 }}>{t('newExercisesIntro', { n: newCount })}</p>}
       </div>
       <PreviewList items={day.items} seen={seen} exs={exs} lang={settings.lang} t={t} />
       <div style={{ position: 'fixed', bottom: 0, left: '50%', transform: 'translateX(-50%)', width: 'min(480px,100%)', background: '#fff', borderTop: '1px solid var(--line)', padding: '12px 20px max(20px, env(safe-area-inset-bottom))' }}>
-        <Link to={`/workout/${day.id}`} className="btn">{t('beginWarmup')}</Link>
+        <Link to={startHref} className="btn">{routine ? t('begin') : t('beginWarmup')}</Link>
       </div>
     </div>
   );

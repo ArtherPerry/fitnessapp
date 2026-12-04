@@ -14,6 +14,7 @@ import { workoutKcal } from '../lib/body';
 import { Icon, Sheet, Skeleton, Thumb } from '../components/ui';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../lib/db';
+import { ROUTINES } from '../data/routines';
 import type { Key, TFn } from '../lib/i18n';
 
 const WARMUPS = new Set(['dynamic-stretch', 'warm-up-walk', 'static-stretch']);
@@ -132,6 +133,20 @@ export default function Today() {
             );
           })}
         </ul>
+      </section>
+
+      <section className="section">
+        <h2 className="h2">{t('routines')}</h2>
+        <div style={{ display: 'flex', gap: 10, overflowX: 'auto', paddingBottom: 4 }}>
+          {ROUTINES.map((r) => (
+            <Link key={r.id} to={`/routine/${r.id}/preview`}
+              style={{ flex: '0 0 auto', width: 160, border: '1px solid var(--line)', borderRadius: 10, padding: 12, display: 'grid', gap: 6, textDecoration: 'none', color: 'inherit' }}>
+              <span className="tiny muted" style={{ textTransform: 'uppercase', fontWeight: 700, letterSpacing: '.03em' }}>{r.kind === 'home' ? t('routineTagHome') : t('routineTagYoga')}</span>
+              <b style={{ fontSize: 15, lineHeight: 1.3 }}>{r.name[lang]}</b>
+              <span className="small muted">{t('aboutMin', { n: r.minutes })}</span>
+            </Link>
+          ))}
+        </div>
       </section>
 
       {foodOn && (

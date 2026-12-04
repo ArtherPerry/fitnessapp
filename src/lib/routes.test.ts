@@ -15,4 +15,10 @@ describe('isPlayerRoute (M1.10 #2: hold the update toast off the Player screen)'
     expect(isPlayerRoute('/guide/squat')).toBe(false);
     expect(isPlayerRoute('/workout')).toBe(false);
   });
+
+  // ROADMAP M2.15 #5 — a routine's Player is reached via /routine/:id, not /workout/:dayId.
+  it('matches a routine\'s Player route too, but not its Preview', () => {
+    expect(isPlayerRoute('/routine/home-a')).toBe(true);
+    expect(isPlayerRoute('/routine/yoga-morning/preview')).toBe(false);
+  });
 });

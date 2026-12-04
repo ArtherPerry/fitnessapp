@@ -10,7 +10,10 @@ import { BADGE_ICON, BADGE_IDS, BADGE_LABEL, earnedBadges } from '../lib/badges'
 import { workoutKcal } from '../lib/body';
 import { unlockAudio, vibrateSet } from '../lib/device';
 import { alive, db, markGuideSeen, seenGuideIds } from '../lib/db';
-import { TRANSITION_REST_S, WARMUP_IDS } from '../lib/workout/constants';
+import { HOLD_TRANSITION_S, TRANSITION_REST_S, WARMUP_IDS } from '../lib/workout/constants';
+import { ROUTINES } from '../data/routines';
+import { routineToDay } from '../lib/routines';
+import type { Routine } from '../data/routines';
 import { blockKindOf, blockPosition, busyCandidates, reviewRows, shouldAutoOpenGuide, workoutProgress } from '../lib/workout/selectors';
 import { anyLogged } from '../lib/workout/resume';
 import type { History } from '../lib/workout/useWorkout';
@@ -20,13 +23,14 @@ import type { TaskRef, WorkoutState } from '../lib/workout/types';
 import { Confirm, CountUp, Demo, Icon, Sheet, Skeleton, Thumb, dismissToast, toast, toastAction, toastClearance } from '../components/ui';
 
 export default function Player() {
-  const { dayId } = useParams();
+  const { dayId, routineId } = useParams();
   const nav = useNavigate();
   const { t, settings } = useApp();
   const lang = settings.lang;
   const p = useProgram();
   const exs = useExercises();
-  const day = p?.days.find((d) => d.id === dayId);
+  const routine = routineId ? ROUTINES.find((r) => r.id === routineId) : undefined;
+  const day = routineId ? (routine && routineToDay(routine)) : p?.days.find((d) => d.id === dayId);
 
   const workout = useWorkout(day, settings.sound);
   const [reps, setReps] = useState(0);
@@ -77,6 +81,18 @@ export default function Player() {
   useEffect(() => {
     if (workout.state?.phase === 'rest' && panel !== null) dismissToast();
   }, [panel]);
+
+  // A hold pose starts its timer by itself — no "Start timer" tap, unlike every other timed
+  // exercise (ROADMAP M2.15 #3). Only while truly idle (never for a paused one — `timerLeftMs`
+  // means the user paused it on purpose).
+  useEffect(() => {
+    const s = workout.state;
+    if (!s || s.phase !== 'task' || !s.current) return;
+    if (s.timerEndsAt != null || s.timerLeftMs != null) return;
+    if (blockKindOf(s, s.current.blockId) !== 'hold') return;
+    workout.timerStart();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [workout.state?.phase, workout.state?.current?.blockId, workout.state?.current?.task.round]);
 
   const guideIds = useLiveQuery(async () => new Set(await seenGuideIds()), []);
   // Auto-open the exercise guide before a never-logged exercise's first set (M1.9 #1) — not
@@ -135,13 +151,15 @@ export default function Player() {
   if (!day || !exs) return <Skeleton container="shell" hero rows={2} />;
 
   if (workout.conflict) {
-    const otherDay = p?.days.find((d) => d.id === workout.conflict!.dayId);
+    const conflictDayId = workout.conflict.dayId;
+    const otherDay = p?.days.find((d) => d.id === conflictDayId);
+    const otherRoutine = !otherDay ? ROUTINES.find((r) => `routine-${r.id}` === conflictDayId) : undefined;
     return (
       <div className="shell">
         <Confirm
-          text={t('otherWorkoutQ', { n: otherDay?.dayNo ?? '' })}
+          text={otherRoutine ? t('otherRoutineQ', { n: otherRoutine.name[lang] }) : t('otherWorkoutQ', { n: otherDay?.dayNo ?? '' })}
           yes={t('resumeOther')} no={t('endItAndStart')}
-          onYes={() => nav(`/workout/${workout.conflict!.dayId}`)}
+          onYes={() => nav(otherRoutine ? `/routine/${otherRoutine.id}` : `/workout/${conflictDayId}`)}
           onNo={() => void workout.endOtherAndStart()}
         />
       </div>
@@ -152,7 +170,7 @@ export default function Player() {
   const leave = async () => { await workout.leave(); nav('/'); };
 
   if (state.phase === 'done') {
-    return <Summary day={day} logs={workout.logs} history={workout.history} exs={exs} session={workout.session} items={day.items} swaps={state.swaps} />;
+    return <Summary day={day} routine={routine} logs={workout.logs} history={workout.history} exs={exs} session={workout.session} items={day.items} swaps={state.swaps} />;
   }
   if (state.phase === 'review') {
     return (
@@ -172,11 +190,12 @@ export default function Player() {
   const pos = blockPosition(state);
   const progress = workoutProgress(state);
   const topLabel = state.phase === 'rest'
-    ? (state.restKind === 'transition' ? t('nextStation') : t('rest'))
+    ? (state.restKind === 'transition' ? t('nextStation') : state.restKind === 'switchSides' ? t('switchSides') : state.restKind === 'hold' ? t('upNext') : t('rest'))
     : !pos ? ''
     : pos.kind === 'circuit' ? t('circuitRound', { c: pos.circuitNo, n: pos.round + 1, m: pos.rounds })
     : pos.kind === 'warmup' ? t('warmup')
     : pos.kind === 'cooldown' ? t('cooldown')
+    : pos.kind === 'hold' ? t('poseNofM', { n: pos.n, m: pos.m })
     : t('exerciseNofM', { n: pos.n, m: pos.m });
   const top = (
     <>
@@ -262,24 +281,30 @@ export default function Player() {
 
   if (state.phase === 'rest') {
     const transition = state.restKind === 'transition';
-    const totalMs = (transition ? TRANSITION_REST_S : day.rest) * 1000;
+    const isHoldRest = state.restKind === 'hold' || state.restKind === 'switchSides';
+    const totalMs = (transition ? TRANSITION_REST_S : isHoldRest ? HOLD_TRANSITION_S : day.rest) * 1000;
+    const nextLabel = block.kind === 'hold'
+      ? (block.rounds > 1 ? t(current.task.round === 0 ? 'left' : 'right') : null)
+      : t('setNofM', { n: current.task.round + 1, m: block.rounds });
     return (
       <div className="shell">
         {top}
         <div className="pad" style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-          <span role="timer" className="num" style={{ fontSize: transition ? 96 : 150, lineHeight: 0.95, letterSpacing: '-0.02em' }}>{fmtTime(Math.ceil(workout.left / 1000))}</span>
+          <span role="timer" className="num" style={{ fontSize: transition || isHoldRest ? 96 : 150, lineHeight: 0.95, letterSpacing: '-0.02em' }}>{fmtTime(Math.ceil(workout.left / 1000))}</span>
           <div style={{ height: 6, background: 'var(--soft)', borderRadius: 3, marginTop: 10, overflow: 'hidden' }}>
             <div style={{ height: 6, background: 'var(--accent)', width: `${Math.min(100, (workout.left / totalMs) * 100)}%` }} />
           </div>
-          <div className="row" style={{ marginTop: 20 }}>
-            <button className="btn quiet" onClick={() => workout.restAdd(15000)}>+15 s</button>
-          </div>
+          {!isHoldRest && (
+            <div className="row" style={{ marginTop: 20 }}>
+              <button className="btn quiet" onClick={() => workout.restAdd(15000)}>+15 s</button>
+            </div>
+          )}
         </div>
         <div className="pad" style={{ borderTop: '1px solid var(--line)', paddingTop: 14 }}>
           <div className="row">
             <Thumb ex={ex} size={84} />
             <div>
-              <div className="small muted">{t('next')} · {t('setNofM', { n: current.task.round + 1, m: block.rounds })}</div>
+              <div className="small muted">{t('next')}{nextLabel ? ` · ${nextLabel}` : ''}</div>
               <b style={{ fontSize: 18 }}>{exName(ex, lang, item.exerciseId)}</b>
               <div className="small">{item.seconds ? fmtTime(item.seconds) : `${targetFor(item, current.task.round)} ${t('reps')}`}{weight !== '' ? ` · ${weight} kg` : ''}</div>
             </div>
@@ -331,7 +356,11 @@ export default function Player() {
       <div className="pad" style={{ paddingTop: 16 }}>
         <div className="between" style={{ alignItems: 'flex-end' }}>
           <h1 className="h1" style={{ fontSize: 30 }}>{exName(ex, lang)}</h1>
-          {block.rounds > 1 && <span className="small muted" style={{ whiteSpace: 'nowrap', paddingBottom: 3 }}>{t('setNofM', { n: current.task.round + 1, m: block.rounds })}</span>}
+          {block.rounds > 1 && (
+            <span className="small muted" style={{ whiteSpace: 'nowrap', paddingBottom: 3 }}>
+              {block.kind === 'hold' ? t(current.task.round === 0 ? 'left' : 'right') : t('setNofM', { n: current.task.round + 1, m: block.rounds })}
+            </span>
+          )}
         </div>
         {state.swaps[item.id] && <span className="tiny accent" style={{ fontWeight: 700 }}>{t('swapped')}</span>}
         {block.rounds > 1 && (
@@ -566,8 +595,8 @@ function Review({ state, exs, lang, onRetry, onDoTheRest, onFinish }: {
   );
 }
 
-function Summary({ day, logs, history, exs, session, items, swaps }: {
-  day: { dayNo: number; name: { en: string; my: string }; id: string }; logs: SetLog[]; history: History;
+function Summary({ day, routine, logs, history, exs, session, items, swaps }: {
+  day: { dayNo: number; name: { en: string; my: string }; id: string }; routine: Routine | undefined; logs: SetLog[]; history: History;
   exs: Map<string, Exercise>; session: Session | null; items: Item[]; swaps: Record<string, string>;
 }) {
   const { t, settings } = useApp();
@@ -611,7 +640,7 @@ function Summary({ day, logs, history, exs, session, items, swaps }: {
     <div className="shell">
       <div className="progressline"><i style={{ width: '100%' }} /></div>
       <div className="pad" style={{ paddingTop: 36 }}>
-        <span className="muted">{t('day')} {day.dayNo} · {day.name[lang]}</span>
+        <span className="muted">{routine ? day.name[lang] : `${t('day')} ${day.dayNo} · ${day.name[lang]}`}</span>
         <h1 className="h1" style={{ fontSize: 44, marginTop: 6 }}>{t('workoutDone')}</h1>
       </div>
       <div className="stats" style={{ margin: '22px 20px 0' }}>

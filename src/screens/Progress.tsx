@@ -8,7 +8,10 @@ import { exName } from '../lib/exercises';
 import { inToCm, measurementRows, toDisplayWeight } from '../lib/coach';
 import { bestSet, sessionsFor, trend, type Trend } from '../lib/history';
 import { BADGE_ICON, BADGE_IDS, BADGE_LABEL, earnedBadges, weeklyStreak } from '../lib/badges';
-import { asianWaistLimitCm, bmi, bmiCategory, bmr, bodyFatNavy, tdee, waistToHeightRatio, type BmiCategory } from '../lib/body';
+import {
+  asianWaistLimitCm, bmi, bmiCategory, bmr, bodyFatNavy, isWeightSteady, sevenDayAverageKg, tdee,
+  waistToHeightRatio, weeklyChangeKg, weeklyWeightAverages, type BmiCategory,
+} from '../lib/body';
 import type { Checkin } from '../lib/types';
 import type { Key } from '../lib/i18n';
 import { CheckinSheet } from '../components/CheckinSheet';
@@ -59,6 +62,13 @@ export default function Progress() {
   const first = weights[0], last = weights.at(-1);
   const disp = (kg: number | null) => (kg == null ? '–' : toDisplayWeight(kg, unit)!.toFixed(1));
   const diff = first && last && first !== last ? toDisplayWeight(last.weightKg!, unit)! - toDisplayWeight(first.weightKg!, unit)! : null;
+  // Weight trend (ROADMAP M2.13 #4) — a look back only, never a prediction. The nudge needs a
+  // custom plan (a gym plan's targets aren't the user's to adjust) and a *3*-week trend, distinct
+  // from the 4-week one shown for general context.
+  const sevenDayAvg = sevenDayAverageKg(weights);
+  const changePerWeek = weeklyChangeKg(weeklyWeightAverages(weights, 4));
+  const change3Week = weeklyChangeKg(weeklyWeightAverages(weights, 3));
+  const showSteadyNudge = settings.food.mode === 'custom' && isWeightSteady(change3Week);
   const firstM = checkins[0], lastM = checkins.at(-1);
   const rows = measurementRows(firstM, lastM);
 
@@ -152,6 +162,13 @@ export default function Progress() {
               {diff != null && <span className="small" style={{ fontWeight: 600, color: diff <= 0 ? 'var(--good)' : 'var(--accent-ink)' }}>{diff > 0 ? '+' : ''}{diff.toFixed(1)} {t('since', { d: first!.date })}</span>}
             </div>
             {weights.length > 1 && <Chart values={weights.map((w) => toDisplayWeight(w.weightKg!, unit)!)} labels={[first!.date, last.date]} />}
+            {sevenDayAvg != null && <p className="small muted" style={{ margin: '8px 0 0' }}>{t('sevenDayAvg', { n: disp(sevenDayAvg) })}</p>}
+            {changePerWeek != null && (
+              <p className="small muted" style={{ margin: '2px 0 0' }}>
+                {t('weeklyChange', { n: `${changePerWeek > 0 ? '+' : ''}${toDisplayWeight(changePerWeek, unit)!.toFixed(1)}` })}
+              </p>
+            )}
+            {showSteadyNudge && <p className="small" style={{ margin: '8px 0 0', fontWeight: 600 }}>{t('weightSteadyNudge')}</p>}
           </>
         ) : <p className="muted">{t('noCheckins')}</p>}
       </section>

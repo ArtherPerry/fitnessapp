@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { asianWaistLimitCm, bmi, bmiCategory, bmr, bodyFatNavy, lossTarget, proteinTarget, suggestActivity, tdee, waistToHeightRatio, workoutKcal } from './body';
-import type { Session } from './types';
+import {
+  asianWaistLimitCm, bmi, bmiCategory, bmr, bodyFatNavy, isWeightSteady, lossTarget, proteinTarget,
+  sevenDayAverageKg, suggestActivity, tdee, waistToHeightRatio, weeklyChangeKg, weeklyWeightAverages, workoutKcal,
+} from './body';
+import type { Checkin, Session } from './types';
 
 describe('bmi', () => {
   it('computes kg / (m*m)', () => {
@@ -138,6 +141,67 @@ describe('asianWaistLimitCm (ROADMAP M2.13 #6)', () => {
   });
   it('is null when sex is missing', () => {
     expect(asianWaistLimitCm(null)).toBeNull();
+  });
+});
+
+describe('weight trend (ROADMAP M2.13 #4)', () => {
+  const now = new Date(2026, 0, 28, 12).getTime();
+  const daysAgo = (n: number) => { const d = new Date(now); d.setDate(d.getDate() - n); return d; };
+  const dateKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const checkin = (daysAgoN: number, weightKg: number | null): Checkin =>
+    ({ id: `c${daysAgoN}`, updatedAt: 1, date: dateKey(daysAgo(daysAgoN)), weightKg, waist: null, hips: null, chest: null, arm: null, thigh: null, neck: null });
+
+  describe('sevenDayAverageKg', () => {
+    it('averages check-ins within the last 7 days', () => {
+      expect(sevenDayAverageKg([checkin(0, 80), checkin(2, 79), checkin(5, 78)], now)).toBeCloseTo(79, 5);
+    });
+    it('excludes check-ins older than 7 days and ones with no weight', () => {
+      expect(sevenDayAverageKg([checkin(0, 80), checkin(10, 60), checkin(3, null)], now)).toBe(80);
+    });
+    it('is null with no check-ins in range', () => {
+      expect(sevenDayAverageKg([], now)).toBeNull();
+      expect(sevenDayAverageKg([checkin(10, 80)], now)).toBeNull();
+    });
+  });
+
+  describe('weeklyWeightAverages', () => {
+    it('buckets into 7-day-ago windows, oldest first, nulls where there is no data', () => {
+      const checkins = [checkin(1, 78), checkin(8, 79), checkin(22, 81)];
+      expect(weeklyWeightAverages(checkins, 4, now)).toEqual([81, null, 79, 78]);
+    });
+    it('averages multiple check-ins in the same week', () => {
+      const checkins = [checkin(0, 80), checkin(1, 78)];
+      expect(weeklyWeightAverages(checkins, 1, now)).toEqual([79]);
+    });
+  });
+
+  describe('weeklyChangeKg', () => {
+    it('is the slope between the first and last known weeks', () => {
+      expect(weeklyChangeKg([81, null, 79, 78])).toBeCloseTo(-1, 5);
+    });
+    it('is 0 for an unchanged weight', () => {
+      expect(weeklyChangeKg([80, 80])).toBe(0);
+    });
+    it('is null with fewer than two known weeks', () => {
+      expect(weeklyChangeKg([80])).toBeNull();
+      expect(weeklyChangeKg([])).toBeNull();
+      expect(weeklyChangeKg([null, null])).toBeNull();
+    });
+  });
+
+  describe('isWeightSteady', () => {
+    it('is true at exactly -0.1 kg/week or better (flat or gaining)', () => {
+      expect(isWeightSteady(-0.1)).toBe(true);
+      expect(isWeightSteady(0)).toBe(true);
+      expect(isWeightSteady(0.2)).toBe(true);
+    });
+    it('is false when losing faster than -0.1 kg/week', () => {
+      expect(isWeightSteady(-0.11)).toBe(false);
+      expect(isWeightSteady(-1)).toBe(false);
+    });
+    it('is false when there is no trend to judge', () => {
+      expect(isWeightSteady(null)).toBe(false);
+    });
   });
 });
 

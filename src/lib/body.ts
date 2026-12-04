@@ -2,7 +2,7 @@
  * missing. Nothing here guesses a default for a missing height/age/sex/activity; the screen is
  * responsible for showing "add your profile" instead of a number when that happens. */
 
-import type { Session } from './types';
+import type { Checkin, Session } from './types';
 
 export type Sex = 'male' | 'female';
 export type Activity = 'light' | 'moderate' | 'active';
@@ -102,4 +102,50 @@ export function bodyFatNavy(input: { waistCm: number | null; neckCm: number | nu
   if (input.hipsCm == null) return null;
   const denom = 1.29579 - 0.35004 * Math.log10(waistCm + input.hipsCm - neckCm) + 0.221 * Math.log10(heightCm);
   return 495 / denom - 450;
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const daysAgoOf = (date: string, now: number) => Math.floor((now - new Date(`${date}T00:00:00`).getTime()) / DAY_MS);
+
+/** Weight trend (ROADMAP M2.13 #4) — never a prediction, only a look back at what already
+ * happened. All kg; display conversion is the caller's job. */
+
+/** Average weight of every check-in in the trailing 7 days (today inclusive). Reduces to a single
+ * value for someone who only weighs in weekly, same as the spec asks. */
+export function sevenDayAverageKg(checkins: Pick<Checkin, 'date' | 'weightKg'>[], now = Date.now()): number | null {
+  const inRange = checkins.filter((c) => c.weightKg != null && daysAgoOf(c.date, now) >= 0 && daysAgoOf(c.date, now) < 7);
+  if (!inRange.length) return null;
+  return inRange.reduce((sum, c) => sum + c.weightKg!, 0) / inRange.length;
+}
+
+/** `weeks` trailing 7-day buckets, oldest first — index `weeks-1` is the current week (days 0–6
+ * ago), index 0 is `weeks` weeks back. `null` for any week with no check-in. */
+export function weeklyWeightAverages(checkins: Pick<Checkin, 'date' | 'weightKg'>[], weeks: number, now = Date.now()): (number | null)[] {
+  const buckets: number[][] = Array.from({ length: weeks }, () => []);
+  for (const c of checkins) {
+    if (c.weightKg == null) continue;
+    const daysAgo = daysAgoOf(c.date, now);
+    if (daysAgo < 0) continue;
+    const weekIndexFromNow = Math.floor(daysAgo / 7);
+    if (weekIndexFromNow >= weeks) continue;
+    buckets[weeks - 1 - weekIndexFromNow].push(c.weightKg);
+  }
+  return buckets.map((b) => (b.length ? b.reduce((a, v) => a + v, 0) / b.length : null));
+}
+
+/** kg change per week, from the slope between the first and last *known* week in `weekAverages`
+ * (oldest-first, as returned by `weeklyWeightAverages`) — null with fewer than two known points. */
+export function weeklyChangeKg(weekAverages: (number | null)[]): number | null {
+  const known = weekAverages.map((v, i) => ({ v, i })).filter((x): x is { v: number; i: number } => x.v != null);
+  if (known.length < 2) return null;
+  const first = known[0], last = known[known.length - 1];
+  const weeksBetween = last.i - first.i;
+  return weeksBetween === 0 ? null : (last.v - first.v) / weeksBetween;
+}
+
+/** True at -0.1 kg/week or better (flat or gaining) — the point past which a custom plan's deficit
+ * is no longer showing up on the scale, so the app offers to tighten it (ROADMAP M2.13 #4). Never
+ * fires without an actual trend to judge. */
+export function isWeightSteady(changeKgPerWeek: number | null): boolean {
+  return changeKgPerWeek != null && changeKgPerWeek >= -0.1;
 }

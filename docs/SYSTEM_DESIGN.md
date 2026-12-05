@@ -58,7 +58,7 @@ Database name `firstrep`. Current schema = version 6 (ROADMAP M2.17 #8).
 | `setLogs` | yes | `id, sessionId, exerciseId, itemId, at` | setNo, reps, seconds, weightKg, rating, swappedFrom, pain, `itemId`/`round`/`blockId` (task mapping), `skipped: boolean` |
 | `checkins` | yes | `id, date` | weightKg, waist, hips, chest, arm, thigh (inches) |
 | `daily` | yes | `id` (= YYYY-MM-DD) | water glasses |
-| `foodLogs` | yes | `id, date, meal, updatedAt` | one logged meal item: kind (hand/food/barcode/quick), label, qty, kcal/protein/carbs/fat, `foodId?` (ROADMAP M2.17 #1) |
+| `foodLogs` | yes | `id, date, meal, updatedAt` | one logged meal item: kind (plate/food/barcode/quick), label, qty, kcal/protein/carbs/fat, `foodId?` (ROADMAP M2.17 #1; kind was `hand` before M2.18 #3) |
 | `customExercises` | yes | `id` | user-made exercises (same shape as built-ins) |
 | `settings` | yes | `id` (= `me`) | lang, unit, sound, onboarded, readiness, targets |
 | `outbox` | local | `++seq, table, rowId` | rows waiting to sync |

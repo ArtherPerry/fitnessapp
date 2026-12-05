@@ -93,17 +93,18 @@ export type Daily = Synced & { water: number };
 export type CustomExercise = Synced & Omit<Exercise, 'id'>;
 
 export type MealKey = 'breakfast' | 'lunch' | 'snack' | 'dinner';
-/** How a meal entry was logged (ROADMAP M2.17): 'hand' = the four portion steppers, 'food' = a
- * `src/data/foods.ts` search result (`foodId` set), 'quick' = typed kcal/protein with no food
- * reference, 'barcode' = an Open Food Facts lookup (#8). */
-export type FoodLogKind = 'hand' | 'food' | 'barcode' | 'quick';
+/** How a meal entry was logged: 'plate' = the Myanmar curry-rice builder (ROADMAP M2.18 #3,
+ * replacing the old 'hand' portion steppers), 'food' = a `src/data/foods.ts` search result
+ * (`foodId` set), 'quick' = typed kcal/protein with no food reference, 'barcode' = an Open Food
+ * Facts lookup (M2.17 #8). */
+export type FoodLogKind = 'plate' | 'food' | 'barcode' | 'quick';
 export type FoodLog = Synced & {
   date: string;
   meal: MealKey;
   kind: FoodLogKind;
-  /** What shows in the meal card — a food name, "Palm of protein", or the user's own quick-add text. */
+  /** What shows in the meal card — a food name, a built plate description, or the user's own quick-add text. */
   label: string;
-  /** Servings for 'food', hand-portion count for 'hand', 1 for 'quick'/'barcode'. */
+  /** Servings for 'food', 1 for 'plate'/'quick'/'barcode'. */
   qty: number;
   kcal: number;
   protein: number;

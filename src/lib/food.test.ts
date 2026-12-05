@@ -1,61 +1,57 @@
 import { describe, expect, it } from 'vitest';
 import {
-  gymMealMacros, handPortionMacros, handPortionsTotal, isDayLogged, loggingStreak, recentFoodIds,
-  recentIntakeAverage, sameAsYesterday, sumMacros, yesterdayKey, type HandPortions,
+  EMPTY_PLATE, gymMealMacros, isDayLogged, loggingStreak, plateMacros, recentFoodIds,
+  recentIntakeAverage, sameAsYesterday, sumMacros, yesterdayKey, type PlateState,
 } from './food';
 import type { FoodLog } from './types';
 
-const zero: HandPortions = { protein: 0, carbs: 0, veg: 0, fat: 0 };
-
-describe('handPortionMacros (ROADMAP M2.17 #2)', () => {
-  it('uses male values by default (sex unknown) — never guesses, falls back to the documented default', () => {
-    expect(handPortionMacros(null).protein).toEqual({ kcal: 130, protein: 24, carbs: 0, fat: 0 });
+describe('plateMacros (ROADMAP M2.18 #3)', () => {
+  it('is all zero for an empty plate', () => {
+    expect(plateMacros(EMPTY_PLATE)).toEqual({ kcal: 0, protein: 0, carbs: 0, fat: 0 });
   });
 
-  it('uses the lighter values for a woman', () => {
-    expect(handPortionMacros('female').protein).toEqual({ kcal: 110, protein: 20, carbs: 0, fat: 0 });
+  it('counts rice bowls alone (no curry, no oil)', () => {
+    expect(plateMacros({ ...EMPTY_PLATE, riceBowls: 1 })).toEqual({ kcal: 260, protein: 5, carbs: 57, fat: 0 });
   });
 
-  it('male and female get the same carbs/veg/fat portions — only protein varies by sex', () => {
-    const male = handPortionMacros('male');
-    const female = handPortionMacros('female');
-    expect(male.carbs).toEqual(female.carbs);
-    expect(male.veg).toEqual(female.veg);
-    expect(male.fat).toEqual(female.fat);
+  it('supports half-bowl steps', () => {
+    expect(plateMacros({ ...EMPTY_PLATE, riceBowls: 0.5 })).toEqual({ kcal: 130, protein: 3, carbs: 29, fat: 0 });
   });
 
-  it('cupped carbs, fist veg and thumb fat match the spec', () => {
-    const m = handPortionMacros('male');
-    expect(m.carbs).toEqual({ kcal: 110, protein: 0, carbs: 25, fat: 0 });
-    expect(m.veg).toEqual({ kcal: 25, protein: 0, carbs: 0, fat: 0 });
-    expect(m.fat).toEqual({ kcal: 90, protein: 0, carbs: 0, fat: 9 });
-  });
-});
-
-describe('handPortionsTotal (ROADMAP M2.17 #2)', () => {
-  it('is all zero with no portions logged', () => {
-    expect(handPortionsTotal(zero, 'male')).toEqual({ kcal: 0, protein: 0, carbs: 0, fat: 0 });
+  it('counts a curry protein\'s pieces plus its oil', () => {
+    const state: PlateState = { ...EMPTY_PLATE, protein: 'chicken', proteinCount: 2, oil: 'normal' };
+    // 2 chicken pieces: 125*2=250 kcal, 16*2=32 g protein, 7*2=14 g fat; + normal oil 90 kcal/10 g fat
+    expect(plateMacros(state)).toEqual({ kcal: 340, protein: 32, carbs: 0, fat: 24 });
   });
 
-  it('sums whole portions across all four groups', () => {
-    const total = handPortionsTotal({ protein: 1, carbs: 1, veg: 1, fat: 1 }, 'male');
-    expect(total).toEqual({ kcal: 130 + 110 + 25 + 90, protein: 24, carbs: 25, fat: 9 });
+  it('never counts oil when no protein is picked, even if an oil level is set', () => {
+    expect(plateMacros({ ...EMPTY_PLATE, oil: 'oily' })).toEqual({ kcal: 0, protein: 0, carbs: 0, fat: 0 });
   });
 
-  it('supports half steps, rounded to the nearest whole number for display/logging', () => {
-    const total = handPortionsTotal({ protein: 1.5, carbs: 0.5, veg: 0, fat: 0 }, 'male');
-    // 1.5 palms: 130*1.5=195 kcal, 24*1.5=36 g protein; 0.5 cupped: 110*0.5=55 kcal, 25*0.5=12.5 g carbs
-    expect(total).toEqual({ kcal: 250, protein: 36, carbs: 13, fat: 0 });
+  it('an egg "piece" is a whole egg, scaled the same way as a meat piece', () => {
+    const state: PlateState = { ...EMPTY_PLATE, protein: 'egg', proteinCount: 2, oil: 'light' };
+    // 2 eggs: 78*2=156 kcal, 6*2=12 g protein, 1*2=2 g carbs, 5*2=10 g fat; + light oil 45 kcal/5 g fat
+    expect(plateMacros(state)).toEqual({ kcal: 201, protein: 12, carbs: 2, fat: 15 });
   });
 
-  it('uses the female palm value when sex is female', () => {
-    const total = handPortionsTotal({ protein: 2, carbs: 0, veg: 0, fat: 0 }, 'female');
-    expect(total).toEqual({ kcal: 220, protein: 40, carbs: 0, fat: 0 });
+  it('adds vegetables, soup and a fried side independently of the curry', () => {
+    expect(plateMacros({ ...EMPTY_PLATE, vegetables: 'boiled' })).toEqual({ kcal: 45, protein: 2, carbs: 8, fat: 0 });
+    expect(plateMacros({ ...EMPTY_PLATE, vegetables: 'stir-fried' })).toEqual({ kcal: 110, protein: 3, carbs: 10, fat: 7 });
+    expect(plateMacros({ ...EMPTY_PLATE, soup: true })).toEqual({ kcal: 30, protein: 1, carbs: 4, fat: 1 });
+    expect(plateMacros({ ...EMPTY_PLATE, friedSide: true })).toEqual({ kcal: 180, protein: 6, carbs: 16, fat: 10 });
+  });
+
+  it('a full plate sums every part (rice, curry + oil, stir-fried veg, soup, fried side)', () => {
+    const state: PlateState = {
+      riceBowls: 1, protein: 'chicken', proteinCount: 2, oil: 'normal', vegetables: 'stir-fried', soup: true, friedSide: true,
+    };
+    // rice 260/5/57/0 + chicken(2) 250/32/0/14 + oil 90/0/0/10 + veg 110/3/10/7 + soup 30/1/4/1 + fried side 180/6/16/10
+    expect(plateMacros(state)).toEqual({ kcal: 920, protein: 47, carbs: 87, fat: 42 });
   });
 });
 
 const log = (over: Partial<FoodLog> = {}): FoodLog => ({
-  id: 'x', updatedAt: 1, date: '2026-01-02', meal: 'breakfast', kind: 'hand', label: 'Palm of protein',
+  id: 'x', updatedAt: 1, date: '2026-01-02', meal: 'breakfast', kind: 'plate', label: 'Test item',
   qty: 1, kcal: 130, protein: 24, carbs: 0, fat: 0, foodId: null, ...over,
 });
 
@@ -76,7 +72,7 @@ describe('sameAsYesterday (ROADMAP M2.17 #4)', () => {
   it('copies yesterday\'s logs for this meal onto today, as new unsaved rows', () => {
     const logs = [log({ id: 'y1', date: '2026-01-01', meal: 'breakfast', label: 'Rice', kcal: 260, protein: 5 })];
     const rows = sameAsYesterday(logs, 'breakfast', '2026-01-02');
-    expect(rows).toEqual([{ date: '2026-01-02', meal: 'breakfast', kind: 'hand', label: 'Rice', qty: 1, kcal: 260, protein: 5, carbs: 0, fat: 0, foodId: null }]);
+    expect(rows).toEqual([{ date: '2026-01-02', meal: 'breakfast', kind: 'plate', label: 'Rice', qty: 1, kcal: 260, protein: 5, carbs: 0, fat: 0, foodId: null }]);
   });
 
   it('ignores other meals and other days', () => {
@@ -186,7 +182,7 @@ describe('recentFoodIds (ROADMAP M2.17 #4)', () => {
 
   it('ignores hand/quick/barcode logs (no foodId) and respects the limit', () => {
     const logs = Array.from({ length: 10 }, (_, i) => log({ id: `f${i}`, kind: 'food', foodId: `food-${i}`, updatedAt: i }));
-    expect(recentFoodIds([...logs, log({ id: 'h', kind: 'hand', foodId: null })], 3)).toEqual(['food-9', 'food-8', 'food-7']);
+    expect(recentFoodIds([...logs, log({ id: 'h', kind: 'plate', foodId: null })], 3)).toEqual(['food-9', 'food-8', 'food-7']);
   });
 
   it('defaults to the last 10 (ROADMAP M2.18 #2)', () => {

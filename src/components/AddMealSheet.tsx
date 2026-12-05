@@ -2,13 +2,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useApp } from '../lib/app';
 import { alive, db, save, todayKey, uid, updateSettings } from '../lib/db';
-import { handPortionsTotal, recentFoodIds } from '../lib/food';
+import { EMPTY_PLATE, plateMacros, recentFoodIds, type PlateState } from '../lib/food';
 import { canScanBarcode } from '../lib/barcode';
 import { ensureFoodsLoaded, FOOD_CATEGORIES, FOODS, foodById, foodsByCategory, searchFoods, type FoodCategory } from '../lib/foods';
 import type { Food } from '../data/foods';
 import type { FoodLog, MealKey } from '../lib/types';
 import type { Key } from '../lib/i18n';
-import { EMPTY_HAND_PORTIONS, HandPortionFields } from './HandPortionSheet';
+import { OIL_LABEL, PlateFields, PROTEIN_LABEL } from './PlateFields';
 import { BarcodeScanSheet } from './BarcodeScanSheet';
 import { Icon, Sheet } from './ui';
 
@@ -24,16 +24,34 @@ const CATEGORY_LABEL: Record<FoodCategory, Key> = {
   'snacks-sweets': 'catSnacksSweets', drinks: 'catDrinks', fruit: 'catFruit', basics: 'catBasics',
 };
 
-type Tab = 'hand' | 'foods' | 'quick';
+type Tab = 'plate' | 'foods' | 'quick';
 
-/** The Food tab's "+" sheet (ROADMAP M2.17 #4, M2.18 #2): Hand portions, a Foods search/browse
- * (Recent, Favourites and category chips when the search box is empty), or a bare Quick kcal/
- * protein number. Each tab saves its own `foodLogs` row directly and closes — there's no shared
- * "pending entry" to juggle across tabs. */
+/** Rice + curry + oil + extras, as "Rice + chicken curry (2 pcs), normal oil" (ROADMAP M2.18 #3)
+ * — plain string building, not worth a pure-function test of its own (unlike `plateMacros`): it's
+ * UI copy assembly, not nutrition logic. */
+function plateLabel(plate: PlateState, t: (k: Key, vars?: Record<string, string | number>) => string): string {
+  const parts: string[] = [];
+  if (plate.riceBowls > 0) parts.push(t('plateRiceLabel'));
+  if (plate.protein) {
+    const unit = plate.protein === 'egg' ? t('plateEggsUnit') : t('platePiecesUnit');
+    parts.push(`${t(PROTEIN_LABEL[plate.protein])} ${t('plateCurryWord')} (${plate.proteinCount} ${unit})`);
+  }
+  if (plate.vegetables !== 'none') parts.push(t(plate.vegetables === 'boiled' ? 'plateVegBoiledLabel' : 'plateVegStirFriedLabel'));
+  if (plate.soup) parts.push(t('plateSoup'));
+  if (plate.friedSide) parts.push(t('plateFriedSide'));
+  let label = parts.join(' + ');
+  if (plate.protein) label += `, ${t(OIL_LABEL[plate.oil])} ${t('plateOilWord')}`;
+  return label || t('tabPlate');
+}
+
+/** The Food tab's "+" sheet (ROADMAP M2.17 #4, M2.18 #2/#3): a Myanmar curry-rice Plate builder
+ * (default for lunch/dinner), a Foods search/browse (Recent, Favourites and category chips when
+ * the search box is empty), or a bare Quick kcal/protein number. Each tab saves its own
+ * `foodLogs` row directly and closes — there's no shared "pending entry" to juggle across tabs. */
 export function AddMealSheet({ meal, onClose }: { meal: MealKey; onClose: () => void }) {
   const { t, settings } = useApp();
-  const [tab, setTab] = useState<Tab>('hand');
-  const [portions, setPortions] = useState(EMPTY_HAND_PORTIONS);
+  const [tab, setTab] = useState<Tab>(meal === 'lunch' || meal === 'dinner' ? 'plate' : 'foods');
+  const [plate, setPlate] = useState<PlateState>(EMPTY_PLATE);
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<FoodCategory | null>(null);
   const [picked, setPicked] = useState<Food | null>(null);
@@ -51,10 +69,10 @@ export function AddMealSheet({ meal, onClose }: { meal: MealKey; onClose: () => 
   // eslint-disable-next-line react-hooks/exhaustive-deps -- foodsReady gates when FOODS actually has data
   const categoryResults = useMemo(() => (category ? foodsByCategory(FOODS, category) : []), [category, foodsReady]);
 
-  const addHand = async () => {
-    const total = handPortionsTotal(portions, settings.sex);
+  const addPlate = async () => {
+    const total = plateMacros(plate);
     await save('foodLogs', {
-      id: uid(), date: todayKey(), meal, kind: 'hand', label: t('handPortionsTitle'), qty: 1,
+      id: uid(), date: todayKey(), meal, kind: 'plate', label: plateLabel(plate, t), qty: 1,
       kcal: total.kcal, protein: total.protein, carbs: total.carbs, fat: total.fat, foodId: null,
     } as FoodLog);
     onClose();
@@ -91,17 +109,17 @@ export function AddMealSheet({ meal, onClose }: { meal: MealKey; onClose: () => 
     <Sheet onClose={onClose} label={t('addToMeal')}>
       <h2 className="h2" style={{ marginBottom: 12 }}>{t('addToMeal')}</h2>
       <div className="underline-tabs" role="tablist" style={{ marginBottom: 14 }}>
-        {(['hand', 'foods', 'quick'] as Tab[]).map((v) => (
+        {(['plate', 'foods', 'quick'] as Tab[]).map((v) => (
           <button key={v} role="tab" aria-selected={tab === v} onClick={() => { setTab(v); setPicked(null); }}>
-            {t(v === 'hand' ? 'tabHand' : v === 'foods' ? 'tabFoods' : 'tabQuick')}
+            {t(v === 'plate' ? 'tabPlate' : v === 'foods' ? 'tabFoods' : 'tabQuick')}
           </button>
         ))}
       </div>
 
-      {tab === 'hand' && (
+      {tab === 'plate' && (
         <>
-          <HandPortionFields portions={portions} onChange={setPortions} />
-          <button className="btn" disabled={Object.values(portions).every((v) => v === 0)} onClick={() => void addHand()}>{t('save')}</button>
+          <PlateFields plate={plate} onChange={setPlate} />
+          <button className="btn" disabled={plate.riceBowls === 0 && !plate.protein && plate.vegetables === 'none' && !plate.soup && !plate.friedSide} onClick={() => void addPlate()}>{t('save')}</button>
         </>
       )}
 

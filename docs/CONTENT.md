@@ -50,10 +50,19 @@ Targets from the gym's diet sheet: 1500 kcal, protein 124 g, carbs 107 g, fat 64
 
 ### Logging a meal (`foodLogs` table)
 Four ways to log, each producing one `foodLogs` row (`kind`):
-- **Hand** (`kind: 'hand'`) — four steppers (palm protein, cupped carbs, fist veg, thumb fat) in half-portion steps; math in `lib/food.ts`, sex-aware (`settings.sex`, default male values when unknown since nothing is guessed elsewhere either).
+- **Plate** (`kind: 'plate'`, ROADMAP M2.18 #3, replacing the old hand-portion steppers) — a Myanmar curry-rice builder: rice bowls, one curry protein (piece/egg count + oil level), and independent vegetables/soup/fried-side toggles; math in `lib/food.ts#plateMacros`. Default tab when the meal is lunch or dinner (Foods is the default for breakfast/snack, where a plate of rice and curry is less likely).
 - **Foods** (`kind: 'food'`, `foodId` set) — searched from `src/data/foods.ts`, qty = number of servings.
 - **Quick** (`kind: 'quick'`) — just typed kcal/protein numbers, no food reference, for anything not worth looking up.
 - **Barcode** (`kind: 'barcode'`, later) — Open Food Facts lookup, Android Chrome with `BarcodeDetector` only.
+
+### Plate builder (`lib/food.ts`, ROADMAP M2.18 #3)
+Every constant is documented in `lib/food.ts` itself; summary here for sourcing:
+- **Rice** (0–2 bowls, ½ steps): one bowl (ပုဂံ) is the same figure as `data/foods.ts`'s `white-rice-bowl` — USDA FoodData Central, FAO/Myanmar Food Atlas for the bowl weight.
+- **Curry protein** (chicken/pork/fish/mutton/beef/egg/tofu/beans, 1–4 pieces or 1–3 eggs): a piece is ~60g (a typical Myanmar curry piece, FAO/Myanmar Food Atlas), oil-free. Chicken/pork/beef/fish/tofu/beans are the same USDA-sourced per-100g values as their `data/foods.ts` equivalents (`chicken-thigh`, `pork-lean`, `beef-lean`, `fish-steamed`, `tofu-plain`, `lentils-cooked`), scaled to 60g; egg matches `egg-boiled`. **Mutton is estimated** — a generic USDA lean-lamb figure, since there's no `foods.ts` equivalent to scale from and no Myanmar-specific mutton curry source to hand.
+- **Oil** (light/normal/oily → 5/10/20 g): standard nutrition science, fat = 9 kcal/g.
+- **Vegetables**: `stir-fried` matches `data/foods.ts`'s `mixed-vegetables-stir-fry`; **`boiled` is estimated** (no added oil, no direct `foods.ts` equivalent).
+- **Soup**: **estimated** — a generic light broth-and-vegetable side, no specific dish or source to cite.
+- **Fried side**: matches `data/foods.ts`'s `pe-kyaw` (fried split-pea fritters, 3 pieces).
 
 ### `src/data/foods.ts`
 ~80 entries: common Myanmar dishes/ingredients (rice by bowl, curries, tea-shop items) plus basics (egg, chicken, fish, tofu, milk, fruit, bread). Each: `id`, `category` (the Foods tab's browse chip — `FoodCategory`, defined in `lib/foods.ts` not here, see that file's comment on why), `name {en,my}`, `serving {en,my}` (the unit a serving is counted in — bowl, piece, cup), `grams` (weight of one serving), `kcal`, `protein`, `carbs`, `fat`, `source` (named reference, or the ingredient breakdown for a mixed dish), `review?: true` (nutrients estimated, not read straight off a source — never silently invented).

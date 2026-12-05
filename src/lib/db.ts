@@ -1,5 +1,5 @@
 import Dexie, { type Table } from 'dexie';
-import type { Checkin, CustomExercise, Daily, Day, Item, Program, Session, SetLog, Settings, SyncTable } from './types';
+import type { Checkin, CustomExercise, Daily, Day, FoodLog, Item, Program, Session, SetLog, Settings, SyncTable } from './types';
 import type { WorkoutState } from './workout/types';
 import { TEMPLATE, DEFAULT_TARGETS, MEALS } from '../data/template';
 
@@ -19,6 +19,7 @@ export class FirstRepDB extends Dexie {
   daily!: Table<Daily, string>;
   customExercises!: Table<CustomExercise & { id: string }, string>;
   settings!: Table<Settings, string>;
+  foodLogs!: Table<FoodLog, string>;
   outbox!: Table<OutboxEntry, number>;
   meta!: Table<Meta, string>;
   media!: Table<Media, string>;
@@ -76,6 +77,12 @@ export class FirstRepDB extends Dexie {
         s.activity = 'light';
       });
       await tx.table('checkins').toCollection().modify((c: Checkin) => { c.neck = null; });
+    });
+    // Replaces the old tick-box portion checklist with real logged meals (ROADMAP M2.17 #1) —
+    // existing `daily.portions` arrays are harmless leftover data, left in place unread rather
+    // than migrated; they were checkboxes, not something worth preserving.
+    this.version(5).stores({
+      foodLogs: 'id, date, meal, updatedAt',
     });
   }
 }

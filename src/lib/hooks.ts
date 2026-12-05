@@ -21,5 +21,5 @@ export function useExercises(): Map<string, Exercise> | undefined {
 }
 
 export function useDaily() {
-  return useLiveQuery(async () => (await db.daily.get(todayKey())) ?? { id: todayKey(), water: 0, portions: [], updatedAt: 0 }, []);
+  return useLiveQuery(async () => (await db.daily.get(todayKey())) ?? { id: todayKey(), water: 0, updatedAt: 0 }, []);
 }

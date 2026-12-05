@@ -89,8 +89,28 @@ export type Checkin = Synced & {
   /** Neck circumference, inches — only used for the Navy body-fat estimate (ROADMAP M2.11). */
   neck: number | null;
 };
-export type Daily = Synced & { water: number; portions: number[] };
+export type Daily = Synced & { water: number };
 export type CustomExercise = Synced & Omit<Exercise, 'id'>;
+
+export type MealKey = 'breakfast' | 'lunch' | 'snack' | 'dinner';
+/** How a meal entry was logged (ROADMAP M2.17): 'hand' = the four portion steppers, 'food' = a
+ * `src/data/foods.ts` search result (`foodId` set), 'quick' = typed kcal/protein with no food
+ * reference, 'barcode' = an Open Food Facts lookup (#8). */
+export type FoodLogKind = 'hand' | 'food' | 'barcode' | 'quick';
+export type FoodLog = Synced & {
+  date: string;
+  meal: MealKey;
+  kind: FoodLogKind;
+  /** What shows in the meal card — a food name, "Palm of protein", or the user's own quick-add text. */
+  label: string;
+  /** Servings for 'food', hand-portion count for 'hand', 1 for 'quick'/'barcode'. */
+  qty: number;
+  kcal: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  foodId?: string | null;
+};
 
 export type FoodMode = 'gym' | 'custom' | 'off' | null;
 export type FoodTargets = { kcal: number; protein: number; carbs: number; fat: number; waterGlasses: number };
@@ -112,5 +132,5 @@ export type Settings = Synced & {
   food: FoodPlan;
 };
 
-export const SYNC_TABLES = ['programs', 'days', 'items', 'sessions', 'setLogs', 'checkins', 'daily', 'customExercises', 'settings'] as const;
+export const SYNC_TABLES = ['programs', 'days', 'items', 'sessions', 'setLogs', 'checkins', 'daily', 'customExercises', 'settings', 'foodLogs'] as const;
 export type SyncTable = (typeof SYNC_TABLES)[number];

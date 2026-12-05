@@ -47,7 +47,7 @@ One-time note: the very first time this ships, users already running the old `au
 
 ## 3. Local data (Dexie)
 
-Database name `firstrep`. Current schema = version 2 (ROADMAP M1.2).
+Database name `firstrep`. Current schema = version 5 (ROADMAP M2.17 #1).
 
 | Table | Synced | Key / indexes | Holds |
 | --- | --- | --- | --- |
@@ -57,7 +57,8 @@ Database name `firstrep`. Current schema = version 2 (ROADMAP M1.2).
 | `sessions` | yes | `id, dayId, startedAt, status` | startedAt, endedAt, status active/done/abandoned |
 | `setLogs` | yes | `id, sessionId, exerciseId, itemId, at` | setNo, reps, seconds, weightKg, rating, swappedFrom, pain, `itemId`/`round`/`blockId` (task mapping), `skipped: boolean` |
 | `checkins` | yes | `id, date` | weightKg, waist, hips, chest, arm, thigh (inches) |
-| `daily` | yes | `id` (= YYYY-MM-DD) | water glasses, portions ticked |
+| `daily` | yes | `id` (= YYYY-MM-DD) | water glasses |
+| `foodLogs` | yes | `id, date, meal, updatedAt` | one logged meal item: kind (hand/food/barcode/quick), label, qty, kcal/protein/carbs/fat, `foodId?` (ROADMAP M2.17 #1) |
 | `customExercises` | yes | `id` | user-made exercises (same shape as built-ins) |
 | `settings` | yes | `id` (= `me`) | lang, unit, sound, onboarded, readiness, targets |
 | `outbox` | local | `++seq, table, rowId` | rows waiting to sync |

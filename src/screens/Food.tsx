@@ -3,7 +3,6 @@ import { useApp } from '../lib/app';
 import { useDaily } from '../lib/hooks';
 import { save, updateSettings } from '../lib/db';
 import { foodPlanActive, showPortionChecklist } from '../lib/coach';
-import { PORTIONS } from '../data/template';
 import { FoodPlanEditor, FoodPlanSheet } from '../components/FoodPlan';
 import { Skeleton } from '../components/ui';
 import type { FoodPlan } from '../lib/types';
@@ -11,7 +10,6 @@ import type { Key } from '../lib/i18n';
 
 export default function Food() {
   const { t, settings } = useApp();
-  const lang = settings.lang;
   const daily = useDaily();
   const [editing, setEditing] = useState(false);
   if (!daily) return <Skeleton rows={4} />;
@@ -19,7 +17,6 @@ export default function Food() {
   const now = new Date();
   const hour = now.getHours() + now.getMinutes() / 60;
   const nextIdx = meals.findIndex((m) => Number(m.time.slice(0, 2)) + Number(m.time.slice(3)) / 60 > hour);
-  const toggle = (i: number) => save('daily', { ...daily, portions: daily.portions.includes(i) ? daily.portions.filter((x) => x !== i) : [...daily.portions, i] });
   const setWater = (n: number) => save('daily', { ...daily, water: daily.water === n ? n - 1 : n });
   const savePlan = (plan: FoodPlan) => void updateSettings({ food: plan });
 
@@ -37,22 +34,6 @@ export default function Food() {
       </div>
     );
   }
-
-  const group = (g: 'protein' | 'carbs' | 'fat', title: string) => {
-    const rows = PORTIONS.map((p, i) => ({ p, i })).filter((x) => x.p.group === g);
-    return (
-      <section className="section">
-        <div className="between"><h2 className="h2">{title}</h2><span className="small muted">{t('ticked', { n: rows.filter((r) => daily.portions.includes(r.i)).length, m: rows.length })}</span></div>
-        {rows.map(({ p, i }) => (
-          <label key={i} className="chk">
-            <input type="checkbox" checked={daily.portions.includes(i)} onChange={() => void toggle(i)} />
-            <span className="grow" style={{ fontSize: 15 }}>{p.name[lang]}</span>
-            <span className="small" style={{ whiteSpace: 'nowrap' }}>{p.qty[lang]}</span>
-          </label>
-        ))}
-      </section>
-    );
-  };
 
   return (
     <div className="page">
@@ -89,15 +70,10 @@ export default function Food() {
       </section>
 
       {showPortionChecklist(mode) && (
-        <>
-          {group('protein', t('proteinToday'))}
-          {group('carbs', t('carbsToday'))}
-          {group('fat', t('fatToday'))}
-          <section className="section">
-            <h2 className="h2">{t('avoid')}</h2>
-            <p style={{ margin: '4px 0 0' }}>{t('avoidList')}</p>
-          </section>
-        </>
+        <section className="section">
+          <h2 className="h2">{t('avoid')}</h2>
+          <p style={{ margin: '4px 0 0' }}>{t('avoidList')}</p>
+        </section>
       )}
 
       {editing && <FoodPlanSheet current={settings.food} onClose={() => setEditing(false)} onSave={savePlan} onOff={() => savePlan({ mode: 'off', targets: tg, meals })} />}

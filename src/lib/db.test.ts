@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { FirstRepDB, useDatabase, db, ensureProgram, markGuideSeen, programDays, remove, resetToTemplate, save, seenGuideIds, alive } from './db';
 import { BUILT_IN } from './exercises';
 import { TEMPLATE } from '../data/template';
+import type { FoodLog } from './types';
 
 /** The v1 schema, frozen, so the upgrade test seeds data the way v0.1 actually wrote it. */
 function openV1(name: string) {
@@ -47,6 +48,15 @@ function openV2(name: string) {
     activeWorkout: 'id',
   });
   return v2;
+}
+
+/** The v4 schema, frozen, for the v5 (foodLogs) upgrade test — v3/v4 only ran `.upgrade()`
+ * transforms, no store changes, so this is v2's stores plus two empty version bumps. */
+function openV4(name: string) {
+  const v4 = openV2(name);
+  v4.version(3).stores({});
+  v4.version(4).stores({});
+  return v4;
 }
 
 beforeEach(async () => { useDatabase(new FirstRepDB('test-' + Math.random())); });
@@ -153,6 +163,29 @@ describe('schema v4 upgrade (profile + neck)', () => {
     const checkin = await v4.checkins.get('c1');
     expect(checkin).toMatchObject({ neck: null });
     v4.close();
+  });
+});
+
+describe('schema v5 upgrade (foodLogs, ROADMAP M2.17 #1)', () => {
+  it('keeps an existing daily row (old portion ticks and all) and accepts a new foodLogs row', async () => {
+    const name = 'test-' + Math.random();
+    const old = openV4(name);
+    await old.open();
+    await old.table('daily').put({ id: '2026-01-01', water: 4, portions: [0, 2, 5], updatedAt: 1 });
+    old.close();
+
+    const v5 = new FirstRepDB(name);
+    await v5.open();
+    useDatabase(v5);
+    const daily = await v5.daily.get('2026-01-01');
+    expect(daily).toMatchObject({ water: 4 });
+    const logged = await save('foodLogs', {
+      id: 'f1', date: '2026-01-01', meal: 'breakfast', kind: 'hand', label: 'Palm of protein', qty: 1,
+      kcal: 130, protein: 24, carbs: 0, fat: 0, foodId: null,
+    } as unknown as FoodLog);
+    expect(logged.kcal).toBe(130);
+    expect(await v5.foodLogs.get('f1')).toMatchObject({ meal: 'breakfast', kind: 'hand' });
+    v5.close();
   });
 });
 

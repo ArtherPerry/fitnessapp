@@ -6,6 +6,8 @@
  * point is a quick visual log, not a blocked screen; every other body estimate in `lib/body.ts`
  * returns null instead of guessing because those feed real suggestions, not a quick tap. */
 
+import { MEAL_SPLIT } from './coach';
+import { DEFAULT_TARGETS, MEALS } from '../data/template';
 import type { FoodLog, MealKey } from './types';
 
 export type Sex = 'male' | 'female';
@@ -60,6 +62,22 @@ export function sameAsYesterday(logs: FoodLog[], meal: MealKey, today: string): 
   return logs
     .filter((l) => l.date === y && l.meal === meal && !l.deletedAt)
     .map((l) => ({ date: today, meal, kind: l.kind, label: l.label, qty: l.qty, kcal: l.kcal, protein: l.protein, carbs: l.carbs, fat: l.fat, foodId: l.foodId }));
+}
+
+/** A one-tap "Gym {meal}" log entry (ROADMAP M2.17 #5), replacing the old portion checklist in
+ * gym mode: kcal/protein come straight from `template.ts`'s `MEALS` (the gym's own diet sheet
+ * numbers for that meal — exact, not derived); carbs/fat aren't broken out per meal anywhere in
+ * the source data, so they're split from the day's `DEFAULT_TARGETS` by the same `MEAL_SPLIT`
+ * ratio `coach.ts#splitMeals` already uses for a custom plan's meals. */
+export function gymMealMacros(meal: MealKey): Macros {
+  const m = MEALS.find((x) => x.key === meal);
+  const share = MEAL_SPLIT[meal] ?? 0;
+  return {
+    kcal: m?.kcal ?? 0,
+    protein: m?.protein ?? 0,
+    carbs: Math.round(DEFAULT_TARGETS.carbs * share),
+    fat: Math.round(DEFAULT_TARGETS.fat * share),
+  };
 }
 
 /** Distinct `foodId`s from `kind: 'food'` logs, most recently logged first — the add sheet's

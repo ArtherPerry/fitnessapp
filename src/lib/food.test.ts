@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { handPortionMacros, handPortionsTotal, recentFoodIds, sameAsYesterday, sumMacros, yesterdayKey, type HandPortions } from './food';
+import { gymMealMacros, handPortionMacros, handPortionsTotal, recentFoodIds, sameAsYesterday, sumMacros, yesterdayKey, type HandPortions } from './food';
 import type { FoodLog } from './types';
 
 const zero: HandPortions = { protein: 0, carbs: 0, veg: 0, fat: 0 };
@@ -82,6 +82,15 @@ describe('sameAsYesterday (ROADMAP M2.17 #4)', () => {
       log({ id: 'y2', date: '2025-12-31', meal: 'breakfast' }), // wrong day (2 days back)
     ];
     expect(sameAsYesterday(logs, 'breakfast', '2026-01-02')).toEqual([]);
+  });
+});
+
+describe('gymMealMacros (ROADMAP M2.17 #5)', () => {
+  it('uses the gym plan\'s own per-meal kcal/protein, with carbs/fat split by the same ratio as splitMeals', () => {
+    expect(gymMealMacros('breakfast')).toEqual({ kcal: 450, protein: 37, carbs: 32, fat: 19 });
+    expect(gymMealMacros('lunch')).toEqual({ kcal: 600, protein: 43, carbs: 43, fat: 26 });
+    expect(gymMealMacros('snack')).toEqual({ kcal: 150, protein: 0, carbs: 11, fat: 6 });
+    expect(gymMealMacros('dinner')).toEqual({ kcal: 300, protein: 43, carbs: 21, fat: 13 });
   });
 });
 

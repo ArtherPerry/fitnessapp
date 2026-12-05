@@ -4,7 +4,7 @@ import { useApp } from '../lib/app';
 import { useDaily } from '../lib/hooks';
 import { alive, db, remove, save, todayKey, uid, updateSettings } from '../lib/db';
 import { foodPlanActive, showPortionChecklist } from '../lib/coach';
-import { sameAsYesterday, sumMacros, yesterdayKey } from '../lib/food';
+import { gymMealMacros, sameAsYesterday, sumMacros, yesterdayKey } from '../lib/food';
 import { FoodPlanEditor, FoodPlanSheet } from '../components/FoodPlan';
 import { AddMealSheet } from '../components/AddMealSheet';
 import { Icon, Skeleton, toastAction } from '../components/ui';
@@ -47,6 +47,13 @@ export default function Food() {
   };
   const addSameAsYesterday = async (meal: MealKey) => {
     for (const row of sameAsYesterday(yesterdayLogs ?? [], meal, today)) await save('foodLogs', { ...row, id: uid() } as FoodLog);
+  };
+  const addGymMeal = async (meal: MealKey) => {
+    const macros = gymMealMacros(meal);
+    await save('foodLogs', {
+      id: uid(), date: today, meal, kind: 'quick', label: t('gymMealButton', { meal: t(meal as Key) }), qty: 1,
+      kcal: macros.kcal, protein: macros.protein, carbs: macros.carbs, fat: macros.fat, foodId: null,
+    } as FoodLog);
   };
 
   return (
@@ -97,8 +104,9 @@ export default function Food() {
               <button className="icon-btn" aria-label={t('addToMeal')} onClick={() => setAddingMeal(key)}><Icon name="plus" size={20} /></button>
             </div>
             {items.length === 0 ? (
-              <div style={{ padding: '6px 0' }}>
-                <p className="small muted" style={{ margin: '0 0 6px' }}>{t('noMealLogged')}</p>
+              <div style={{ padding: '6px 0', display: 'grid', gap: 4 }}>
+                <p className="small muted" style={{ margin: '0 0 2px' }}>{t('noMealLogged')}</p>
+                {mode === 'gym' && <button className="link" onClick={() => void addGymMeal(key)}>{t('gymMealButton', { meal: t(key as Key) })}</button>}
                 {yesterdayHasItems && <button className="link" onClick={() => void addSameAsYesterday(key)}>{t('sameAsYesterday')}</button>}
               </div>
             ) : (

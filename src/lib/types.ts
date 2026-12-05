@@ -130,6 +130,11 @@ export type Settings = Synced & {
   sex: 'male' | 'female' | null;
   activity: 'light' | 'moderate' | 'active';
   food: FoodPlan;
+  /** The add-meal sheet's "Favourites" in the Foods tab (ROADMAP M2.17 #4) — ids into
+   * `src/data/foods.ts`. Undefined (every pre-existing settings row) means none yet. */
+  favoriteFoodIds?: string[];
+  /** "Portions only" — hides kcal/protein/carbs/fat numbers on the Food tab (ROADMAP M2.17 #4). */
+  foodPortionsOnly?: boolean;
 };
 
 export const SYNC_TABLES = ['programs', 'days', 'items', 'sessions', 'setLogs', 'checkins', 'daily', 'customExercises', 'settings', 'foodLogs'] as const;

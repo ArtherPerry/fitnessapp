@@ -96,6 +96,7 @@ export default function Settings() {
         <Row label={t('language')}>{seg(settings.lang, [['en', 'English'], ['my', 'မြန်မာ']], (v) => void updateSettings({ lang: v }))}</Row>
         <Row label={t('units')}>{seg(settings.unit, [['lb', 'lb'], ['kg', 'kg']], (v) => void updateSettings({ unit: v }))}</Row>
         <Row label={t('sound')}>{seg(settings.sound ? 'on' : 'off', [['on', t('on')], ['off', t('off')]], (v) => void updateSettings({ sound: v === 'on' }))}</Row>
+        <Row label={t('foodPortionsOnly')}>{seg(settings.foodPortionsOnly ? 'on' : 'off', [['on', t('on')], ['off', t('off')]], (v) => void updateSettings({ foodPortionsOnly: v === 'on' }))}</Row>
         <button className="between" style={{ width: '100%', alignItems: 'center', padding: '10px 0', border: 0, borderBottom: '1px solid var(--line2)', background: 'none' }} onClick={() => setFoodOpen(true)}>
           <span>{t('foodPlanRow')}</span><span className="small muted">{foodStatus}</span>
         </button>

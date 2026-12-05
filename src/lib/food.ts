@@ -6,6 +6,8 @@
  * point is a quick visual log, not a blocked screen; every other body estimate in `lib/body.ts`
  * returns null instead of guessing because those feed real suggestions, not a quick tap. */
 
+import type { FoodLog, MealKey } from './types';
+
 export type Sex = 'male' | 'female';
 export type HandPortionKind = 'protein' | 'carbs' | 'veg' | 'fat';
 export type Macros = { kcal: number; protein: number; carbs: number; fat: number };
@@ -35,4 +37,41 @@ export function handPortionsTotal(portions: HandPortions, sex: Sex | null): Macr
   const per = handPortionMacros(sex);
   const kinds: HandPortionKind[] = ['protein', 'carbs', 'veg', 'fat'];
   return round(kinds.reduce((total, k) => add(total, scale(per[k], portions[k])), { kcal: 0, protein: 0, carbs: 0, fat: 0 }));
+}
+
+/** Food tab (ROADMAP M2.17 #4) — today's totals, meal cards, "Same as yesterday", Recent foods. */
+
+export function sumMacros(items: Pick<FoodLog, 'kcal' | 'protein' | 'carbs' | 'fat'>[]): Macros {
+  return items.reduce((a, b) => add(a, b), { kcal: 0, protein: 0, carbs: 0, fat: 0 });
+}
+
+/** One calendar day back from a `YYYY-MM-DD` string — pure string math, no `Date`-vs-timezone
+ * surprises from `db.ts`'s `todayKey(d: Date)`, since this never takes "now" as an input. */
+export function yesterdayKey(date: string): string {
+  const d = new Date(`${date}T00:00:00`);
+  d.setDate(d.getDate() - 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/** The rows "Same as yesterday" should create for this meal — plain data, no `id`/`updatedAt`; the
+ * caller `save()`s each one. Empty if yesterday had nothing logged for this meal. */
+export function sameAsYesterday(logs: FoodLog[], meal: MealKey, today: string): Omit<FoodLog, 'id' | 'updatedAt'>[] {
+  const y = yesterdayKey(today);
+  return logs
+    .filter((l) => l.date === y && l.meal === meal && !l.deletedAt)
+    .map((l) => ({ date: today, meal, kind: l.kind, label: l.label, qty: l.qty, kcal: l.kcal, protein: l.protein, carbs: l.carbs, fat: l.fat, foodId: l.foodId }));
+}
+
+/** Distinct `foodId`s from `kind: 'food'` logs, most recently logged first — the add sheet's
+ * "Recent" list, needing no storage of its own since the user's own history already has it. */
+export function recentFoodIds(logs: FoodLog[], limit = 8): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const l of [...logs].sort((a, b) => b.updatedAt - a.updatedAt)) {
+    if (l.kind !== 'food' || !l.foodId || seen.has(l.foodId)) continue;
+    seen.add(l.foodId);
+    out.push(l.foodId);
+    if (out.length >= limit) break;
+  }
+  return out;
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { handPortionMacros, handPortionsTotal, type HandPortions } from './food';
+import { handPortionMacros, handPortionsTotal, recentFoodIds, sameAsYesterday, sumMacros, yesterdayKey, type HandPortions } from './food';
+import type { FoodLog } from './types';
 
 const zero: HandPortions = { protein: 0, carbs: 0, veg: 0, fat: 0 };
 
@@ -47,5 +48,55 @@ describe('handPortionsTotal (ROADMAP M2.17 #2)', () => {
   it('uses the female palm value when sex is female', () => {
     const total = handPortionsTotal({ protein: 2, carbs: 0, veg: 0, fat: 0 }, 'female');
     expect(total).toEqual({ kcal: 220, protein: 40, carbs: 0, fat: 0 });
+  });
+});
+
+const log = (over: Partial<FoodLog> = {}): FoodLog => ({
+  id: 'x', updatedAt: 1, date: '2026-01-02', meal: 'breakfast', kind: 'hand', label: 'Palm of protein',
+  qty: 1, kcal: 130, protein: 24, carbs: 0, fat: 0, foodId: null, ...over,
+});
+
+describe('sumMacros (ROADMAP M2.17 #4)', () => {
+  it('is zero for no items', () => { expect(sumMacros([])).toEqual({ kcal: 0, protein: 0, carbs: 0, fat: 0 }); });
+  it('adds every field across items', () => {
+    expect(sumMacros([log({ kcal: 100, protein: 10, carbs: 5, fat: 2 }), log({ kcal: 50, protein: 5, carbs: 3, fat: 1 })]))
+      .toEqual({ kcal: 150, protein: 15, carbs: 8, fat: 3 });
+  });
+});
+
+describe('yesterdayKey (ROADMAP M2.17 #4)', () => {
+  it('steps back one calendar day', () => { expect(yesterdayKey('2026-03-01')).toBe('2026-02-28'); });
+  it('crosses a year boundary', () => { expect(yesterdayKey('2026-01-01')).toBe('2025-12-31'); });
+});
+
+describe('sameAsYesterday (ROADMAP M2.17 #4)', () => {
+  it('copies yesterday\'s logs for this meal onto today, as new unsaved rows', () => {
+    const logs = [log({ id: 'y1', date: '2026-01-01', meal: 'breakfast', label: 'Rice', kcal: 260, protein: 5 })];
+    const rows = sameAsYesterday(logs, 'breakfast', '2026-01-02');
+    expect(rows).toEqual([{ date: '2026-01-02', meal: 'breakfast', kind: 'hand', label: 'Rice', qty: 1, kcal: 260, protein: 5, carbs: 0, fat: 0, foodId: null }]);
+  });
+
+  it('ignores other meals and other days', () => {
+    const logs = [
+      log({ id: 'y1', date: '2026-01-01', meal: 'lunch' }), // wrong meal
+      log({ id: 'y2', date: '2025-12-31', meal: 'breakfast' }), // wrong day (2 days back)
+    ];
+    expect(sameAsYesterday(logs, 'breakfast', '2026-01-02')).toEqual([]);
+  });
+});
+
+describe('recentFoodIds (ROADMAP M2.17 #4)', () => {
+  it('lists distinct food ids, most recently logged first', () => {
+    const logs = [
+      log({ id: 'a', kind: 'food', foodId: 'rice', updatedAt: 1 }),
+      log({ id: 'b', kind: 'food', foodId: 'egg-boiled', updatedAt: 3 }),
+      log({ id: 'c', kind: 'food', foodId: 'rice', updatedAt: 2 }), // rice again, more recently than 'a'
+    ];
+    expect(recentFoodIds(logs)).toEqual(['egg-boiled', 'rice']);
+  });
+
+  it('ignores hand/quick/barcode logs (no foodId) and respects the limit', () => {
+    const logs = Array.from({ length: 10 }, (_, i) => log({ id: `f${i}`, kind: 'food', foodId: `food-${i}`, updatedAt: i }));
+    expect(recentFoodIds([...logs, log({ id: 'h', kind: 'hand', foodId: null })], 3)).toEqual(['food-9', 'food-8', 'food-7']);
   });
 });

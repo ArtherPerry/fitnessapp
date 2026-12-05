@@ -80,6 +80,46 @@ export function gymMealMacros(meal: MealKey): Macros {
   };
 }
 
+/** A day "counts" as logged with at least 2 distinct meals (ROADMAP M2.17 #6) — a single quick
+ * entry isn't enough to trust the day's totals for a streak or an average. */
+export function isDayLogged(logs: FoodLog[], date: string): boolean {
+  const meals = new Set(logs.filter((l) => l.date === date && !l.deletedAt).map((l) => l.meal));
+  return meals.size >= 2;
+}
+
+/** Consecutive logged days counting back from `today` (ROADMAP M2.17 #6), mirroring
+ * `badges.ts#weeklyStreak`'s leniency on the current period: if today itself isn't logged yet
+ * (the day isn't over), that alone doesn't break the streak — any earlier gap does. */
+export function loggingStreak(logs: FoodLog[], today: string): number {
+  let streak = 0;
+  let cursor = today;
+  for (;;) {
+    if (isDayLogged(logs, cursor)) streak++;
+    else if (cursor !== today) break;
+    cursor = yesterdayKey(cursor);
+  }
+  return streak;
+}
+
+/** Average macros per logged day over the last `days` days up to and including `today`
+ * (ROADMAP M2.17 #6) — unlogged days in the window are skipped rather than counted as zero, so a
+ * few busy days that got skipped don't drag the average down. `null` with nothing logged in the
+ * window at all, so callers can fall back to a target-based estimate instead of showing a zero. */
+export function recentIntakeAverage(logs: FoodLog[], today: string, days: number): { avg: Macros; loggedDays: number } | null {
+  let cursor = today;
+  let loggedDays = 0;
+  let total: Macros = { kcal: 0, protein: 0, carbs: 0, fat: 0 };
+  for (let i = 0; i < days; i++) {
+    if (isDayLogged(logs, cursor)) {
+      loggedDays++;
+      total = add(total, sumMacros(logs.filter((l) => l.date === cursor && !l.deletedAt)));
+    }
+    cursor = yesterdayKey(cursor);
+  }
+  if (loggedDays === 0) return null;
+  return { loggedDays, avg: round(scale(total, 1 / loggedDays)) };
+}
+
 /** Distinct `foodId`s from `kind: 'food'` logs, most recently logged first — the add sheet's
  * "Recent" list, needing no storage of its own since the user's own history already has it. */
 export function recentFoodIds(logs: FoodLog[], limit = 8): string[] {

@@ -7,6 +7,7 @@ import { useExercises, useProgram } from '../lib/hooks';
 import { exName } from '../lib/exercises';
 import { inToCm, measurementRows, toDisplayWeight } from '../lib/coach';
 import { bestSet, sessionsFor, trend, type Trend } from '../lib/history';
+import { recentIntakeAverage } from '../lib/food';
 import { BADGE_ICON, BADGE_IDS, BADGE_LABEL, earnedBadges, weeklyStreak } from '../lib/badges';
 import {
   asianWaistLimitCm, bmi, bmiCategory, bmr, bodyFatNavy, isWeightSteady, sevenDayAverageKg, tdee,
@@ -61,6 +62,7 @@ export default function Progress() {
     async () => new Set(alive(await db.sessions.toArray()).filter((s) => s.status === 'done' && s.kind === 'routine').map((s) => todayKey(new Date(s.startedAt)))),
     [],
   );
+  const foodLogs = useLiveQuery(async () => alive(await db.foodLogs.toArray()), []);
   const [editing, setEditing] = useState<Checkin | 'new' | null>(null);
   const [editingProfile, setEditingProfile] = useState(false);
   if (!checkins || !p) return <Skeleton hero rows={3} />;
@@ -75,6 +77,10 @@ export default function Progress() {
   const changePerWeek = weeklyChangeKg(weeklyWeightAverages(weights, 4));
   const change3Week = weeklyChangeKg(weeklyWeightAverages(weights, 3));
   const showSteadyNudge = settings.food.mode === 'custom' && isWeightSteady(change3Week);
+  // When there's enough real logging (ROADMAP M2.17 #6), ground the nudge in the actual 14-day
+  // average intake instead of a generic "100-200 kcal less" guess — otherwise fall back as before.
+  const intake14 = recentIntakeAverage(foodLogs ?? [], todayKey(), 14);
+  const realIntakeNudge = intake14 != null && intake14.loggedDays >= 10 ? intake14.avg.kcal : null;
   const firstM = checkins[0], lastM = checkins.at(-1);
   const rows = measurementRows(firstM, lastM);
 
@@ -175,7 +181,13 @@ export default function Progress() {
                 {t('weeklyChange', { n: `${changePerWeek > 0 ? '+' : ''}${toDisplayWeight(changePerWeek, unit)!.toFixed(1)}` })}
               </p>
             )}
-            {showSteadyNudge && <p className="small" style={{ margin: '8px 0 0', fontWeight: 600 }}>{t('weightSteadyNudge')}</p>}
+            {showSteadyNudge && (
+              <p className="small" style={{ margin: '8px 0 0', fontWeight: 600 }}>
+                {realIntakeNudge != null
+                  ? t('weightSteadyNudgeReal', { avg: Math.round(realIntakeNudge), suggested: Math.round(realIntakeNudge) - 150 })
+                  : t('weightSteadyNudge')}
+              </p>
+            )}
           </>
         ) : <p className="muted">{t('noCheckins')}</p>}
       </section>

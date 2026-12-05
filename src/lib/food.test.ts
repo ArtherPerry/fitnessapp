@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { gymMealMacros, handPortionMacros, handPortionsTotal, recentFoodIds, sameAsYesterday, sumMacros, yesterdayKey, type HandPortions } from './food';
+import {
+  gymMealMacros, handPortionMacros, handPortionsTotal, isDayLogged, loggingStreak, recentFoodIds,
+  recentIntakeAverage, sameAsYesterday, sumMacros, yesterdayKey, type HandPortions,
+} from './food';
 import type { FoodLog } from './types';
 
 const zero: HandPortions = { protein: 0, carbs: 0, veg: 0, fat: 0 };
@@ -91,6 +94,83 @@ describe('gymMealMacros (ROADMAP M2.17 #5)', () => {
     expect(gymMealMacros('lunch')).toEqual({ kcal: 600, protein: 43, carbs: 43, fat: 26 });
     expect(gymMealMacros('snack')).toEqual({ kcal: 150, protein: 0, carbs: 11, fat: 6 });
     expect(gymMealMacros('dinner')).toEqual({ kcal: 300, protein: 43, carbs: 21, fat: 13 });
+  });
+});
+
+describe('isDayLogged (ROADMAP M2.17 #6)', () => {
+  it('is false with no meals logged', () => { expect(isDayLogged([], '2026-03-01')).toBe(false); });
+  it('is false with only one meal logged', () => {
+    expect(isDayLogged([log({ date: '2026-03-01', meal: 'breakfast' })], '2026-03-01')).toBe(false);
+  });
+  it('is true with two distinct meals logged', () => {
+    const logs = [log({ id: 'a', date: '2026-03-01', meal: 'breakfast' }), log({ id: 'b', date: '2026-03-01', meal: 'lunch' })];
+    expect(isDayLogged(logs, '2026-03-01')).toBe(true);
+  });
+  it('ignores deleted logs and logs on other days', () => {
+    const logs = [
+      log({ id: 'a', date: '2026-03-01', meal: 'breakfast' }),
+      log({ id: 'b', date: '2026-03-01', meal: 'lunch', deletedAt: 1 }),
+      log({ id: 'c', date: '2026-03-02', meal: 'dinner' }),
+    ];
+    expect(isDayLogged(logs, '2026-03-01')).toBe(false);
+  });
+});
+
+describe('loggingStreak (ROADMAP M2.17 #6)', () => {
+  it('is 0 with nothing logged', () => { expect(loggingStreak([], '2026-03-05')).toBe(0); });
+
+  it('counts consecutive logged days back from today', () => {
+    const logs = ['2026-03-05', '2026-03-04', '2026-03-03'].flatMap((d) => [
+      log({ id: `${d}-b`, date: d, meal: 'breakfast' }),
+      log({ id: `${d}-l`, date: d, meal: 'lunch' }),
+    ]);
+    expect(loggingStreak(logs, '2026-03-05')).toBe(3);
+  });
+
+  it('stops at the first gap', () => {
+    const logs = ['2026-03-05', '2026-03-04'].flatMap((d) => [
+      log({ id: `${d}-b`, date: d, meal: 'breakfast' }),
+      log({ id: `${d}-l`, date: d, meal: 'lunch' }),
+    ]);
+    // 2026-03-03 has nothing logged, so the streak stops there even though 03-02 has 2 meals
+    logs.push(log({ id: 'old-b', date: '2026-03-02', meal: 'breakfast' }), log({ id: 'old-l', date: '2026-03-02', meal: 'lunch' }));
+    expect(loggingStreak(logs, '2026-03-05')).toBe(2);
+  });
+
+  it('does not break the streak if today itself is not yet logged', () => {
+    const logs = ['2026-03-04', '2026-03-03'].flatMap((d) => [
+      log({ id: `${d}-b`, date: d, meal: 'breakfast' }),
+      log({ id: `${d}-l`, date: d, meal: 'lunch' }),
+    ]);
+    expect(loggingStreak(logs, '2026-03-05')).toBe(2);
+  });
+});
+
+describe('recentIntakeAverage (ROADMAP M2.17 #6)', () => {
+  it('is null with no logged days in the window', () => { expect(recentIntakeAverage([], '2026-03-05', 7)).toBeNull(); });
+
+  it('averages macros across logged days only, ignoring unlogged days in the window', () => {
+    const logs = [
+      log({ id: 'a1', date: '2026-03-05', meal: 'breakfast', kcal: 300, protein: 20, carbs: 30, fat: 10 }),
+      log({ id: 'a2', date: '2026-03-05', meal: 'lunch', kcal: 500, protein: 30, carbs: 50, fat: 15 }),
+      log({ id: 'b1', date: '2026-03-04', meal: 'breakfast', kcal: 200, protein: 10, carbs: 20, fat: 5 }),
+      log({ id: 'b2', date: '2026-03-04', meal: 'lunch', kcal: 400, protein: 20, carbs: 40, fat: 10 }),
+      // 2026-03-03: only one meal, so it's not a "logged day" and shouldn't count
+      log({ id: 'c1', date: '2026-03-03', meal: 'breakfast', kcal: 1000, protein: 100, carbs: 100, fat: 100 }),
+    ];
+    const result = recentIntakeAverage(logs, '2026-03-05', 7);
+    expect(result).toEqual({ loggedDays: 2, avg: { kcal: 700, protein: 40, carbs: 70, fat: 20 } });
+  });
+
+  it('only looks back the given number of days', () => {
+    const logs = [
+      log({ id: 'a1', date: '2026-03-05', meal: 'breakfast', kcal: 300, protein: 20, carbs: 30, fat: 10 }),
+      log({ id: 'a2', date: '2026-03-05', meal: 'lunch', kcal: 300, protein: 20, carbs: 30, fat: 10 }),
+      // 10 days back — outside a 7-day window
+      log({ id: 'old1', date: '2026-02-23', meal: 'breakfast', kcal: 9999, protein: 999, carbs: 999, fat: 999 }),
+      log({ id: 'old2', date: '2026-02-23', meal: 'lunch', kcal: 9999, protein: 999, carbs: 999, fat: 999 }),
+    ];
+    expect(recentIntakeAverage(logs, '2026-03-05', 7)).toEqual({ loggedDays: 1, avg: { kcal: 600, protein: 40, carbs: 60, fat: 20 } });
   });
 });
 

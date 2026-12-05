@@ -4,7 +4,7 @@ import { useApp } from '../lib/app';
 import { useDaily } from '../lib/hooks';
 import { alive, db, remove, save, todayKey, uid, updateSettings } from '../lib/db';
 import { foodPlanActive, showPortionChecklist } from '../lib/coach';
-import { gymMealMacros, sameAsYesterday, sumMacros, yesterdayKey } from '../lib/food';
+import { gymMealMacros, loggingStreak, recentIntakeAverage, sameAsYesterday, sumMacros, yesterdayKey } from '../lib/food';
 import { FoodPlanEditor, FoodPlanSheet } from '../components/FoodPlan';
 import { AddMealSheet } from '../components/AddMealSheet';
 import { Icon, Skeleton, toastAction } from '../components/ui';
@@ -17,6 +17,7 @@ export default function Food() {
   const today = todayKey();
   const todayLogs = useLiveQuery(async () => alive(await db.foodLogs.where('date').equals(today).toArray()), [today]);
   const yesterdayLogs = useLiveQuery(async () => alive(await db.foodLogs.where('date').equals(yesterdayKey(today)).toArray()), [today]);
+  const allLogs = useLiveQuery(async () => alive(await db.foodLogs.toArray()), []);
   const [editing, setEditing] = useState(false);
   const [addingMeal, setAddingMeal] = useState<MealKey | null>(null);
   if (!daily || !todayLogs) return <Skeleton rows={4} />;
@@ -40,6 +41,8 @@ export default function Food() {
 
   const portionsOnly = !!settings.foodPortionsOnly;
   const totals = sumMacros(todayLogs);
+  const streak = loggingStreak(allLogs ?? [], today);
+  const weekAvg = recentIntakeAverage(allLogs ?? [], today, 7);
   const setWater = (n: number) => save('daily', { ...daily, water: daily.water === n ? n - 1 : n });
   const deleteLog = async (log: FoodLog) => {
     await remove('foodLogs', log.id);
@@ -81,6 +84,12 @@ export default function Food() {
           )}
         </div>
         {showPortionChecklist(mode) && <p className="small muted" style={{ margin: '8px 0 0' }}>{t('lateTip')}</p>}
+        {(streak > 0 || weekAvg) && (
+          <div className="between small muted" style={{ marginTop: 8 }}>
+            {streak > 0 && <span>{t('foodStreak', { n: streak })}</span>}
+            {!portionsOnly && weekAvg && <span>{t('foodWeeklyAvg', { kcal: weekAvg.avg.kcal, protein: weekAvg.avg.protein })}</span>}
+          </div>
+        )}
       </div>
 
       <section className="section">

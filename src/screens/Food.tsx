@@ -20,6 +20,8 @@ export default function Food() {
   const allLogs = useLiveQuery(async () => alive(await db.foodLogs.toArray()), []);
   const [editing, setEditing] = useState(false);
   const [addingMeal, setAddingMeal] = useState<MealKey | null>(null);
+  const [showDetails, setShowDetails] = useState(false);
+  const [gymTipsOpen, setGymTipsOpen] = useState(false);
   if (!daily || !todayLogs) return <Skeleton rows={4} />;
   const { mode, targets: tg, meals } = settings.food;
   const savePlan = (plan: FoodPlan) => void updateSettings({ food: plan });
@@ -43,7 +45,7 @@ export default function Food() {
   const totals = sumMacros(todayLogs);
   const streak = loggingStreak(allLogs ?? [], today);
   const weekAvg = recentIntakeAverage(allLogs ?? [], today, 7);
-  const setWater = (n: number) => save('daily', { ...daily, water: daily.water === n ? n - 1 : n });
+  const setWater = (n: number) => save('daily', { ...daily, water: Math.max(0, n) });
   const deleteLog = async (log: FoodLog) => {
     await remove('foodLogs', log.id);
     toastAction(t('removed'), { label: t('undo'), onClick: () => void save('foodLogs', { ...log, deletedAt: null }) });
@@ -67,7 +69,10 @@ export default function Food() {
       </header>
 
       <div className="pad" style={{ paddingTop: 10 }}>
-        <div style={{ border: '1px solid var(--line)', borderRadius: 10, padding: 16, display: 'grid', gap: 6 }}>
+        <button
+          style={{ width: '100%', border: '1px solid var(--line)', borderRadius: 10, padding: 16, display: 'grid', gap: 8, background: 'none', textAlign: 'left' }}
+          onClick={() => setShowDetails((v) => !v)}
+        >
           {portionsOnly ? (
             <p style={{ margin: 0, fontSize: 17, fontWeight: 700 }}>{t('mealsLoggedToday', { n: new Set(todayLogs.map((l) => l.meal)).size })}</p>
           ) : (
@@ -76,14 +81,18 @@ export default function Food() {
                 <span className="num" style={{ fontSize: 40 }}>{totals.protein}<span style={{ fontSize: 18 }}> g</span></span>
                 <span className="muted">/ {tg.protein} g {t('protein')}</span>
               </div>
-              <div className="between small muted">
-                <span>{totals.kcal} / {tg.kcal} {t('kcal')}</span>
-                <span>{totals.carbs} / {tg.carbs} g {t('carbs')} · {totals.fat} / {tg.fat} g {t('fat')}</span>
+              <div className="progressline"><i style={{ width: `${Math.min(100, (totals.protein / tg.protein) * 100)}%` }} /></div>
+              <div className="between" style={{ alignItems: 'baseline', marginTop: 4 }}>
+                <span className="num" style={{ fontSize: 20 }}>{totals.kcal}</span>
+                <span className="small muted">/ {tg.kcal} {t('kcal')}</span>
               </div>
+              <div className="progressline"><i style={{ width: `${Math.min(100, (totals.kcal / tg.kcal) * 100)}%` }} /></div>
+              {showDetails && (
+                <p className="small muted" style={{ margin: '4px 0 0' }}>{totals.carbs} / {tg.carbs} g {t('carbs')} · {totals.fat} / {tg.fat} g {t('fat')}</p>
+              )}
             </>
           )}
-        </div>
-        {showPortionChecklist(mode) && <p className="small muted" style={{ margin: '8px 0 0' }}>{t('lateTip')}</p>}
+        </button>
         {(streak > 0 || weekAvg) && (
           <div className="between small muted" style={{ marginTop: 8 }}>
             {streak > 0 && <span>{t('foodStreak', { n: streak })}</span>}
@@ -94,10 +103,10 @@ export default function Food() {
 
       <section className="section">
         <div className="between"><h2 className="h2">{t('water')}</h2><span className="small muted">{t('glassesOf', { n: daily.water, t: tg.waterGlasses })} · {(daily.water * 0.25).toFixed(2)} L</span></div>
-        <div className="glasses" style={{ marginTop: 8 }}>
-          {Array.from({ length: tg.waterGlasses }, (_, k) => (
-            <button key={k} className={`glass${k < daily.water ? ' full' : ''}`} aria-label={`${k + 1}`} onClick={() => void setWater(k + 1)} />
-          ))}
+        <div className="row" style={{ gap: 10, marginTop: 8 }}>
+          <button className="icon-btn" style={{ width: 32, height: 32, border: '1px solid var(--line)' }} aria-label={t('waterMinus')} onClick={() => void setWater(daily.water - 1)}>−</button>
+          <div className="progressline" style={{ flex: 1 }}><i style={{ width: `${Math.min(100, (daily.water / tg.waterGlasses) * 100)}%` }} /></div>
+          <button className="icon-btn" style={{ width: 52, height: 52, border: '1px solid var(--line)', fontSize: 20 }} aria-label={t('waterPlus')} onClick={() => void setWater(daily.water + 1)}>+</button>
         </div>
       </section>
 
@@ -106,40 +115,49 @@ export default function Food() {
         const items = todayLogs.filter((l) => l.meal === key);
         const mealTotal = sumMacros(items);
         const yesterdayHasItems = (yesterdayLogs ?? []).some((l) => l.meal === key);
+        const gymMacros = mode === 'gym' ? gymMealMacros(key) : null;
         return (
           <section className="section" key={m.key}>
-            <div className="between">
-              <h2 className="h2">{t(m.key as Key)}</h2>
-              <button className="icon-btn" aria-label={t('addToMeal')} onClick={() => setAddingMeal(key)}><Icon name="plus" size={20} /></button>
-            </div>
-            {items.length === 0 ? (
-              <div style={{ padding: '6px 0', display: 'grid', gap: 4 }}>
-                <p className="small muted" style={{ margin: '0 0 2px' }}>{t('noMealLogged')}</p>
-                {mode === 'gym' && <button className="link" onClick={() => void addGymMeal(key)}>{t('gymMealButton', { meal: t(key as Key) })}</button>}
-                {yesterdayHasItems && <button className="link" onClick={() => void addSameAsYesterday(key)}>{t('sameAsYesterday')}</button>}
-              </div>
-            ) : (
-              <>
-                <ul className="list">
-                  {items.map((it) => (
-                    <li key={it.id} className="li">
-                      <span className="grow name">{it.label}</span>
-                      {!portionsOnly && <span className="small" style={{ marginRight: 8 }}>{it.kcal} {t('kcal')}</span>}
-                      <button className="icon-btn" aria-label={t('remove')} onClick={() => void deleteLog(it)}><Icon name="close" size={16} /></button>
-                    </li>
-                  ))}
-                </ul>
-                {!portionsOnly && <p className="small muted" style={{ margin: '4px 0 0' }}>{mealTotal.kcal} {t('kcal')}</p>}
-              </>
+            <h2 className="h2">{t(m.key as Key)}</h2>
+            {items.length > 0 && (
+              <ul className="list" style={{ marginTop: 8 }}>
+                {items.map((it) => (
+                  <li key={it.id} className="li">
+                    <span className="grow name">{it.label}</span>
+                    {!portionsOnly && <span className="small" style={{ marginRight: 8 }}>{it.kcal} {t('kcal')}</span>}
+                    <button className="icon-btn" aria-label={t('remove')} onClick={() => void deleteLog(it)}><Icon name="close" size={16} /></button>
+                  </li>
+                ))}
+              </ul>
             )}
+            {items.length === 0 && <p className="small muted" style={{ margin: '6px 0' }}>{t('noMealLogged')}</p>}
+            {!portionsOnly && items.length > 0 && <p className="small muted" style={{ margin: '4px 0 10px' }}>{mealTotal.kcal} {t('kcal')}</p>}
+            {gymMacros && items.length === 0 && (
+              <button className="li" style={{ width: '100%', border: 0, background: 'none', textAlign: 'left', margin: '2px 0 10px' }} onClick={() => void addGymMeal(key)}>
+                <span className="grow small">{t('gymMealSuggestion', { meal: t(key as Key).toLowerCase(), kcal: gymMacros.kcal, protein: gymMacros.protein })}</span>
+              </button>
+            )}
+            {yesterdayHasItems && items.length === 0 && (
+              <button className="link" style={{ display: 'block', margin: '0 0 10px' }} onClick={() => void addSameAsYesterday(key)}>{t('sameAsYesterday')}</button>
+            )}
+            <button className="btn quiet" style={{ width: '100%' }} onClick={() => setAddingMeal(key)}>{t('addFoodButton')}</button>
           </section>
         );
       })}
 
       {showPortionChecklist(mode) && (
         <section className="section">
-          <h2 className="h2">{t('avoid')}</h2>
-          <p style={{ margin: '4px 0 0' }}>{t('avoidList')}</p>
+          <button className="between" style={{ width: '100%', background: 'none', border: 0, padding: 0 }} onClick={() => setGymTipsOpen((v) => !v)}>
+            <h2 className="h2">{t('gymTips')}</h2>
+            <Icon name={gymTipsOpen ? 'up' : 'down'} size={18} />
+          </button>
+          {gymTipsOpen && (
+            <div style={{ marginTop: 8 }}>
+              <p className="small muted" style={{ margin: 0 }}>{t('lateTip')}</p>
+              <p style={{ margin: '10px 0 0', fontWeight: 600 }}>{t('avoid')}</p>
+              <p style={{ margin: '4px 0 0' }}>{t('avoidList')}</p>
+            </div>
+          )}
         </section>
       )}
 

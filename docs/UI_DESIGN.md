@@ -41,7 +41,7 @@ Sentence case everywhere. No all-caps labels except the tiny NEW tag.
 ### Space, shape, elevation
 - 4-pt grid; screen side padding 20; section gap 16–24; list row padding 7–10 vertical.
 - Radius: buttons and inputs 10, thumbnails 8, sheets 16 (top corners only), seg controls 8/6.
-- No shadows except sheets (backdrop dim `rgba(17,17,17,.35)`). No gradients (except the water glass fill).
+- No shadows except sheets (backdrop dim `rgba(17,17,17,.35)`). No gradients.
 - Touch targets ≥ 44×44. Primary buttons 54–56 high, full width.
 
 ## 3. Components

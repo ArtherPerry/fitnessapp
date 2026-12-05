@@ -201,6 +201,22 @@ Execution order below; items are numbered for stable reference, not top-to-botto
      - Live-verified in a browser: confirmed the Scan button is absent under this session's own (desktop) user agent despite `BarcodeDetector` existing, then spoofed an Android Chrome UA and confirmed the button appears, opens the sheet, and — since headless Chrome has no real camera — gracefully falls to the "couldn't find that product" state via the same error path a real failed scan would hit, with a working Cancel. Verified the fetch → parse → cache → scale pipeline end-to-end with a stubbed response (40 g of a 600 kcal/100g product → 240 kcal), and that a `kind: 'barcode'` log renders correctly on the Food screen in both languages. The actual live camera scan against a real barcode needs a real Android Chrome phone — flagged for the phone checklist, not something headless Chrome can exercise.
   - **Final checks:** `npm run typecheck` (clean), `npm test` (306/306), `npm run build` (first-load JS **118.53 KB gzip** — unaffected by the whole milestone, well under the 150 KB budget; `foods-*.js` 4.26 KB and `Learn-*.js` 3.93 KB are their own lazy chunks). New `e2e/food-flow.spec.ts` covers the three scenarios named for this milestone — log a hand-portion meal, a food from search, and "Same as yesterday" — all against a real gym-mode onboarding flow. Full Playwright suite (7 tests: `food-flow`, both `update-flow`, both `routines-flow`, both `workout-flow` languages) — 7/7 pass.
 
+- [ ] **M2.18 Food UX** — fixes and redesigns the Food tab built in M2.17 based on real use.
+  1. Bug: Foods tab uses the exercise search string. Add i18n key `searchFoods` ("Search food" / "အစားအစာ ရှာရန်"); search box full width. Rank results: name starts-with first, then word-starts, then contains; match en and my.
+  2. Foods tab before typing: show Recent (last 10 logged), Favourites (star on any item), then categories (Rice & curry, Noodles, Tea shop, Snacks & sweets, Drinks, Fruit, Basics) as chips. Each row: name, serving, kcal, and a clear "+ Add" button. Tapping a row opens an amount step: ½, 1, 1½, 2, 3 servings with live kcal/protein, then Add.
+  3. Replace the Hand tab with "Plate" (default tab when the meal is lunch or dinner): Burmese curry-rice builder.
+     - Rice: 0, ½, 1, 1½, 2 bowls (ပုဂံ) — cooked rice weight per bowl from the FAO Myanmar Food Atlas (cite in CONTENT.md; mark review if estimated).
+     - Curry: chicken / pork / fish / mutton / beef / egg / tofu / beans, then pieces (1–4) or eggs (1–3); piece weights from the Atlas.
+     - Oil: light / normal / oily (adds 5 / 10 / 20 g oil).
+     - Extras toggles: vegetables (boiled/stir-fried), soup, fried side (e.g. fritters).
+     - Live total, Save creates one log item "Rice + chicken curry (2 pcs), normal oil". All factors in `lib/food.ts` with tests. Remove the hand-portion code and strings.
+  4. Main Food screen:
+     - Top card: protein big, kcal smaller, simple progress bars; tap → day details.
+     - Meal cards: list items with kcal; one full-width "+ Add food" button. In gym mode show a suggestion row "Gym breakfast · 450 kcal · 37 g protein — I ate this" instead of the bare link.
+     - Water: one row with the glass count, a big + and a small −, and a thin progress bar (not 16 boxes).
+     - Gym notes ("Eat light after 7 pm", Avoid) move into a collapsible "Gym tips" card at the bottom.
+  5. Quick tab stays (kcal + protein + optional name).
+
 ## M3 · More of what you need
 
 - [ ] **M3.1 Profile and schedule** — name, training weekdays, usual time, program start date (settings v2). Today shows rest days; program week from the start date, not session count.

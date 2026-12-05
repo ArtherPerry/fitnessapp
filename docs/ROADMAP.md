@@ -184,12 +184,22 @@ Execution order below; items are numbered for stable reference, not top-to-botto
     2. ~~`checkForUpdatesNow()` waits for `reg.installing` to settle before answering~~ — done. `reg.update()` only resolves once the `sw.js` fetch completes, well before any resulting install finishes — the button could say "up to date" while an update was still mid-install. Now: `'found'` right away if `reg.waiting` already exists; otherwise waits (max 20 s) for `reg.installing`'s `statechange` to `'installed'`/`'redundant'` before reading `reg.waiting` again. `checkForUpdatesNow()` takes the registration as an injectable param — 4 new tests against a fake registration/worker (fake timers for the 20 s giveup path).
      - Ran: full suite again — 6/6 pass (both runs of `update-flow.spec.ts` alone too, to rule out flakiness in the real async install timing). Build: first-load JS 117.79 KB gzip, precache unchanged at 171 entries / 1.18 MB.
 
+- [ ] **M2.17 Food v2** — replaces the checklist/estimate approach with real logged meals. Supersedes M3.5 (weekly water/protein view folds into #6).
+  1. Data model (Dexie new version): `foodLogs { id, date, meal: breakfast|lunch|snack|dinner, kind: 'hand'|'food'|'barcode'|'quick', label, qty, kcal, protein, carbs, fat, foodId? }` via `save()`/`remove()`. Keep `daily.water`. Migrate: old portion ticks are dropped (no data loss concerns — they were checkboxes).
+  2. Hand portions (`lib/food.ts`): palm protein ≈ 24 g protein/130 kcal (women 20 g/110 kcal), cupped carbs ≈ 25 g carbs/110 kcal, fist veg ≈ 25 kcal, thumb fat ≈ 9 g fat/90 kcal; based on `settings.sex` (default male values when unknown). Meal sheet: four steppers with hand icons (drawn SVG, no emoji), ½ steps, live kcal/protein total, Save. Tests.
+  3. `src/data/foods.ts`: ~80 common Myanmar foods + basics (rice by bowl, egg, chicken, fish, tofu, milk, fruit, bread). Fields: id, name {en,my}, serving {en,my}, grams, kcal, protein, carbs, fat, source, review. Nutrients only derived from a named source (Thai Food Composition Tables 2015, ASEAN FCD, USDA FoodData Central, FAO Myanmar Food Atlas for portion weights); mixed dishes = sum of listed ingredients — recipe breakdown in the source field. Never invent numbers; anything estimated gets `review: true`. Generates `docs/FOODS_REVIEW.md`.
+  4. Food tab redesign: top card = today's kcal and protein vs targets (protein emphasized), water row; four meal cards (logged items, kcal; tap to add). Add sheet tabs: Hand | Foods (search en/my, Recent, Favourites) | Quick (just kcal/protein numbers). "Same as yesterday" per meal. Edit/delete items. Hide numbers option in settings ("portions only").
+  5. Gym plan meals: in gym mode, offer "Gym breakfast/lunch/snack/dinner" one-tap entries built from the gym's `PORTIONS`; remove the old checklist.
+  6. Logging streak and weekly view: a day counts as logged with ≥ 2 meals; Food shows streak + 7-day averages; Progress weight-trend nudge uses real 14-day average intake when ≥ 10 logged days, else current behaviour. Tests.
+  7. Eating-out guide (Learn → Food): short cards — tea shop, noodle shop, curry rice, street snacks, drinks — each with lighter swaps and portion tips. en + my, no "bad food" labels.
+  8. Barcode (later, Android Chrome only): `BarcodeDetector` if available → Open Food Facts product API (no key) → per-100 g values × grams entered; cache results; show "Data from Open Food Facts (ODbL)". Hide the button where unsupported or offline.
+
 ## M3 · More of what you need
 
 - [ ] **M3.1 Profile and schedule** — name, training weekdays, usual time, program start date (settings v2). Today shows rest days; program week from the start date, not session count.
 - [ ] **M3.2 Sync on** — set up Supabase (README), sign-in flow polish, "Last synced" on Settings, "Erase cloud data".
 - [ ] **M3.3 Reminders** — Web Push: VAPID keys, `push_subscriptions` table, Supabase Edge Function on cron for workout time, water (every 2 h, 8:00–20:00), meals, weekly check-in. Settings toggles. Requires installed PWA.
-- [ ] **M3.5 Food history** — weekly view of water and protein ticks; streak of days hitting water.
+- [ ] ~~**M3.5 Food history**~~ — superseded by M2.17 #6 (logging streak + 7-day averages on real logged meals, not ticks).
 - [ ] **M3.6 Progress photos** — front/side/back photos with check-ins, stored locally; compare two dates side by side.
 - [ ] **M3.7 Program renewal** — at week 10: prompt to book a new assessment; copy the plan into a new program.
 

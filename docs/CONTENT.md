@@ -45,8 +45,31 @@ Name mapping decisions (sheet → app): "Bend and lift" → dumbbell deadlift pi
 
 Handwritten notes on the sheet (translated): train 5 days a week; learn movement patterns correctly; ask the trainers when unsure.
 
-## 4. Food (`template.ts`)
-Targets from the gym's diet sheet: 1500 kcal, protein 124 g, carbs 107 g, fat 64 g, water 4.08 L (16 × 250 ml). Meals: breakfast 450 kcal / 37 g protein, lunch 600 / 43, snack 150, dinner 300 / 43. Eat less after 7 pm; carbs earlier in the day. Avoid: fried food, extra salt, ready-made food, sweet drinks; be careful eating out. Portions listed in `PORTIONS` (kyattha = Burmese weight unit, ~16.3 g).
+## 4. Food (`template.ts`, `src/data/foods.ts`, ROADMAP M2.17)
+Targets from the gym's diet sheet: 1500 kcal, protein 124 g, carbs 107 g, fat 64 g, water 4.08 L (16 × 250 ml). Meals: breakfast 450 kcal / 37 g protein, lunch 600 / 43, snack 150, dinner 300 / 43. Eat less after 7 pm; carbs earlier in the day. Avoid: fried food, extra salt, ready-made food, sweet drinks; be careful eating out. Gym portions listed in `PORTIONS` (kyattha = Burmese weight unit, ~16.3 g) — turned into one-tap "Gym breakfast/lunch/snack/dinner" log entries in gym mode (M2.17 #5), replacing the old tick-box checklist.
+
+### Logging a meal (`foodLogs` table)
+Four ways to log, each producing one `foodLogs` row (`kind`):
+- **Hand** (`kind: 'hand'`) — four steppers (palm protein, cupped carbs, fist veg, thumb fat) in half-portion steps; math in `lib/food.ts`, sex-aware (`settings.sex`, default male values when unknown since nothing is guessed elsewhere either).
+- **Foods** (`kind: 'food'`, `foodId` set) — searched from `src/data/foods.ts`, qty = number of servings.
+- **Quick** (`kind: 'quick'`) — just typed kcal/protein numbers, no food reference, for anything not worth looking up.
+- **Barcode** (`kind: 'barcode'`, later) — Open Food Facts lookup, Android Chrome with `BarcodeDetector` only.
+
+### `src/data/foods.ts`
+~80 entries: common Myanmar dishes/ingredients (rice by bowl, curries, tea-shop items) plus basics (egg, chicken, fish, tofu, milk, fruit, bread). Each: `id`, `name {en,my}`, `serving {en,my}` (the unit a serving is counted in — bowl, piece, cup), `grams` (weight of one serving), `kcal`, `protein`, `carbs`, `fat`, `source` (named reference, or the ingredient breakdown for a mixed dish), `review?: true` (nutrients estimated, not read straight off a source — never silently invented).
+
+**Sourcing rule: never invent a number.** Every value traces to one of:
+- Thai Food Composition Tables (Institute of Nutrition, Mahidol University, 2015) — closest regional match for Southeast Asian cooked dishes where Myanmar-specific data doesn't exist.
+- ASEAN Food Composition Database.
+- USDA FoodData Central — for basics (egg, milk, plain rice, fruit) with direct Western equivalents.
+- FAO/Myanmar Food Atlas — household portion weights (what a "bowl" or "piece" actually weighs) where the nutrient source only gives per-100g.
+A mixed dish's numbers are the sum of its listed ingredients at realistic home portions; the `source` field spells out that breakdown (e.g. "rice 1 cup (150g, USDA) + chicken curry 100g (Thai FCT) + oil 1 tsp"), not just a database name. Anything estimated by interpolation or a similar-dish stand-in gets `review: true` and a line in `docs/FOODS_REVIEW.md` for a human check before trusting it for real logging.
+
+### Regenerating the review doc
+`FOODS_REVIEW.md` is written by hand alongside `foods.ts` (no external dataset to regenerate from, unlike exercises) — when adding or correcting an entry, keep both in sync: add a line to the review doc for any new/changed `review: true` entry, remove it once confirmed and `review` is dropped.
+
+### Eating-out guide (Learn → Food tab, M2.17 #7)
+Short cards for common eating-out situations — tea shop, noodle shop, curry rice shop, street snacks, drinks — each with a lighter-swap suggestion and a portion tip. Plain, encouraging tone; no food is labeled "bad" (CLAUDE.md: never shame skipped work or normal eating).
 
 ## 5. Translations
 - UI: `src/lib/i18n.ts`, `en` is complete, `my` is complete (checked by a completeness test in `i18n.test.ts`).

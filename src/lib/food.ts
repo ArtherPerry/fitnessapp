@@ -121,8 +121,9 @@ export function recentIntakeAverage(logs: FoodLog[], today: string, days: number
 }
 
 /** Distinct `foodId`s from `kind: 'food'` logs, most recently logged first — the add sheet's
- * "Recent" list, needing no storage of its own since the user's own history already has it. */
-export function recentFoodIds(logs: FoodLog[], limit = 8): string[] {
+ * "Recent" list, needing no storage of its own since the user's own history already has it.
+ * Default 10 (ROADMAP M2.18 #2 — the Foods tab's spec). */
+export function recentFoodIds(logs: FoodLog[], limit = 10): string[] {
   const seen = new Set<string>();
   const out: string[] = [];
   for (const l of [...logs].sort((a, b) => b.updatedAt - a.updatedAt)) {

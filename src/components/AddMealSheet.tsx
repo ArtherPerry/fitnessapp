@@ -4,9 +4,10 @@ import { useApp } from '../lib/app';
 import { alive, db, save, todayKey, uid, updateSettings } from '../lib/db';
 import { handPortionsTotal, recentFoodIds } from '../lib/food';
 import { canScanBarcode } from '../lib/barcode';
-import { ensureFoodsLoaded, foodById, searchFoods } from '../lib/foods';
+import { ensureFoodsLoaded, FOOD_CATEGORIES, FOODS, foodById, foodsByCategory, searchFoods, type FoodCategory } from '../lib/foods';
 import type { Food } from '../data/foods';
 import type { FoodLog, MealKey } from '../lib/types';
+import type { Key } from '../lib/i18n';
 import { EMPTY_HAND_PORTIONS, HandPortionFields } from './HandPortionSheet';
 import { BarcodeScanSheet } from './BarcodeScanSheet';
 import { Icon, Sheet } from './ui';
@@ -15,16 +16,26 @@ const canScan = () =>
   typeof navigator !== 'undefined' &&
   canScanBarcode({ userAgent: navigator.userAgent, hasBarcodeDetector: typeof window !== 'undefined' && 'BarcodeDetector' in window, online: navigator.onLine });
 
+/** Preset serving amounts (ROADMAP M2.18 #2) — a short, tappable list instead of a free +/- 0.5
+ * stepper that could wander arbitrarily high. */
+const SERVING_AMOUNTS = [0.5, 1, 1.5, 2, 3];
+const CATEGORY_LABEL: Record<FoodCategory, Key> = {
+  'rice-curry': 'catRiceCurry', noodles: 'catNoodles', 'tea-shop': 'catTeaShop',
+  'snacks-sweets': 'catSnacksSweets', drinks: 'catDrinks', fruit: 'catFruit', basics: 'catBasics',
+};
+
 type Tab = 'hand' | 'foods' | 'quick';
 
-/** The Food tab's "+" sheet (ROADMAP M2.17 #4): Hand portions, a Foods search (Recent/Favourites
- * when the search box is empty), or a bare Quick kcal/protein number. Each tab saves its own
- * `foodLogs` row directly and closes — there's no shared "pending entry" to juggle across tabs. */
+/** The Food tab's "+" sheet (ROADMAP M2.17 #4, M2.18 #2): Hand portions, a Foods search/browse
+ * (Recent, Favourites and category chips when the search box is empty), or a bare Quick kcal/
+ * protein number. Each tab saves its own `foodLogs` row directly and closes — there's no shared
+ * "pending entry" to juggle across tabs. */
 export function AddMealSheet({ meal, onClose }: { meal: MealKey; onClose: () => void }) {
   const { t, settings } = useApp();
   const [tab, setTab] = useState<Tab>('hand');
   const [portions, setPortions] = useState(EMPTY_HAND_PORTIONS);
   const [query, setQuery] = useState('');
+  const [category, setCategory] = useState<FoodCategory | null>(null);
   const [picked, setPicked] = useState<Food | null>(null);
   const [qty, setQty] = useState(1);
   const [foodsReady, setFoodsReady] = useState(false);
@@ -37,6 +48,8 @@ export function AddMealSheet({ meal, onClose }: { meal: MealKey; onClose: () => 
   const favorites = settings.favoriteFoodIds ?? [];
   // eslint-disable-next-line react-hooks/exhaustive-deps -- foodsReady gates when FOODS actually has data
   const results = useMemo(() => searchFoods(query), [query, foodsReady]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- foodsReady gates when FOODS actually has data
+  const categoryResults = useMemo(() => (category ? foodsByCategory(FOODS, category) : []), [category, foodsReady]);
 
   const addHand = async () => {
     const total = handPortionsTotal(portions, settings.sex);
@@ -72,19 +85,7 @@ export function AddMealSheet({ meal, onClose }: { meal: MealKey; onClose: () => 
     void updateSettings({ favoriteFoodIds: next });
   };
 
-  const foodRow = (food: Food) => (
-    <li key={food.id}>
-      <button className="li" style={{ width: '100%', border: 0, background: 'none', textAlign: 'left' }} onClick={() => { setPicked(food); setQty(1); }}>
-        <span className="grow">
-          <span className="name" style={{ display: 'block' }}>{food.name[settings.lang]}</span>
-          <span className="tiny muted">{food.serving[settings.lang]} · {food.kcal} {t('kcal')}</span>
-        </span>
-        <button className="icon-btn" aria-label={t('favourites')} onClick={(e) => { e.stopPropagation(); toggleFavorite(food.id); }}>
-          <Icon name="up" size={16} fill={favorites.includes(food.id) ? 'currentColor' : 'none'} />
-        </button>
-      </button>
-    </li>
-  );
+  const pick = (food: Food) => { setPicked(food); setQty(1); };
 
   return (
     <Sheet onClose={onClose} label={t('addToMeal')}>
@@ -119,7 +120,7 @@ export function AddMealSheet({ meal, onClose }: { meal: MealKey; onClose: () => 
           </div>
           {query.trim() ? (
             <ul className="list">
-              {results.map(foodRow)}
+              {results.map((f) => <FoodRow key={f.id} food={f} lang={settings.lang} t={t} isFavorite={favorites.includes(f.id)} onToggleFavorite={toggleFavorite} onPick={pick} />)}
               {!results.length && <p className="muted small" style={{ margin: '8px 0' }}>{t('noFoodsMatch')}</p>}
             </ul>
           ) : (
@@ -127,10 +128,25 @@ export function AddMealSheet({ meal, onClose }: { meal: MealKey; onClose: () => 
               {favorites.length > 0 && (
                 <>
                   <b className="small" style={{ display: 'block', margin: '4px 0' }}>{t('favourites')}</b>
-                  <ul className="list">{favorites.map((id) => foodById(id)).filter((f): f is Food => !!f).map(foodRow)}</ul>
+                  <ul className="list">
+                    {favorites.map((id) => foodById(id)).filter((f): f is Food => !!f)
+                      .map((f) => <FoodRow key={f.id} food={f} lang={settings.lang} t={t} isFavorite onToggleFavorite={toggleFavorite} onPick={pick} />)}
+                  </ul>
                 </>
               )}
-              <RecentFoods onPick={(food) => { setPicked(food); setQty(1); }} toggleFavorite={toggleFavorite} favorites={favorites} />
+              <RecentFoods onPick={pick} toggleFavorite={toggleFavorite} favorites={favorites} />
+              <div className="chips" role="radiogroup" aria-label={t('tabFoods')} style={{ margin: '10px 0' }}>
+                {FOOD_CATEGORIES.map((c) => (
+                  <button key={c} type="button" className="chip" aria-pressed={category === c} onClick={() => setCategory(category === c ? null : c)}>
+                    {t(CATEGORY_LABEL[c])}
+                  </button>
+                ))}
+              </div>
+              {category && (
+                <ul className="list">
+                  {categoryResults.map((f) => <FoodRow key={f.id} food={f} lang={settings.lang} t={t} isFavorite={favorites.includes(f.id)} onToggleFavorite={toggleFavorite} onPick={pick} />)}
+                </ul>
+              )}
             </>
           )}
         </>
@@ -139,11 +155,10 @@ export function AddMealSheet({ meal, onClose }: { meal: MealKey; onClose: () => 
       {tab === 'foods' && picked && (
         <>
           <p className="h2" style={{ marginBottom: 10 }}>{picked.name[settings.lang]}</p>
-          <div className="row" style={{ gap: 10, marginBottom: 14 }}>
-            <button className="icon-btn" style={{ border: '1px solid var(--line)' }} aria-label={`- ${t('servings')}`} onClick={() => setQty((q) => Math.max(0.5, +(q - 0.5).toFixed(1)))}>−</button>
-            <b className="num" style={{ width: 40, textAlign: 'center' }}>{qty}</b>
-            <button className="icon-btn" style={{ border: '1px solid var(--line)' }} aria-label={`+ ${t('servings')}`} onClick={() => setQty((q) => +(q + 0.5).toFixed(1))}>+</button>
-            <span className="small muted">{t('servings')} ({picked.serving[settings.lang]})</span>
+          <div className="chips" role="radiogroup" aria-label={t('servings')} style={{ marginBottom: 14 }}>
+            {SERVING_AMOUNTS.map((a) => (
+              <button key={a} type="button" className="chip" aria-pressed={qty === a} onClick={() => setQty(a)}>{a}</button>
+            ))}
           </div>
           <div className="stats" style={{ margin: '0 0 16px' }}>
             <div><b style={{ fontSize: 24 }}>{Math.round(picked.kcal * qty)}</b><span>{t('kcal')}</span></div>
@@ -151,7 +166,7 @@ export function AddMealSheet({ meal, onClose }: { meal: MealKey; onClose: () => 
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
             <button className="btn outline" onClick={() => setPicked(null)}>{t('cancel')}</button>
-            <button className="btn" onClick={() => void addFood(picked, qty)}>{t('save')}</button>
+            <button className="btn" onClick={() => void addFood(picked, qty)}>{t('add')}</button>
           </div>
         </>
       )}
@@ -168,6 +183,29 @@ export function AddMealSheet({ meal, onClose }: { meal: MealKey; onClose: () => 
   );
 }
 
+/** One food row shared by search results, Favourites, Recent and the category browse lists
+ * (ROADMAP M2.18 #2) — a clear "+ Add" button alongside the favourite star, not just an implicit
+ * whole-row tap, though the row itself is also still tappable for a bigger, forgiving target. */
+function FoodRow({ food, lang, t, isFavorite, onToggleFavorite, onPick }: {
+  food: Food; lang: 'en' | 'my'; t: (k: Key, vars?: Record<string, string | number>) => string;
+  isFavorite: boolean; onToggleFavorite: (id: string) => void; onPick: (f: Food) => void;
+}) {
+  return (
+    <li className="li">
+      <button type="button" className="grow" style={{ border: 0, background: 'none', textAlign: 'left', padding: 0, display: 'flex', flexDirection: 'column' }} onClick={() => onPick(food)}>
+        <span className="name">{food.name[lang]}</span>
+        <span className="tiny muted">{food.serving[lang]} · {food.kcal} {t('kcal')}</span>
+      </button>
+      <button className="icon-btn" aria-label={t('favourites')} onClick={() => onToggleFavorite(food.id)}>
+        <Icon name="up" size={16} fill={isFavorite ? 'currentColor' : 'none'} />
+      </button>
+      <button className="btn quiet" style={{ width: 'auto', minHeight: 44, padding: '0 14px', gap: 4 }} onClick={() => onPick(food)}>
+        <Icon name="plus" size={14} /> {t('add')}
+      </button>
+    </li>
+  );
+}
+
 /** Recent foods come from the user's own logging history, not a separate store — its own small
  * component since it needs a live `foodLogs` query, unlike the rest of this sheet (DB-free until Save). */
 function RecentFoods({ onPick, toggleFavorite, favorites }: { onPick: (f: Food) => void; toggleFavorite: (id: string) => void; favorites: string[] }) {
@@ -180,19 +218,7 @@ function RecentFoods({ onPick, toggleFavorite, favorites }: { onPick: (f: Food) 
     <>
       <b className="small" style={{ display: 'block', margin: '4px 0' }}>{t('recent')}</b>
       <ul className="list">
-        {items.map((food) => (
-          <li key={food.id}>
-            <button className="li" style={{ width: '100%', border: 0, background: 'none', textAlign: 'left' }} onClick={() => onPick(food)}>
-              <span className="grow">
-                <span className="name" style={{ display: 'block' }}>{food.name[settings.lang]}</span>
-                <span className="tiny muted">{food.serving[settings.lang]} · {food.kcal} {t('kcal')}</span>
-              </span>
-              <button className="icon-btn" aria-label={t('favourites')} onClick={(e) => { e.stopPropagation(); toggleFavorite(food.id); }}>
-                <Icon name="up" size={16} fill={favorites.includes(food.id) ? 'currentColor' : 'none'} />
-              </button>
-            </button>
-          </li>
-        ))}
+        {items.map((food) => <FoodRow key={food.id} food={food} lang={settings.lang} t={t} isFavorite={favorites.includes(food.id)} onToggleFavorite={toggleFavorite} onPick={onPick} />)}
       </ul>
     </>
   );

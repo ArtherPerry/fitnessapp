@@ -56,7 +56,8 @@ Four ways to log, each producing one `foodLogs` row (`kind`):
 - **Barcode** (`kind: 'barcode'`, later) — Open Food Facts lookup, Android Chrome with `BarcodeDetector` only.
 
 ### `src/data/foods.ts`
-~80 entries: common Myanmar dishes/ingredients (rice by bowl, curries, tea-shop items) plus basics (egg, chicken, fish, tofu, milk, fruit, bread). Each: `id`, `name {en,my}`, `serving {en,my}` (the unit a serving is counted in — bowl, piece, cup), `grams` (weight of one serving), `kcal`, `protein`, `carbs`, `fat`, `source` (named reference, or the ingredient breakdown for a mixed dish), `review?: true` (nutrients estimated, not read straight off a source — never silently invented).
+~80 entries: common Myanmar dishes/ingredients (rice by bowl, curries, tea-shop items) plus basics (egg, chicken, fish, tofu, milk, fruit, bread). Each: `id`, `category` (the Foods tab's browse chip — `FoodCategory`, defined in `lib/foods.ts` not here, see that file's comment on why), `name {en,my}`, `serving {en,my}` (the unit a serving is counted in — bowl, piece, cup), `grams` (weight of one serving), `kcal`, `protein`, `carbs`, `fat`, `source` (named reference, or the ingredient breakdown for a mixed dish), `review?: true` (nutrients estimated, not read straight off a source — never silently invented).
+`category` is one of `rice-curry` | `noodles` | `tea-shop` | `snacks-sweets` | `drinks` | `fruit` | `basics` (ROADMAP M2.18 #2) — picked for where a user would actually look for an item, not a strict nutrition grouping (a vegetable curry sits in `rice-curry`, not a separate "vegetables" bucket).
 
 **Sourcing rule: never invent a number.** Every value traces to one of:
 - Thai Food Composition Tables (Institute of Nutrition, Mahidol University, 2015) — closest regional match for Southeast Asian cooked dishes where Myanmar-specific data doesn't exist.

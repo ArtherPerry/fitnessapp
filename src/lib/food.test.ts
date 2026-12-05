@@ -188,4 +188,9 @@ describe('recentFoodIds (ROADMAP M2.17 #4)', () => {
     const logs = Array.from({ length: 10 }, (_, i) => log({ id: `f${i}`, kind: 'food', foodId: `food-${i}`, updatedAt: i }));
     expect(recentFoodIds([...logs, log({ id: 'h', kind: 'hand', foodId: null })], 3)).toEqual(['food-9', 'food-8', 'food-7']);
   });
+
+  it('defaults to the last 10 (ROADMAP M2.18 #2)', () => {
+    const logs = Array.from({ length: 12 }, (_, i) => log({ id: `f${i}`, kind: 'food', foodId: `food-${i}`, updatedAt: i }));
+    expect(recentFoodIds(logs)).toEqual(['food-11', 'food-10', 'food-9', 'food-8', 'food-7', 'food-6', 'food-5', 'food-4', 'food-3', 'food-2']);
+  });
 });

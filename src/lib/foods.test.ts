@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { matchRank, rankFoods } from './foods';
+import { foodsByCategory, matchRank, rankFoods } from './foods';
 import type { Food } from '../data/foods';
 
 const food = (over: Partial<Food> = {}): Food => ({
-  id: 'x', name: { en: 'Rice (white), bowl', my: 'ထမင်းဖြူ' }, serving: { en: 'bowl', my: 'ပုဂံ' },
+  id: 'x', category: 'rice-curry', name: { en: 'Rice (white), bowl', my: 'ထမင်းဖြူ' }, serving: { en: 'bowl', my: 'ပုဂံ' },
   grams: 200, kcal: 260, protein: 5, carbs: 57, fat: 0, source: 'test', ...over,
 });
 
@@ -14,6 +14,19 @@ describe('matchRank (ROADMAP M2.18 #1)', () => {
   it('is null for no match at all', () => { expect(matchRank('Banana', 'rice')).toBeNull(); });
   it('is case-insensitive', () => { expect(matchRank('RICE PORRIDGE', 'rice')).toBe(0); });
   it('is null for an empty query', () => { expect(matchRank('Rice', '')).toBeNull(); });
+});
+
+describe('foodsByCategory (ROADMAP M2.18 #2)', () => {
+  it('returns only foods in the given category, alphabetically by English name', () => {
+    const noodles = food({ id: 'n', category: 'noodles', name: { en: 'Noodles', my: '' } });
+    const rice = food({ id: 'r', category: 'rice-curry', name: { en: 'Rice', my: '' } });
+    const apple = food({ id: 'a', category: 'rice-curry', name: { en: 'Apple curry', my: '' } });
+    expect(foodsByCategory([noodles, rice, apple], 'rice-curry').map((f) => f.id)).toEqual(['a', 'r']);
+  });
+
+  it('is empty when nothing is in that category', () => {
+    expect(foodsByCategory([food({ category: 'fruit' })], 'drinks')).toEqual([]);
+  });
 });
 
 describe('rankFoods (ROADMAP M2.18 #1 — fixes the Foods tab using the exercise search string / bad ranking)', () => {

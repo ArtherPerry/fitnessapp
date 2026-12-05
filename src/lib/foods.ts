@@ -1,5 +1,14 @@
 import type { Food } from '../data/foods';
 
+/** The Foods tab's browse chips (ROADMAP M2.18 #2) — defined here, not in `data/foods.ts`, even
+ * though `Food.category` lives there: this file is imported statically (for `ensureFoodsLoaded`
+ * etc.) wherever the Foods tab renders, and a *value* import of anything from `data/foods.ts`
+ * there would pull the whole ~80-entry dataset into that static chunk, defeating the dynamic
+ * `import()` below. `data/foods.ts` imports `FoodCategory` back from here, but only as a type
+ * (`import type`), which is fully erased — so there's no real runtime cycle. */
+export const FOOD_CATEGORIES = ['rice-curry', 'noodles', 'tea-shop', 'snacks-sweets', 'drinks', 'fruit', 'basics'] as const;
+export type FoodCategory = (typeof FOOD_CATEGORIES)[number];
+
 /** Loaded via dynamic import, not a static one, same reasoning as `lib/exercises.ts`'s
  * `BUILT_IN`/`ensureExercisesLoaded` (ROADMAP M2.15 #2, M2.17 #4) — the Food tab's own screen
  * chunk shouldn't carry all ~80 entries' worth of bilingual names/sources just to show today's
@@ -58,4 +67,9 @@ export function rankFoods(foods: Food[], query: string): Food[] {
 
 export function searchFoods(query: string): Food[] {
   return rankFoods(FOODS, query);
+}
+
+/** Every food in a category, alphabetically — the Foods tab's browse chips (ROADMAP M2.18 #2). */
+export function foodsByCategory(foods: Food[], category: FoodCategory): Food[] {
+  return foods.filter((f) => f.category === category).sort((a, b) => a.name.en.localeCompare(b.name.en));
 }

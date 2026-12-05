@@ -1,17 +1,20 @@
 import { useState } from 'react';
 import { useApp } from '../lib/app';
 import { useDaily } from '../lib/hooks';
-import { save, updateSettings } from '../lib/db';
+import { save, todayKey, uid, updateSettings } from '../lib/db';
 import { foodPlanActive, showPortionChecklist } from '../lib/coach';
+import { handPortionsTotal, type HandPortions } from '../lib/food';
 import { FoodPlanEditor, FoodPlanSheet } from '../components/FoodPlan';
-import { Skeleton } from '../components/ui';
-import type { FoodPlan } from '../lib/types';
+import { HandPortionSheet } from '../components/HandPortionSheet';
+import { Icon, Skeleton } from '../components/ui';
+import type { FoodPlan, MealKey } from '../lib/types';
 import type { Key } from '../lib/i18n';
 
 export default function Food() {
   const { t, settings } = useApp();
   const daily = useDaily();
   const [editing, setEditing] = useState(false);
+  const [loggingMeal, setLoggingMeal] = useState<MealKey | null>(null);
   if (!daily) return <Skeleton rows={4} />;
   const { mode, targets: tg, meals } = settings.food;
   const now = new Date();
@@ -19,6 +22,15 @@ export default function Food() {
   const nextIdx = meals.findIndex((m) => Number(m.time.slice(0, 2)) + Number(m.time.slice(3)) / 60 > hour);
   const setWater = (n: number) => save('daily', { ...daily, water: daily.water === n ? n - 1 : n });
   const savePlan = (plan: FoodPlan) => void updateSettings({ food: plan });
+  const saveHandPortions = async (portions: HandPortions) => {
+    if (!loggingMeal) return;
+    const total = handPortionsTotal(portions, settings.sex);
+    await save('foodLogs', {
+      id: uid(), date: todayKey(), meal: loggingMeal, kind: 'hand', label: t('handPortionsTitle'), qty: 1,
+      kcal: total.kcal, protein: total.protein, carbs: total.carbs, fat: total.fat, foodId: null,
+    } as never);
+    setLoggingMeal(null);
+  };
 
   if (!foodPlanActive(mode)) {
     return (
@@ -64,6 +76,7 @@ export default function Food() {
             <span className="num" style={{ width: 48, fontSize: 16, color: k === nextIdx ? 'var(--accent-ink)' : undefined }}>{m.time}</span>
             <span style={{ flex: 1, fontSize: 15, fontWeight: k === nextIdx ? 700 : 400 }}>{t(m.key as Key)}</span>
             <span className="small">{m.kcal} {t('kcal')}{m.protein ? ` · ${m.protein} g` : ''}</span>
+            <button className="icon-btn" aria-label={t('handPortionsTitle')} onClick={() => setLoggingMeal(m.key as MealKey)}><Icon name="plus" size={18} /></button>
           </div>
         ))}
         {showPortionChecklist(mode) && <p className="small muted" style={{ margin: '8px 0 0' }}>{t('lateTip')}</p>}
@@ -77,6 +90,7 @@ export default function Food() {
       )}
 
       {editing && <FoodPlanSheet current={settings.food} onClose={() => setEditing(false)} onSave={savePlan} onOff={() => savePlan({ mode: 'off', targets: tg, meals })} />}
+      {loggingMeal && <HandPortionSheet onClose={() => setLoggingMeal(null)} onSave={(p) => void saveHandPortions(p)} />}
     </div>
   );
 }

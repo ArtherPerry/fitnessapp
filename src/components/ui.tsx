@@ -23,6 +23,11 @@ const P: Record<string, string> = {
   calendar: 'M4 7a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM4 10h16M8 3v4M16 3v4M8 14h.01M12 14h.01M16 14h.01',
   flag: 'M6 21V4M6 4h12l-3 4 3 4H6',
   ruler: 'M4 16l8-8M13 3l8 8-13 13-8-8zM10 10l1.5 1.5M13 7l1.5 1.5M16 4l1.5 1.5',
+  // Hand-portion steppers (ROADMAP M2.17 #2) — four fingers raised, cupped bowl, a fist, a thumb.
+  handPalm: 'M9 11V6a1 1 0 1 1 2 0v4M11 10V4a1 1 0 1 1 2 0v6M13 10V5a1 1 0 1 1 2 0v5M15 11V8a1 1 0 1 1 2 0v4a5 5 0 0 1-5 5h-2a5 5 0 0 1-4-2l-2.5-3.5a1 1 0 0 1 1.6-1.2L7 14V7a1 1 0 1 1 2 0v4',
+  handCup: 'M3 12c0 4.5 4 8 9 8s9-3.5 9-8M3 12a2 2 0 0 1 2-2c1 0 1.5.5 2 1M21 12a2 2 0 0 0-2-2c-1 0-1.5.5-2 1M8 9v3M16 9v3',
+  handFist: 'M7 13V9a1 1 0 1 1 2 0v1M9 12V7a1 1 0 1 1 2 0v2M11 12V6a1 1 0 1 1 2 0v2M13 13V9a1 1 0 1 1 2 0v4a5 5 0 0 1-5 5 5 5 0 0 1-5-5v-1.5a1 1 0 0 1 2 0',
+  handThumb: 'M7 11h3v10H7a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM10 11l2.5-6a1.8 1.8 0 0 1 3.4 1.2L15 11h4a2 2 0 0 1 2 2.3l-1.2 6A2 2 0 0 1 17.8 21H10z',
 };
 
 export function Icon({ name, size = 22, stroke = 1.9, fill = 'none' }: { name: keyof typeof P | string; size?: number; stroke?: number; fill?: string }) {

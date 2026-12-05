@@ -107,9 +107,9 @@ export function AddMealSheet({ meal, onClose }: { meal: MealKey; onClose: () => 
       {tab === 'foods' && !picked && (
         <>
           <div className="row" style={{ gap: 8, marginBottom: 10 }}>
-            <label className="search grow">
+            <label className="search" style={{ flex: 1 }}>
               <Icon name="search" size={18} />
-              <input aria-label={t('search')} placeholder={t('search')} value={query} onChange={(e) => setQuery(e.target.value)} />
+              <input aria-label={t('searchFoods')} placeholder={t('searchFoods')} value={query} onChange={(e) => setQuery(e.target.value)} />
             </label>
             {canScan() && (
               <button className="icon-btn" style={{ border: '1px solid var(--line)' }} aria-label={t('scanBarcode')} onClick={() => setScanning(true)}>

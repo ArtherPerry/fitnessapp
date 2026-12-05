@@ -47,7 +47,7 @@ One-time note: the very first time this ships, users already running the old `au
 
 ## 3. Local data (Dexie)
 
-Database name `firstrep`. Current schema = version 5 (ROADMAP M2.17 #1).
+Database name `firstrep`. Current schema = version 6 (ROADMAP M2.17 #8).
 
 | Table | Synced | Key / indexes | Holds |
 | --- | --- | --- | --- |
@@ -65,6 +65,7 @@ Database name `firstrep`. Current schema = version 5 (ROADMAP M2.17 #1).
 | `meta` | local | `key` | sync cursor, last sync time |
 | `media` | local | `id` (= exerciseId) | user's own photo blob |
 | `activeWorkout` | local | `id` (single row `'current'`) | serialised `WorkoutState`, for resume after the app closes (ROADMAP M1.5) |
+| `barcodeCache` | local | `barcode, cachedAt` | cached Open Food Facts lookup (name, per-100g macros) keyed by barcode — just a cache of a public database, never synced or backed up (ROADMAP M2.17 #8) |
 
 Every synced row: `id` (client UUID), `updatedAt` (ms), optional `deletedAt`. Write with `save()` / `remove()` only. `activeWorkout` is local (device-specific) and written directly, like `outbox`/`meta`/`media`.
 

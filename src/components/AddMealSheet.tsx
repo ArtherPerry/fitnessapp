@@ -3,11 +3,17 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useApp } from '../lib/app';
 import { alive, db, save, todayKey, uid, updateSettings } from '../lib/db';
 import { handPortionsTotal, recentFoodIds } from '../lib/food';
+import { canScanBarcode } from '../lib/barcode';
 import { ensureFoodsLoaded, foodById, searchFoods } from '../lib/foods';
 import type { Food } from '../data/foods';
 import type { FoodLog, MealKey } from '../lib/types';
 import { EMPTY_HAND_PORTIONS, HandPortionFields } from './HandPortionSheet';
+import { BarcodeScanSheet } from './BarcodeScanSheet';
 import { Icon, Sheet } from './ui';
+
+const canScan = () =>
+  typeof navigator !== 'undefined' &&
+  canScanBarcode({ userAgent: navigator.userAgent, hasBarcodeDetector: typeof window !== 'undefined' && 'BarcodeDetector' in window, online: navigator.onLine });
 
 type Tab = 'hand' | 'foods' | 'quick';
 
@@ -24,6 +30,7 @@ export function AddMealSheet({ meal, onClose }: { meal: MealKey; onClose: () => 
   const [foodsReady, setFoodsReady] = useState(false);
   const [quickKcal, setQuickKcal] = useState('');
   const [quickProtein, setQuickProtein] = useState('');
+  const [scanning, setScanning] = useState(false);
 
   useEffect(() => { if (tab === 'foods') void ensureFoodsLoaded().then(() => setFoodsReady(true)); }, [tab]);
 
@@ -99,10 +106,17 @@ export function AddMealSheet({ meal, onClose }: { meal: MealKey; onClose: () => 
 
       {tab === 'foods' && !picked && (
         <>
-          <label className="search" style={{ marginBottom: 10 }}>
-            <Icon name="search" size={18} />
-            <input aria-label={t('search')} placeholder={t('search')} value={query} onChange={(e) => setQuery(e.target.value)} />
-          </label>
+          <div className="row" style={{ gap: 8, marginBottom: 10 }}>
+            <label className="search grow">
+              <Icon name="search" size={18} />
+              <input aria-label={t('search')} placeholder={t('search')} value={query} onChange={(e) => setQuery(e.target.value)} />
+            </label>
+            {canScan() && (
+              <button className="icon-btn" style={{ border: '1px solid var(--line)' }} aria-label={t('scanBarcode')} onClick={() => setScanning(true)}>
+                <Icon name="camera" size={18} />
+              </button>
+            )}
+          </div>
           {query.trim() ? (
             <ul className="list">
               {results.map(foodRow)}
@@ -149,6 +163,7 @@ export function AddMealSheet({ meal, onClose }: { meal: MealKey; onClose: () => 
           <button className="btn" style={{ marginTop: 10 }} disabled={!quickKcal && !quickProtein} onClick={() => void addQuick()}>{t('save')}</button>
         </>
       )}
+      {scanning && <BarcodeScanSheet meal={meal} onClose={() => { setScanning(false); onClose(); }} />}
     </Sheet>
   );
 }

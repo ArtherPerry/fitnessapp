@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import Dexie from 'dexie';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { FirstRepDB, useDatabase, db, ensureProgram, markGuideSeen, programDays, remove, resetToTemplate, save, seenGuideIds, alive } from './db';
+import { FirstRepDB, useDatabase, db, cacheProduct, cachedProduct, ensureProgram, markGuideSeen, programDays, remove, resetToTemplate, save, seenGuideIds, alive } from './db';
 import { BUILT_IN } from './exercises';
 import { TEMPLATE } from '../data/template';
 import type { FoodLog } from './types';
@@ -57,6 +57,13 @@ function openV4(name: string) {
   v4.version(3).stores({});
   v4.version(4).stores({});
   return v4;
+}
+
+/** The v5 schema, frozen, for the v6 (barcodeCache) upgrade test. */
+function openV5(name: string) {
+  const v5 = openV4(name);
+  v5.version(5).stores({ foodLogs: 'id, date, meal, updatedAt' });
+  return v5;
 }
 
 beforeEach(async () => { useDatabase(new FirstRepDB('test-' + Math.random())); });
@@ -186,6 +193,28 @@ describe('schema v5 upgrade (foodLogs, ROADMAP M2.17 #1)', () => {
     expect(logged.kcal).toBe(130);
     expect(await v5.foodLogs.get('f1')).toMatchObject({ meal: 'breakfast', kind: 'hand' });
     v5.close();
+  });
+});
+
+describe('schema v6 upgrade (barcodeCache, ROADMAP M2.17 #8)', () => {
+  it('keeps an existing foodLogs row and accepts a new barcodeCache entry', async () => {
+    const name = 'test-' + Math.random();
+    const old = openV5(name);
+    await old.open();
+    await old.table('foodLogs').put({
+      id: 'f1', date: '2026-01-01', meal: 'breakfast', kind: 'hand', label: 'Palm of protein', qty: 1,
+      kcal: 130, protein: 24, carbs: 0, fat: 0, foodId: null, updatedAt: 1,
+    });
+    old.close();
+
+    const v6 = new FirstRepDB(name);
+    await v6.open();
+    useDatabase(v6);
+    expect(await v6.foodLogs.get('f1')).toMatchObject({ meal: 'breakfast' });
+    await cacheProduct({ barcode: '123', name: 'Peanut butter', per100: { kcal: 588, protein: 25, carbs: 20, fat: 50 } });
+    expect(await cachedProduct('123')).toEqual({ barcode: '123', name: 'Peanut butter', per100: { kcal: 588, protein: 25, carbs: 20, fat: 50 } });
+    expect(await cachedProduct('999')).toBeNull();
+    v6.close();
   });
 });
 

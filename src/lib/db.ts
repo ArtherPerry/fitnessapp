@@ -1,6 +1,7 @@
 import Dexie, { type Table } from 'dexie';
 import type { Checkin, CustomExercise, Daily, Day, FoodLog, Item, Program, Session, SetLog, Settings, SyncTable } from './types';
 import type { WorkoutState } from './workout/types';
+import type { ScannedProduct } from './barcode';
 import { TEMPLATE, DEFAULT_TARGETS, MEALS } from '../data/template';
 
 export type OutboxEntry = { seq?: number; table: SyncTable; rowId: string };
@@ -8,6 +9,9 @@ export type Meta = { key: string; value: unknown };
 export type Media = { id: string; blob: Blob; updatedAt: number };
 /** Single row, id 'current'. Local only (device-specific) — see SYSTEM_DESIGN §4/§5. */
 export type ActiveWorkout = WorkoutState & { id: string };
+/** A barcode lookup result cached by barcode (ROADMAP M2.17 #8) — local only, never synced: it's
+ * just a cache of a public database's data, not something to carry across devices or back up. */
+export type BarcodeCacheRow = ScannedProduct & { cachedAt: number };
 
 export class FirstRepDB extends Dexie {
   programs!: Table<Program, string>;
@@ -24,6 +28,7 @@ export class FirstRepDB extends Dexie {
   meta!: Table<Meta, string>;
   media!: Table<Media, string>;
   activeWorkout!: Table<ActiveWorkout, string>;
+  barcodeCache!: Table<BarcodeCacheRow, string>;
 
   constructor(name = 'firstrep') {
     super(name);
@@ -83,6 +88,11 @@ export class FirstRepDB extends Dexie {
     // than migrated; they were checkboxes, not something worth preserving.
     this.version(5).stores({
       foodLogs: 'id, date, meal, updatedAt',
+    });
+    // Local-only cache of Open Food Facts lookups by barcode (ROADMAP M2.17 #8) — not a sync
+    // table, so it's keyed by `barcode` directly rather than a `uid()` id.
+    this.version(6).stores({
+      barcodeCache: 'barcode, cachedAt',
     });
   }
 }
@@ -177,6 +187,16 @@ export async function markGuideSeen(exerciseId: string): Promise<void> {
   const ids = await seenGuideIds();
   if (ids.includes(exerciseId)) return;
   await db.meta.put({ key: GUIDES_SEEN_KEY, value: [...ids, exerciseId] });
+}
+
+/** Cached Open Food Facts lookups by barcode (ROADMAP M2.17 #8) — written directly, not through
+ * `save()`, since `barcodeCache` is local-only and never queued for sync. */
+export async function cachedProduct(barcode: string): Promise<ScannedProduct | null> {
+  const row = await db.barcodeCache.get(barcode);
+  return row ? { barcode: row.barcode, name: row.name, per100: row.per100 } : null;
+}
+export async function cacheProduct(product: ScannedProduct): Promise<void> {
+  await db.barcodeCache.put({ ...product, cachedAt: Date.now() });
 }
 
 export async function programDays(): Promise<(Day & { items: Item[] })[]> {

@@ -57,6 +57,7 @@ export function AddMealSheet({ meal, onClose }: { meal: MealKey; onClose: () => 
   const [picked, setPicked] = useState<Food | null>(null);
   const [qty, setQty] = useState(1);
   const [foodsReady, setFoodsReady] = useState(false);
+  const [quickName, setQuickName] = useState('');
   const [quickKcal, setQuickKcal] = useState('');
   const [quickProtein, setQuickProtein] = useState('');
   const [scanning, setScanning] = useState(false);
@@ -92,7 +93,7 @@ export function AddMealSheet({ meal, onClose }: { meal: MealKey; onClose: () => 
     const protein = Math.max(0, parseInt(quickProtein) || 0);
     if (!kcal && !protein) return;
     await save('foodLogs', {
-      id: uid(), date: todayKey(), meal, kind: 'quick', label: t('quickAdd'), qty: 1,
+      id: uid(), date: todayKey(), meal, kind: 'quick', label: quickName.trim() || t('quickAdd'), qty: 1,
       kcal, protein, carbs: 0, fat: 0, foodId: null,
     } as FoodLog);
     onClose();
@@ -191,6 +192,7 @@ export function AddMealSheet({ meal, onClose }: { meal: MealKey; onClose: () => 
 
       {tab === 'quick' && (
         <>
+          <label className="field">{t('quickNameLabel')}<input value={quickName} onChange={(e) => setQuickName(e.target.value)} /></label>
           <label className="field">{t('kcalLabel')}<input inputMode="numeric" value={quickKcal} onChange={(e) => setQuickKcal(e.target.value)} /></label>
           <label className="field">{t('proteinLabel')}<input inputMode="numeric" value={quickProtein} onChange={(e) => setQuickProtein(e.target.value)} /></label>
           <button className="btn" style={{ marginTop: 10 }} disabled={!quickKcal && !quickProtein} onClick={() => void addQuick()}>{t('save')}</button>

@@ -117,7 +117,9 @@ Not synced: `activeWorkout` (device-specific), `media` (photos; large) — M3 ma
 | --- | --- | --- |
 | Unit | Vitest | `lib/coach.ts`, `lib/workout/*`, `lib/db.ts` with `fake-indexeddb` |
 | Component | Vitest + Testing Library (installed, unused) | Player phases, Plan editor |
-| End-to-end | Playwright (add as dev dep) | Onboarding → full workout with busy/later → summary → progress, at 390×844, en and my |
+| End-to-end | Playwright (`e2e/*.spec.ts`) | Onboarding → full workout with busy/later → summary → progress; Food v2 flows; routines; update flow — at 390×844, en and my where relevant |
+
+**Type-checking is split across two tsconfigs** (not one) — `tsconfig.json` is the real app project (`src`, excluding `*.test.ts`/`test-setup.ts`), with exactly the `types` the shipped app actually uses (`vite/client`, `vite-plugin-pwa/client` — no `node`). `tsconfig.test.json` extends it, adds `"types": ["node"]` (a real `@types/node` devDependency, not a transitively-hoisted one), and covers only the test files, which are free to use `node:fs`/`process` for things like reading `docs/FOODS_REVIEW.md` in a test. `npm run typecheck`/`npm run build` run both (`tsc -p tsconfig.json && tsc -p tsconfig.test.json`); neither config weakens the other. `.github/workflows/ci.yml` runs `typecheck` → `test` → `build` on every push/PR with a clean `npm ci`, so a local-only, transitively-resolved type ever silently passing here but failing on a real clean install (Cloudflare Workers Builds, GitHub Actions) gets caught before it reaches `main`.
 
 ## 10. Decisions (ADR log)
 | # | Decision | Reason |
@@ -129,3 +131,4 @@ Not synced: `activeWorkout` (device-specific), `media` (photos; large) — M3 ma
 | 5 | Built-in exercises bundled, not in DB | Ships with the app, no seeding/migration of content |
 | 6 | Pure reducer for workouts | Testable, resumable (state is serialisable) |
 | 7 | No UI framework | Small bundle, full control of the look (UI_DESIGN.md) |
+| 8 | Separate `tsconfig.test.json` for `*.test.ts`, real `@types/node` devDependency, CI workflow | `foods.test.ts`'s `node:fs`/`process` typechecked locally only via an undeclared, transitively-hoisted `@types/node` — passed here, failed on a clean install elsewhere. Splitting the config keeps the app project `node`-free (nothing it ships should use Node APIs) while giving tests their own explicit types; CI (`npm ci` + typecheck/test/build) catches this class of "works on my machine" drift before `main` |

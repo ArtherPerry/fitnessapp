@@ -68,8 +68,8 @@ A mixed dish's numbers are the sum of its listed ingredients at realistic home p
 ### Regenerating the review doc
 `FOODS_REVIEW.md` is written by hand alongside `foods.ts` (no external dataset to regenerate from, unlike exercises) — when adding or correcting an entry, keep both in sync: add a line to the review doc for any new/changed `review: true` entry, remove it once confirmed and `review` is dropped.
 
-### Eating-out guide (Learn → Food tab, M2.17 #7)
-Short cards for common eating-out situations — tea shop, noodle shop, curry rice shop, street snacks, drinks — each with a lighter-swap suggestion and a portion tip. Plain, encouraging tone; no food is labeled "bad" (CLAUDE.md: never shame skipped work or normal eating).
+### Eating-out guide (Learn → "Eating out" tab, M2.17 #7)
+`src/data/eatingOut.ts` — `EATING_OUT`, short cards for common eating-out situations: tea shop, noodle shop, curry rice shop, street snacks, drinks — each with a lighter-swap suggestion and a portion tip, as `{en, my}` pairs (content data, not UI copy, so it lives here rather than in `i18n.ts`). Plain, encouraging tone; no food is labeled "bad" (CLAUDE.md: never shame skipped work or normal eating) — enforced by a banned-phrase check in `eatingOut.test.ts`. Rendered as a third tab on the Learn screen, alongside Exercises/Routines (the Food *tab* is for logging meals, so this guide sits in Learn instead of overloading it).
 
 ## 5. Translations
 - UI: `src/lib/i18n.ts`, `en` is complete, `my` is complete (checked by a completeness test in `i18n.test.ts`).

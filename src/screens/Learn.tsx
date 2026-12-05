@@ -5,6 +5,7 @@ import { useExercises, useProgram } from '../lib/hooks';
 import { COLLECTIONS, exName, GROUPS, thumbOf } from '../lib/exercises';
 import { save, uid } from '../lib/db';
 import { ROUTINES } from '../data/routines';
+import { EATING_OUT } from '../data/eatingOut';
 import type { CustomExercise, Item } from '../lib/types';
 import type { Key } from '../lib/i18n';
 import { Icon, Sheet, Skeleton, toast } from '../components/ui';
@@ -24,7 +25,7 @@ export default function Learn() {
   const [q, setQ] = useState('');
   const [g, setG] = useState<string>('all');
   const [c, setC] = useState<string>('all');
-  const [view, setView] = useState<'exercises' | 'routines'>('exercises');
+  const [view, setView] = useState<'exercises' | 'routines' | 'food'>('exercises');
   const [creating, setCreating] = useState(false);
   const list = useMemo(() => {
     if (!exs) return [];
@@ -59,8 +60,10 @@ export default function Learn() {
       </header>
       {!targetDay && (
         <div className="underline-tabs" style={{ margin: '14px 20px 0' }} role="tablist">
-          {(['exercises', 'routines'] as const).map((v) => (
-            <button key={v} role="tab" aria-selected={view === v} onClick={() => setView(v)}>{t(v === 'exercises' ? 'tabExercises' : 'tabRoutines')}</button>
+          {(['exercises', 'routines', 'food'] as const).map((v) => (
+            <button key={v} role="tab" aria-selected={view === v} onClick={() => setView(v)}>
+              {t(v === 'exercises' ? 'tabExercises' : v === 'routines' ? 'tabRoutines' : 'tabEatingOut')}
+            </button>
           ))}
         </div>
       )}
@@ -79,6 +82,16 @@ export default function Learn() {
               </li>
             ))}
           </ul>
+        </div>
+      ) : view === 'food' && !targetDay ? (
+        <div className="pad" style={{ paddingTop: 14, display: 'grid', gap: 12 }}>
+          {EATING_OUT.map((c) => (
+            <div key={c.id} style={{ border: '1px solid var(--line)', borderRadius: 10, padding: 14 }}>
+              <h2 className="h2" style={{ marginBottom: 6 }}>{c.title[lang]}</h2>
+              <p style={{ margin: '0 0 6px' }}>{c.swap[lang]}</p>
+              <p className="small muted" style={{ margin: 0 }}>{c.portionTip[lang]}</p>
+            </div>
+          ))}
         </div>
       ) : (
         <>
